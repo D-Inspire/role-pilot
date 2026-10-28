@@ -1,0 +1,110 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: backend } }
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env: { POSTGRES_USER: rp, POSTGRES_PASSWORD: rp, POSTGRES_DB: rp }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U rp" --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check app tests
+      - run: mypy app
+      - run: pytest --cov=app --cov-report=term-missing
+      - name: Migrations on PostgreSQL + pgvector (extension, triggers, drift check)
+        env: { DATABASE_URL: "postgresql+psycopg://rp:rp@localhost:5432/rp" }
+        run: |
+          alembic upgrade head
+          alembic check
+          alembic downgrade base
+      - name: OpenAPI contract drift
+        run: python scripts/export_openapi.py --check
+      - name: Ten-drafts milestone still produces 10 drafts
+        run: python scripts/generate_sample_drafts.py
+
+  contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: Design tokens — WCAG contrast + generated-file drift
+        run: node packages/design-tokens/scripts/build.mjs --check
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Dart API models drift
+        run: python packages/openapi/generate_dart.py --check
+
+  web:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: web } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: web/package-lock.json }
+      - run: npm ci
+      - run: npm run api:check
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  web-e2e:
+    runs-on: ubuntu-latest
+    needs: [backend, web]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: web/package-lock.json }
+      - name: Start API (sandbox integrations, seeded)
+        working-directory: backend
+        env:
+          DATABASE_URL: sqlite:///./e2e.db
+          CELERY_TASK_ALWAYS_EAGER: "true"
+          INTEGRATIONS_MODE: sandbox
+          RESEARCH_PROVIDERS: fixture
+        run: |
+          pip install -r requirements.txt
+          alembic upgrade head
+          python scripts/seed_dev.py
+          nohup uvicorn app.main:app --port 8000 &
+      - name: Build and start web
+        working-directory: web
+        run: |
+          npm ci && npx playwright install --with-deps chromium
+          npm run build && (nohup npx next start -p 3000 &) && npx wait-on http://localhost:3000/login
+      - name: Playwright + axe (desktop & mobile viewports)
+        working-directory: web
+        run: npx playwright test
+
+  mobile:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: mobile } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      - run: flutter test integration_test/app_flow_test.dart -d flutter-tester
+      - run: flutter build appbundle --debug

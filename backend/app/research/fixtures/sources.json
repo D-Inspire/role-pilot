@@ -1,0 +1,784 @@
+[
+ {
+  "url": "https://docs.example.org/react/0",
+  "title": "React Server Components data-fetching patterns in practice",
+  "snippet": "How teams structure data fetching with React Server Components and the App Router, including caching trade-offs and common pitfalls when migrating client components.",
+  "tags": [
+   "react",
+   "next.js",
+   "frontend",
+   "performance"
+  ],
+  "publisher": "Example Docs (sample data)",
+  "reliability": "high",
+  "days_ago": 1,
+  "discussion": 0.2
+ },
+ {
+  "url": "https://news.example.com/react/1",
+  "title": "Discussion: react Server Components data-fetching patterns in practice",
+  "snippet": "How teams structure data fetching with React Server Components and the App Router, including caching trade-offs and common pitfalls when migrating client components.",
+  "tags": [
+   "react",
+   "next.js",
+   "frontend",
+   "performance"
+  ],
+  "publisher": "Example Tech News (sample data)",
+  "reliability": "medium",
+  "days_ago": 2,
+  "discussion": 0.3
+ },
+ {
+  "url": "https://blog.example.net/react/2",
+  "title": "Notes: react Server Components data-fetching patterns in practice",
+  "snippet": "How teams structure data fetching with React Server Components and the App Router, including caching trade-offs and common pitfalls when migrating client components.",
+  "tags": [
+   "react",
+   "next.js",
+   "frontend",
+   "performance"
+  ],
+  "publisher": "Example Dev Blog (sample data)",
+  "reliability": "low",
+  "days_ago": 3,
+  "discussion": 0.4
+ },
+ {
+  "url": "https://docs.example.org/nextjs/0",
+  "title": "Next.js caching defaults: what changed and how to migrate",
+  "snippet": "An explainer on caching behaviour changes in the Next.js App Router, with a migration checklist for teams relying on implicit fetch caching.",
+  "tags": [
+   "next.js",
+   "react",
+   "caching",
+   "migration"
+  ],
+  "publisher": "Example Docs (sample data)",
+  "reliability": "high",
+  "days_ago": 4,
+  "discussion": 0.2
+ },
+ {
+  "url": "https://news.example.com/nextjs/1",
+  "title": "Discussion: next.js caching defaults: what changed and how to migrate",
+  "snippet": "An explainer on caching behaviour changes in the Next.js App Router, with a migration checklist for teams relying on implicit fetch caching.",
+  "tags": [
+   "next.js",
+   "react",
+   "caching",
+   "migration"
+  ],
+  "publisher": "Example Tech News (sample data)",
+  "reliability": "medium",
+  "days_ago": 5,
+  "discussion": 0.3
+ },
+ {
+  "url": "https://docs.example.org/typescript/0",
+  "title": "TypeScript strict mode adoption: lessons from incremental migration",
+  "snippet": "Patterns for enabling strict mode in large TypeScript codebases incrementally, with tooling tips and the bugs it surfaced.",
+  "tags": [
+   "typescript",
+   "javascript",
+   "migration",
+   "best practices"
+  ],
+  "publisher": "Example Docs (sample data)",
+  "reliability": "high",
+  "days_ago": 7,
+  "discussion": 0.2
+ },
+ {
+  "url": "https://news.example.com/typescript/1",
+  "title": "Discussion: typeScript strict mode adoption: lessons from incremental migration",
+  "snippet": "Patterns for enabling strict mode in large TypeScript codebases incrementally, with tooling tips and the bugs it surfaced.",
+  "tags": [
+   "typescript",
+   "javascript",
+   "migration",
+   "best practices"
+  ],
+  "publisher": "Example Tech News (sample data)",
+  "reliability": "medium",
+  "days_ago": 8,
+  "discussion": 0.3
+ },
+ {
+  "url": "https://docs.example.org/fastapi/0",
+  "title": "Designing idempotent REST APIs with FastAPI and PostgreSQL",
+  "snippet": "Idempotency keys, unique constraints and retry-safe handlers for payment-like operations in Python APIs.",
+  "tags": [
+   "fastapi",
+   "python",
+   "rest api",
+   "postgresql"
+  ],
+  "publisher": "Example Docs (sample data)",
+  "reliability": "high",
+  "days_ago": 10,
+  "discussion": 0.2
+ },
+ {
+  "url": "https://news.example.com/fastapi/1",
+  "title": "Discussion: designing idempotent REST APIs with FastAPI and PostgreSQL",
+  "snippet": "Idempotency keys, unique constraints and retry-safe handlers for payment-like operations in Python APIs.",
+  "tags": [
+   "fastapi",
+   "python",
+   "rest api",
+   "postgresql"
+  ],
+  "publisher": "Example Tech News (sample data)",
+  "reliability": "medium",
+  "days_ago": 11,
+  "discussion": 0.3
+ },
+ {
+  "url": "https://blog.example.net/fastapi/2",
+  "title": "Notes: designing idempotent REST APIs with FastAPI and PostgreSQL",
+  "snippet": "Idempotency keys, unique constraints and retry-safe handlers for payment-like operations in Python APIs.",
+  "tags": [
+   "fastapi",
+   "python",
+   "rest api",
+   "postgresql"
+  ],
+  "publisher": "Example Dev Blog (sample data)",
+  "reliability": "low",
+  "days_ago": 12,
+  "discussion": 0.4
+ },
+ {
+  "url": "https://docs.example.org/python/0",
+  "title": "Python packaging in 2026: a practical guide to pyproject-based workflows",
+  "snippet": "Comparing modern Python packaging tools and lockfile workflows for application teams.",
+  "tags": [
+   "python",
+   "packaging",
+   "guide"
+  ],
+  "publisher": "Example Docs (sample data)",
+  "reliability": "high",
+  "days_ago": 13,
+  "discussion": 0.2
+ },
+ {
+  "url": "https://news.example.com/python/1",
+  "title": "Discussion: python packaging in 2026: a practical guide to pyproject-based workflows",
+  "snippet": "Comparing modern Python packaging tools and lockfile workflows for application teams.",
+  "tags": [
+   "python",
+   "packaging",
+   "guide"
+  ],
+  "publisher": "Example Tech News (sample data)",
+  "reliability": "medium",
+  "days_ago": 14,
+  "discussion": 0.3
+ },
+ {
+  "url": "https://docs.example.org/postgres/0",
+  "title": "pgvector performance tuning for semantic search workloads",
+  "snippet": "Index choices (HNSW vs IVFFlat), recall/latency trade-offs and memory planning for vector search inside PostgreSQL.",
+  "tags": [
+   "postgresql",
+   "pgvector",
+   "embeddings",
+   "performance",
+   "rag"
+  ],
+  "publisher": "Example Docs (sample data)",
+  "reliability": "high",
+  "days_ago": 16,
+  "discussion": 0.2
+ },
+ {
+  "url": "https://news.example.com/postgres/1",
+  "title": "Discussion: pgvector performance tuning for semantic search workloads",
+  "snippet": "Index choices (HNSW vs IVFFlat), recall/latency trade-offs and memory planning for vector search inside PostgreSQL.",
+  "tags": [
+   "postgresql",
+   "pgvector",
+   "embeddings",
+   "performance",
+   "rag"
+  ],
+  "publisher": "Example Tech News (sample data)",
+  "reliability": "medium",
+  "days_ago": 17,
+  "discussion": 0.3
+ },
+ {
+  "url": "https://docs.example.org/llm/0",
+  "title": "Evaluating RAG pipelines: retrieval quality before prompt tweaks",
+  "snippet": "Why retrieval metrics should be measured before prompt engineering in retrieval-augmented generation systems, with an evaluation checklist.",
+  "tags": [
+   "llm",
+   "rag",
+   "embeddings",
+   "evaluation"
+  ],
+  "publisher": "Example Docs (sample data)",
+  "reliability": "high",
+  "days_ago": 19,
+  "discussion": 0.2
+ },
+ {
+  "url": "https://news.example.com/llm/1",
+  "title": "Discussion: evaluating RAG pipelines: retrieval quality before prompt tweaks",
+  "snippet": "Why retrieval metrics should be measured before prompt engineering in retrieval-augmented generation systems, with an evaluation checklist.",
+  "tags": [
+   "llm",
+   "rag",
+   "embeddings",
+   "evaluation"
+  ],
+  "publisher": "Example Tech News (sample data)",
+  "reliability": "medium",
+  "days_ago": 20,
+  "discussion": 0.3
+ },
+ {
+  "url": "https://blog.example.net/llm/2",
+  "title": "Notes: evaluating RAG pipelines: retrieval quality before prompt tweaks",
+  "snippet": "Why retrieval metrics should be measured before prompt engineering in retrieval-augmented generation systems, with an evaluation checklist.",
+  "tags": [
+   "llm",
+   "rag",
+   "embeddings",
+   "evaluation"
+  ],
+  "publisher": "Example Dev Blog (sample data)",
+  "reliability": "low",
+  "days_ago": 21,
+  "discussion": 0.4
+ },
+ {
+  "url": "https://docs.example.org/agents/0",
+  "title": "Prompt injection risks in AI agents that browse the web",
+  "snippet": "How untrusted web content can manipulate tool-using AI agents and the isolation patterns that reduce risk.",
+  "tags": [
+   "llm",
+   "ai agents",
+   "prompt injection",
+   "security"
+  ],
+  "publisher": "Example Docs (sample data)",
+  "reliability": "high",
+  "days_ago": 22,
+  "discussion": 0.2
+ },
+ {
+  "url": "https://news.example.com/agents/1",
+  "title": "Discussion: prompt injection risks in AI agents that browse the web",
+  "snippet": "How untrusted web content can manipulate tool-using AI agents and the isolation patterns that reduce risk.",
+  "tags": [
+   "llm",
+   "ai agents",
+   "prompt injection",
+   "security"
+  ],
+  "publisher": "Example Tech News (sample data)",
+  "reliability": "medium",
+  "days_ago": 23,
+  "discussion": 0.3
+ },
+ {
+  "url": "https://docs.example.org/automation/0",
+  "title": "Workflow automation with background queues: retries without duplicates",
+  "snippet": "Designing Celery/Redis task pipelines with idempotency and reconciliation to avoid duplicate side effects.",
+  "tags": [
+   "automation",
+   "celery",
+   "redis",
+   "python"
+  ],
+  "publisher": "Example Docs (sample data)",
+  "reliability": "high",
+  "days_ago": 25,
+  "discussion": 0.2
+ },
+ {
+  "url": "https://news.example.com/automation/1",
+  "title": "Discussion: workflow automation with background queues: retries without duplicates",
+  "snippet": "Designing Celery/Redis task pipelines with idempotency and reconciliation to avoid duplicate side effects.",
+  "tags": [
+   "automation",
+   "celery",
+   "redis",
+   "python"
+  ],
+  "publisher": "Example Tech News (sample data)",
+  "reliability": "medium",
+  "days_ago": 26,
+  "discussion": 0.3
+ },
+ {
+  "url": "https://docs.example.org/docker/0",
+  "title": "Slimmer Docker images for Python services: multi-stage build patterns",
+  "snippet": "Reducing image size and attack surface for Python services with multi-stage builds and distroless bases.",
+  "tags": [
+   "docker",
+   "python",
+   "devops",
+   "security"
+  ],
+  "publisher": "Example Docs (sample data)",
+  "reliability": "high",
+  "days_ago": 28,
+  "discussion": 0.2
+ },
+ {
+  "url": "https://news.example.com/docker/1",
+  "title": "Discussion: slimmer Docker images for Python services: multi-stage build patterns",
+  "snippet": "Reducing image size and attack surface for Python services with multi-stage builds and distroless bases.",
+  "tags": [
+   "docker",
+   "python",
+   "devops",
+   "security"
+  ],
+  "publisher": "Example Tech News (sample data)",
+  "reliability": "medium",
+  "days_ago": 29,
+  "discussion": 0.3
+ },
+ {
+  "url": "https://blog.example.net/docker/2",
+  "title": "Notes: slimmer Docker images for Python services: multi-stage build patterns",
+  "snippet": "Reducing image size and attack surface for Python services with multi-stage builds and distroless bases.",
+  "tags": [
+   "docker",
+   "python",
+   "devops",
+   "security"
+  ],
+  "publisher": "Example Dev Blog (sample data)",
+  "reliability": "low",
+  "days_ago": 30,
+  "discussion": 0.4
+ },
+ {
+  "url": "https://docs.example.org/k8s/0",
+  "title": "Kubernetes resource requests and limits: common misconfigurations",
+  "snippet": "Practical guidance on CPU/memory requests, throttling, and the cost implications of misconfigured limits.",
+  "tags": [
+   "kubernetes",
+   "devops",
+   "cost",
+   "performance"
+  ],
+  "publisher": "Example Docs (sample data)",
+  "reliability": "high",
+  "days_ago": 31,
+  "discussion": 0.2
+ },
+ {
+  "url": "https://news.example.com/k8s/1",
+  "title": "Discussion: kubernetes resource requests and limits: common misconfigurations",
+  "snippet": "Practical guidance on CPU/memory requests, throttling, and the cost implications of misconfigured limits.",
+  "tags": [
+   "kubernetes",
+   "devops",
+   "cost",
+   "performance"
+  ],
+  "publisher": "Example Tech News (sample data)",
+  "reliability": "medium",
+  "days_ago": 32,
+  "discussion": 0.3
+ },
+ {
+  "url": "https://docs.example.org/cicd/0",
+  "title": "GitHub Actions supply-chain hardening checklist",
+  "snippet": "Pinning actions by SHA, least-privilege tokens and OIDC for cloud deploys in CI/CD pipelines.",
+  "tags": [
+   "ci/cd",
+   "github actions",
+   "security",
+   "devops"
+  ],
+  "publisher": "Example Docs (sample data)",
+  "reliability": "high",
+  "days_ago": 34,
+  "discussion": 0.2
+ },
+ {
+  "url": "https://news.example.com/cicd/1",
+  "title": "Discussion: gitHub Actions supply-chain hardening checklist",
+  "snippet": "Pinning actions by SHA, least-privilege tokens and OIDC for cloud deploys in CI/CD pipelines.",
+  "tags": [
+   "ci/cd",
+   "github actions",
+   "security",
+   "devops"
+  ],
+  "publisher": "Example Tech News (sample data)",
+  "reliability": "medium",
+  "days_ago": 35,
+  "discussion": 0.3
+ },
+ {
+  "url": "https://docs.example.org/owasp/0",
+  "title": "OWASP Top 10 for LLM applications: what developers should change first",
+  "snippet": "A developer-focused walkthrough of the most common risks in LLM-integrated applications and mitigation priorities.",
+  "tags": [
+   "owasp",
+   "llm",
+   "security",
+   "appsec"
+  ],
+  "publisher": "Example Docs (sample data)",
+  "reliability": "high",
+  "days_ago": 37,
+  "discussion": 0.2
+ },
+ {
+  "url": "https://news.example.com/owasp/1",
+  "title": "Discussion: oWASP Top 10 for LLM applications: what developers should change first",
+  "snippet": "A developer-focused walkthrough of the most common risks in LLM-integrated applications and mitigation priorities.",
+  "tags": [
+   "owasp",
+   "llm",
+   "security",
+   "appsec"
+  ],
+  "publisher": "Example Tech News (sample data)",
+  "reliability": "medium",
+  "days_ago": 38,
+  "discussion": 0.3
+ },
+ {
+  "url": "https://blog.example.net/owasp/2",
+  "title": "Notes: oWASP Top 10 for LLM applications: what developers should change first",
+  "snippet": "A developer-focused walkthrough of the most common risks in LLM-integrated applications and mitigation priorities.",
+  "tags": [
+   "owasp",
+   "llm",
+   "security",
+   "appsec"
+  ],
+  "publisher": "Example Dev Blog (sample data)",
+  "reliability": "low",
+  "days_ago": 39,
+  "discussion": 0.4
+ },
+ {
+  "url": "https://docs.example.org/pentest/0",
+  "title": "Getting started with web application penetration testing labs",
+  "snippet": "Setting up legal practice labs, Burp Suite basics, and a learning path for aspiring penetration testers.",
+  "tags": [
+   "penetration testing",
+   "burp suite",
+   "security",
+   "ctf",
+   "beginner"
+  ],
+  "publisher": "Example Docs (sample data)",
+  "reliability": "high",
+  "days_ago": 40,
+  "discussion": 0.2
+ },
+ {
+  "url": "https://news.example.com/pentest/1",
+  "title": "Discussion: getting started with web application penetration testing labs",
+  "snippet": "Setting up legal practice labs, Burp Suite basics, and a learning path for aspiring penetration testers.",
+  "tags": [
+   "penetration testing",
+   "burp suite",
+   "security",
+   "ctf",
+   "beginner"
+  ],
+  "publisher": "Example Tech News (sample data)",
+  "reliability": "medium",
+  "days_ago": 1,
+  "discussion": 0.3
+ },
+ {
+  "url": "https://docs.example.org/data/0",
+  "title": "Data analysis with pandas: performance pitfalls with large DataFrames",
+  "snippet": "Vectorisation, dtypes and chunked processing to keep pandas workloads fast and memory-efficient.",
+  "tags": [
+   "pandas",
+   "data analysis",
+   "python",
+   "performance"
+  ],
+  "publisher": "Example Docs (sample data)",
+  "reliability": "high",
+  "days_ago": 3,
+  "discussion": 0.2
+ },
+ {
+  "url": "https://news.example.com/data/1",
+  "title": "Discussion: data analysis with pandas: performance pitfalls with large DataFrames",
+  "snippet": "Vectorisation, dtypes and chunked processing to keep pandas workloads fast and memory-efficient.",
+  "tags": [
+   "pandas",
+   "data analysis",
+   "python",
+   "performance"
+  ],
+  "publisher": "Example Tech News (sample data)",
+  "reliability": "medium",
+  "days_ago": 4,
+  "discussion": 0.3
+ },
+ {
+  "url": "https://docs.example.org/bi/0",
+  "title": "Dashboards that drive decisions: data visualization best practices",
+  "snippet": "Choosing chart types, reducing clutter and designing dashboards stakeholders actually use.",
+  "tags": [
+   "data visualization",
+   "power bi",
+   "analytics",
+   "best practices"
+  ],
+  "publisher": "Example Docs (sample data)",
+  "reliability": "high",
+  "days_ago": 6,
+  "discussion": 0.2
+ },
+ {
+  "url": "https://news.example.com/bi/1",
+  "title": "Discussion: dashboards that drive decisions: data visualization best practices",
+  "snippet": "Choosing chart types, reducing clutter and designing dashboards stakeholders actually use.",
+  "tags": [
+   "data visualization",
+   "power bi",
+   "analytics",
+   "best practices"
+  ],
+  "publisher": "Example Tech News (sample data)",
+  "reliability": "medium",
+  "days_ago": 7,
+  "discussion": 0.3
+ },
+ {
+  "url": "https://blog.example.net/bi/2",
+  "title": "Notes: dashboards that drive decisions: data visualization best practices",
+  "snippet": "Choosing chart types, reducing clutter and designing dashboards stakeholders actually use.",
+  "tags": [
+   "data visualization",
+   "power bi",
+   "analytics",
+   "best practices"
+  ],
+  "publisher": "Example Dev Blog (sample data)",
+  "reliability": "low",
+  "days_ago": 8,
+  "discussion": 0.4
+ },
+ {
+  "url": "https://docs.example.org/testing/0",
+  "title": "Playwright vs Cypress for end-to-end testing: trade-offs in 2026",
+  "snippet": "Comparing end-to-end testing frameworks on speed, flakiness, parallelism and debugging experience.",
+  "tags": [
+   "playwright",
+   "cypress",
+   "testing",
+   "qa"
+  ],
+  "publisher": "Example Docs (sample data)",
+  "reliability": "high",
+  "days_ago": 9,
+  "discussion": 0.2
+ },
+ {
+  "url": "https://news.example.com/testing/1",
+  "title": "Discussion: playwright vs Cypress for end-to-end testing: trade-offs in 2026",
+  "snippet": "Comparing end-to-end testing frameworks on speed, flakiness, parallelism and debugging experience.",
+  "tags": [
+   "playwright",
+   "cypress",
+   "testing",
+   "qa"
+  ],
+  "publisher": "Example Tech News (sample data)",
+  "reliability": "medium",
+  "days_ago": 10,
+  "discussion": 0.3
+ },
+ {
+  "url": "https://docs.example.org/pytest/0",
+  "title": "Testing async Python services with pytest: fixtures that scale",
+  "snippet": "Fixture design, factories and database isolation strategies for testing FastAPI services.",
+  "tags": [
+   "pytest",
+   "testing",
+   "python",
+   "fastapi"
+  ],
+  "publisher": "Example Docs (sample data)",
+  "reliability": "high",
+  "days_ago": 12,
+  "discussion": 0.2
+ },
+ {
+  "url": "https://news.example.com/pytest/1",
+  "title": "Discussion: testing async Python services with pytest: fixtures that scale",
+  "snippet": "Fixture design, factories and database isolation strategies for testing FastAPI services.",
+  "tags": [
+   "pytest",
+   "testing",
+   "python",
+   "fastapi"
+  ],
+  "publisher": "Example Tech News (sample data)",
+  "reliability": "medium",
+  "days_ago": 13,
+  "discussion": 0.3
+ },
+ {
+  "url": "https://docs.example.org/flutter/0",
+  "title": "Flutter state management: choosing between Riverpod and Bloc",
+  "snippet": "Trade-offs between popular Flutter state-management approaches for medium-sized apps.",
+  "tags": [
+   "flutter",
+   "dart",
+   "mobile",
+   "riverpod"
+  ],
+  "publisher": "Example Docs (sample data)",
+  "reliability": "high",
+  "days_ago": 15,
+  "discussion": 0.2
+ },
+ {
+  "url": "https://news.example.com/flutter/1",
+  "title": "Discussion: flutter state management: choosing between Riverpod and Bloc",
+  "snippet": "Trade-offs between popular Flutter state-management approaches for medium-sized apps.",
+  "tags": [
+   "flutter",
+   "dart",
+   "mobile",
+   "riverpod"
+  ],
+  "publisher": "Example Tech News (sample data)",
+  "reliability": "medium",
+  "days_ago": 16,
+  "discussion": 0.3
+ },
+ {
+  "url": "https://blog.example.net/flutter/2",
+  "title": "Notes: flutter state management: choosing between Riverpod and Bloc",
+  "snippet": "Trade-offs between popular Flutter state-management approaches for medium-sized apps.",
+  "tags": [
+   "flutter",
+   "dart",
+   "mobile",
+   "riverpod"
+  ],
+  "publisher": "Example Dev Blog (sample data)",
+  "reliability": "low",
+  "days_ago": 17,
+  "discussion": 0.4
+ },
+ {
+  "url": "https://docs.example.org/a11y/0",
+  "title": "Accessibility debt in React apps: an audit checklist",
+  "snippet": "Keyboard navigation, focus management and ARIA misuse found in typical React application audits.",
+  "tags": [
+   "accessibility",
+   "react",
+   "frontend",
+   "checklist"
+  ],
+  "publisher": "Example Docs (sample data)",
+  "reliability": "high",
+  "days_ago": 18,
+  "discussion": 0.2
+ },
+ {
+  "url": "https://news.example.com/a11y/1",
+  "title": "Discussion: accessibility debt in React apps: an audit checklist",
+  "snippet": "Keyboard navigation, focus management and ARIA misuse found in typical React application audits.",
+  "tags": [
+   "accessibility",
+   "react",
+   "frontend",
+   "checklist"
+  ],
+  "publisher": "Example Tech News (sample data)",
+  "reliability": "medium",
+  "days_ago": 19,
+  "discussion": 0.3
+ },
+ {
+  "url": "https://docs.example.org/cloud/0",
+  "title": "Cloud cost visibility for small engineering teams",
+  "snippet": "Tagging, budgets and anomaly alerts for teams running workloads on AWS and GCP.",
+  "tags": [
+   "aws",
+   "gcp",
+   "cost",
+   "devops"
+  ],
+  "publisher": "Example Docs (sample data)",
+  "reliability": "high",
+  "days_ago": 21,
+  "discussion": 0.2
+ },
+ {
+  "url": "https://news.example.com/cloud/1",
+  "title": "Discussion: cloud cost visibility for small engineering teams",
+  "snippet": "Tagging, budgets and anomaly alerts for teams running workloads on AWS and GCP.",
+  "tags": [
+   "aws",
+   "gcp",
+   "cost",
+   "devops"
+  ],
+  "publisher": "Example Tech News (sample data)",
+  "reliability": "medium",
+  "days_ago": 22,
+  "discussion": 0.3
+ },
+ {
+  "url": "https://docs.example.org/security2/0",
+  "title": "Secrets in logs: preventing credential leakage in observability pipelines",
+  "snippet": "Redaction strategies and structured logging patterns that keep tokens and API keys out of logs.",
+  "tags": [
+   "security",
+   "logging",
+   "devops",
+   "python"
+  ],
+  "publisher": "Example Docs (sample data)",
+  "reliability": "high",
+  "days_ago": 24,
+  "discussion": 0.2
+ },
+ {
+  "url": "https://news.example.com/security2/1",
+  "title": "Discussion: secrets in logs: preventing credential leakage in observability pipelines",
+  "snippet": "Redaction strategies and structured logging patterns that keep tokens and API keys out of logs.",
+  "tags": [
+   "security",
+   "logging",
+   "devops",
+   "python"
+  ],
+  "publisher": "Example Tech News (sample data)",
+  "reliability": "medium",
+  "days_ago": 25,
+  "discussion": 0.3
+ },
+ {
+  "url": "https://blog.example.net/security2/2",
+  "title": "Notes: secrets in logs: preventing credential leakage in observability pipelines",
+  "snippet": "Redaction strategies and structured logging patterns that keep tokens and API keys out of logs.",
+  "tags": [
+   "security",
+   "logging",
+   "devops",
+   "python"
+  ],
+  "publisher": "Example Dev Blog (sample data)",
+  "reliability": "low",
+  "days_ago": 26,
+  "discussion": 0.4
+ }
+]

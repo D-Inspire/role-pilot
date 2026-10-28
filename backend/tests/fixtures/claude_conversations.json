@@ -1,0 +1,182 @@
+[
+ {
+  "uuid": "cl-pytest",
+  "name": "Pytest fixtures for FastAPI",
+  "created_at": "2025-11-10T10:00:00Z",
+  "updated_at": "2025-11-10T11:00:00Z",
+  "chat_messages": [
+   {
+    "uuid": "cl-pytest-h0",
+    "sender": "human",
+    "text": "I've been working on pytest fixtures for our FastAPI app:\n```python\n@pytest.fixture\ndef client(db):\n    return TestClient(app)\n```\nThe database isolation is flaky between tests.",
+    "content": [
+     {
+      "type": "text",
+      "text": "I've been working on pytest fixtures for our FastAPI app:\n```python\n@pytest.fixture\ndef client(db):\n    return TestClient(app)\n```\nThe database isolation is flaky between tests."
+     }
+    ],
+    "created_at": "2025-11-10T10:00:00Z"
+   },
+   {
+    "uuid": "cl-pytest-a0",
+    "sender": "assistant",
+    "text": "(assistant reply in fixture)",
+    "content": [
+     {
+      "type": "text",
+      "text": "(assistant reply in fixture)"
+     }
+    ],
+    "created_at": "2025-11-10T10:00:00Z"
+   },
+   {
+    "uuid": "cl-pytest-h1",
+    "sender": "human",
+    "text": "My approach now is a transaction per test with rollback. That fixed it.",
+    "content": [
+     {
+      "type": "text",
+      "text": "My approach now is a transaction per test with rollback. That fixed it."
+     }
+    ],
+    "created_at": "2025-11-10T10:01:00Z"
+   },
+   {
+    "uuid": "cl-pytest-a1",
+    "sender": "assistant",
+    "text": "(assistant reply in fixture)",
+    "content": [
+     {
+      "type": "text",
+      "text": "(assistant reply in fixture)"
+     }
+    ],
+    "created_at": "2025-11-10T10:01:00Z"
+   }
+  ]
+ },
+ {
+  "uuid": "cl-rag",
+  "name": "RAG retrieval quality",
+  "created_at": "2025-11-11T10:00:00Z",
+  "updated_at": "2025-11-11T11:00:00Z",
+  "chat_messages": [
+   {
+    "uuid": "cl-rag-h0",
+    "sender": "human",
+    "text": "I'm building a RAG pipeline with embeddings stored in pgvector:\n```python\nresults = db.execute(select(Doc).order_by(Doc.embedding.cosine_distance(q)).limit(5))\n```\nRetrieval quality is poor for long documents.",
+    "content": [
+     {
+      "type": "text",
+      "text": "I'm building a RAG pipeline with embeddings stored in pgvector:\n```python\nresults = db.execute(select(Doc).order_by(Doc.embedding.cosine_distance(q)).limit(5))\n```\nRetrieval quality is poor for long documents."
+     }
+    ],
+    "created_at": "2025-11-11T10:00:00Z"
+   },
+   {
+    "uuid": "cl-rag-a0",
+    "sender": "assistant",
+    "text": "(assistant reply in fixture)",
+    "content": [
+     {
+      "type": "text",
+      "text": "(assistant reply in fixture)"
+     }
+    ],
+    "created_at": "2025-11-11T10:00:00Z"
+   },
+   {
+    "uuid": "cl-rag-h1",
+    "sender": "human",
+    "text": "Chunking by headings improved it. I think evaluation of retrieval should come before prompt tweaks.",
+    "content": [
+     {
+      "type": "text",
+      "text": "Chunking by headings improved it. I think evaluation of retrieval should come before prompt tweaks."
+     }
+    ],
+    "created_at": "2025-11-11T10:01:00Z"
+   },
+   {
+    "uuid": "cl-rag-a1",
+    "sender": "assistant",
+    "text": "(assistant reply in fixture)",
+    "content": [
+     {
+      "type": "text",
+      "text": "(assistant reply in fixture)"
+     }
+    ],
+    "created_at": "2025-11-11T10:01:00Z"
+   }
+  ]
+ },
+ {
+  "uuid": "cl-docker-learn",
+  "name": "Multi-stage Dockerfile",
+  "created_at": "2025-11-12T10:00:00Z",
+  "updated_at": "2025-11-12T11:00:00Z",
+  "chat_messages": [
+   {
+    "uuid": "cl-docker-learn-h0",
+    "sender": "human",
+    "text": "How do I write a multi-stage Dockerfile for a Python app? I'm learning Docker.",
+    "content": [
+     {
+      "type": "text",
+      "text": "How do I write a multi-stage Dockerfile for a Python app? I'm learning Docker."
+     }
+    ],
+    "created_at": "2025-11-12T10:00:00Z"
+   },
+   {
+    "uuid": "cl-docker-learn-a0",
+    "sender": "assistant",
+    "text": "(assistant reply in fixture)",
+    "content": [
+     {
+      "type": "text",
+      "text": "(assistant reply in fixture)"
+     }
+    ],
+    "created_at": "2025-11-12T10:00:00Z"
+   }
+  ]
+ },
+ {
+  "uuid": "cl-llm-agent",
+  "name": "Agent tool safety",
+  "created_at": "2025-11-13T10:00:00Z",
+  "updated_at": "2025-11-13T11:00:00Z",
+  "chat_messages": [
+   {
+    "uuid": "cl-llm-agent-h0",
+    "sender": "human",
+    "text": "I'm implementing an AI agent with tool calls in Python. The way I handle untrusted web content is to wrap it as data and never let it change permissions:\n```python\nprompt = wrap_untrusted(page)\n```",
+    "content": [
+     {
+      "type": "text",
+      "text": "I'm implementing an AI agent with tool calls in Python. The way I handle untrusted web content is to wrap it as data and never let it change permissions:\n```python\nprompt = wrap_untrusted(page)\n```"
+     }
+    ],
+    "created_at": "2025-11-13T10:00:00Z"
+   },
+   {
+    "uuid": "cl-llm-agent-a0",
+    "sender": "assistant",
+    "text": "(assistant reply in fixture)",
+    "content": [
+     {
+      "type": "text",
+      "text": "(assistant reply in fixture)"
+     }
+    ],
+    "created_at": "2025-11-13T10:00:00Z"
+   }
+  ]
+ },
+ {
+  "name": "missing uuid",
+  "chat_messages": []
+ }
+]

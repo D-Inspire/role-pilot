@@ -1,0 +1,103 @@
+/* GENERATED FROM packages/design-tokens/tokens.json — DO NOT EDIT. Run `npm run tokens` in /web. */
+:root {
+  --color-bg: 247 248 246;
+  --color-surface: 255 255 255;
+  --color-surface-muted: 238 242 240;
+  --color-border: 221 228 225;
+  --color-border-strong: 122 149 137;
+  --color-text: 43 58 66;
+  --color-text-muted: 91 107 115;
+  --color-primary: 63 116 112;
+  --color-primary-hover: 55 102 98;
+  --color-primary-soft: 220 235 232;
+  --color-on-primary: 255 255 255;
+  --color-accent: 124 143 181;
+  --color-accent-soft: 228 233 243;
+  --color-accent-text: 83 105 148;
+  --color-success: 94 155 122;
+  --color-success-soft: 225 240 232;
+  --color-success-text: 70 115 91;
+  --color-warning: 185 138 62;
+  --color-warning-soft: 246 237 217;
+  --color-warning-text: 137 102 46;
+  --color-danger: 181 100 92;
+  --color-danger-soft: 244 226 223;
+  --color-danger-text: 158 79 72;
+  --color-info: 111 134 168;
+  --color-info-soft: 227 233 241;
+  --color-info-text: 84 106 139;
+  --color-focus-ring: 89 155 149;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --shadow-soft: 0 1px 3px rgba(43,58,66,0.08), 0 4px 12px rgba(43,58,66,0.05);
+  --motion-fast: 150ms;
+  --motion-base: 220ms;
+  --motion-easing: cubic-bezier(0.2, 0, 0, 1);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-bg: 28 36 39;
+    --color-surface: 36 48 52;
+    --color-surface-muted: 44 58 63;
+    --color-border: 58 74 80;
+    --color-border-strong: 97 123 133;
+    --color-text: 230 236 234;
+    --color-text-muted: 169 184 184;
+    --color-primary: 127 181 176;
+    --color-primary-hover: 146 196 191;
+    --color-primary-soft: 45 70 68;
+    --color-on-primary: 22 32 31;
+    --color-accent: 155 170 208;
+    --color-accent-soft: 55 68 77;
+    --color-accent-text: 160 174 210;
+    --color-success: 125 184 150;
+    --color-success-soft: 50 70 68;
+    --color-success-text: 130 187 154;
+    --color-warning: 212 169 95;
+    --color-warning-soft: 64 67 59;
+    --color-warning-text: 212 169 95;
+    --color-danger: 213 141 133;
+    --color-danger-soft: 64 63 65;
+    --color-danger-text: 218 155 148;
+    --color-info: 147 168 199;
+    --color-info-soft: 54 67 76;
+    --color-info-text: 155 175 203;
+    --color-focus-ring: 146 196 191;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --color-bg: 28 36 39;
+  --color-surface: 36 48 52;
+  --color-surface-muted: 44 58 63;
+  --color-border: 58 74 80;
+  --color-border-strong: 97 123 133;
+  --color-text: 230 236 234;
+  --color-text-muted: 169 184 184;
+  --color-primary: 127 181 176;
+  --color-primary-hover: 146 196 191;
+  --color-primary-soft: 45 70 68;
+  --color-on-primary: 22 32 31;
+  --color-accent: 155 170 208;
+  --color-accent-soft: 55 68 77;
+  --color-accent-text: 160 174 210;
+  --color-success: 125 184 150;
+  --color-success-soft: 50 70 68;
+  --color-success-text: 130 187 154;
+  --color-warning: 212 169 95;
+  --color-warning-soft: 64 67 59;
+  --color-warning-text: 212 169 95;
+  --color-danger: 213 141 133;
+  --color-danger-soft: 64 63 65;
+  --color-danger-text: 218 155 148;
+  --color-info: 147 168 199;
+  --color-info-soft: 54 67 76;
+  --color-info-text: 155 175 203;
+  --color-focus-ring: 146 196 191;
+  color-scheme: dark;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --motion-fast: 0ms; --motion-base: 0ms; }
+}

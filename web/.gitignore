@@ -1,0 +1,9 @@
+node_modules/
+.next/
+out/
+.api-check.d.ts
+playwright-report/
+test-results/
+*.tsbuildinfo
+.env*.local
+e2e/.auth/

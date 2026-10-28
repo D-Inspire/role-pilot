@@ -1,0 +1,70 @@
+# Local development stack: API, worker, scheduler (beat), web, PostgreSQL + pgvector, Redis.
+#   cp .env.example .env   # then fill secrets
+#   docker compose up --build
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: rolepilot
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-rolepilot-dev-only}
+      POSTGRES_DB: rolepilot
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rolepilot"]
+      interval: 5s
+      retries: 10
+    ports: ["5433:5432"]
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]   # durable queue across restarts
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: ./backend
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://rolepilot:${POSTGRES_PASSWORD:-rolepilot-dev-only}@postgres:5432/rolepilot
+      REDIS_URL: redis://redis:6379/0
+    volumes: [storage:/data/storage]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    ports: ["8000:8000"]
+
+  worker:
+    build: ./backend
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://rolepilot:${POSTGRES_PASSWORD:-rolepilot-dev-only}@postgres:5432/rolepilot
+      REDIS_URL: redis://redis:6379/0
+    command: ["celery", "-A", "app.workers.celery_app", "worker", "--loglevel=INFO", "--concurrency=2"]
+    volumes: [storage:/data/storage]
+    depends_on: [api]
+
+  beat:
+    build: ./backend
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://rolepilot:${POSTGRES_PASSWORD:-rolepilot-dev-only}@postgres:5432/rolepilot
+      REDIS_URL: redis://redis:6379/0
+    command: ["celery", "-A", "app.workers.celery_app", "beat", "--loglevel=INFO", "--schedule=/tmp/celerybeat-schedule"]
+    depends_on: [api]
+
+  web:
+    build:
+      context: ./web
+      args: { ROLEPILOT_API_URL: http://api:8000 }
+    environment:
+      ROLEPILOT_API_URL: http://api:8000
+    depends_on: [api]
+    ports: ["3000:3000"]
+
+volumes:
+  pgdata:
+  redisdata:
+  storage:

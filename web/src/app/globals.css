@@ -1,0 +1,41 @@
+@import "../styles/tokens.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-size: 16px;
+  }
+  body {
+    @apply bg-bg font-sans text-md text-text antialiased;
+    line-height: 1.5;
+  }
+  /* Visible keyboard focus everywhere (§D.3.6). */
+  :focus-visible {
+    outline: 2px solid rgb(var(--color-focus-ring));
+    outline-offset: 2px;
+  }
+  /* Links are underlined so they're distinguishable without color (WCAG 1.4.1). Nav links opt out. */
+  a {
+    @apply text-primary underline underline-offset-2 hover:decoration-2;
+  }
+  * {
+    transition-timing-function: var(--motion-easing);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0ms !important;
+      transition-duration: 0ms !important;
+    }
+  }
+}
+
+@layer components {
+  .prose-draft {
+    @apply max-w-prose whitespace-pre-wrap leading-relaxed text-text;
+  }
+}

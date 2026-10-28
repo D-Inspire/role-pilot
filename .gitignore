@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+backend/*.db
+backend/storage/
+backend/e2e-storage/
+
+# Secrets — never commit
+.env
+.env.*
+!.env.example
+mobile/android/key.properties
+*.jks
+*.keystore
+google-services.json
+GoogleService-Info.plist
+
+# Node / Next
+node_modules/
+web/.next/
+web/test-results/
+web/playwright-report/
+web/e2e/.auth/
+
+# Flutter
+mobile/.dart_tool/
+mobile/build/
+mobile/.flutter-plugins*
+mobile/test/failures/
