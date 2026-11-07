@@ -8,6 +8,7 @@ alembic==1.20.1
 psycopg[binary]==3.3.6
 pgvector==0.5.1
 celery==5.6.3
+packaging==26.3  # imported by kombu's redis transport but not declared by it
 redis==8.1.0
 PyJWT==2.15.1
 argon2-cffi==25.1.0

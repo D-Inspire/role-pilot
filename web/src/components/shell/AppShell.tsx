@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   FiBarChart2,
   FiBell,
@@ -10,6 +10,8 @@ import {
   FiBriefcase,
   FiCalendar,
   FiCheckSquare,
+  FiChevronsLeft,
+  FiChevronsRight,
   FiCompass,
   FiEdit,
   FiHome,
@@ -43,10 +45,17 @@ const NAV = [
   { href: "/settings", label: "Settings and Privacy", icon: FiSettings },
 ];
 
+const COLLAPSE_KEY = "rp-sidebar-collapsed";
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  // Read after mount so the server render and first client render match.
+  useEffect(() => {
+    try { setCollapsed(localStorage.getItem(COLLAPSE_KEY) === "1"); } catch { /* storage unavailable */ }
+  }, []);
   const { data: unread } = useApi<Notification[]>("/notifications?unread_only=true", { refreshInterval: 60_000 });
 
   const signOut = async () => {
@@ -56,7 +65,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const nav = (
+  const toggleCollapsed = () => {
+    setCollapsed((c) => {
+      try { localStorage.setItem(COLLAPSE_KEY, c ? "0" : "1"); } catch { /* storage unavailable */ }
+      return !c;
+    });
+  };
+
+  const renderNav = (compact: boolean) => (
     <nav aria-label="Main">
       <ul className="space-y-1">
         {NAV.map(({ href, label, icon: Icon }) => {
@@ -64,9 +80,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           return (
             <li key={href}>
               <Link href={href} onClick={() => setOpen(false)} aria-current={active ? "page" : undefined}
-                className={`flex min-h-11 items-center gap-3 rounded-md px-3 text-sm no-underline transition-colors
-                  duration-fast ${active ? "bg-primary-soft font-semibold text-text" : "text-text-muted hover:bg-surface-muted"}`}>
-                <Icon aria-hidden="true" className={active ? "text-primary" : ""} /> {label}
+                title={compact ? label : undefined}
+                className={`flex min-h-11 items-center gap-3 rounded-md text-sm no-underline transition-colors
+                  duration-fast ${compact ? "justify-center px-0" : "px-3"}
+                  ${active ? "bg-primary-soft font-semibold text-text" : "text-text-muted hover:bg-surface-muted"}`}>
+                <Icon aria-hidden="true" className={`shrink-0 ${active ? "text-primary" : ""}`} />
+                <span className={compact ? "sr-only" : "truncate"}>{label}</span>
               </Link>
             </li>
           );
@@ -75,23 +94,39 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     </nav>
   );
 
+  // Fixed frame: the sidebar and top bar stay put; the nav list and the page body each scroll on their own.
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[260px_1fr]">
-      <aside className="hidden border-r border-border bg-surface p-4 lg:block">
-        <Link href="/dashboard" className="mb-6 block px-3 text-lg font-semibold text-text no-underline">RolePilot</Link>
-        {nav}
+    <div className="flex h-dvh overflow-hidden">
+      <aside id="sidebar" aria-label="Sidebar"
+        className={`hidden shrink-0 flex-col border-r border-border bg-surface transition-[width] duration-base
+          lg:flex ${collapsed ? "w-[72px]" : "w-[260px]"}`}>
+        <div className={`flex shrink-0 items-center gap-2 p-4 ${collapsed ? "justify-center" : "justify-between"}`}>
+          {!collapsed && (
+            <Link href="/dashboard" className="truncate px-3 text-lg font-semibold text-text no-underline">RolePilot</Link>
+          )}
+          <button onClick={toggleCollapsed} aria-expanded={!collapsed} aria-controls="sidebar"
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-text-muted
+              hover:bg-surface-muted">
+            {collapsed ? <FiChevronsRight aria-hidden="true" /> : <FiChevronsLeft aria-hidden="true" />}
+          </button>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">{renderNav(collapsed)}</div>
       </aside>
       {open && (
         <div className="fixed inset-0 z-40 bg-text/30 lg:hidden" onClick={() => setOpen(false)}>
-          <aside className="h-full w-72 bg-surface p-4" onClick={(e) => e.stopPropagation()} aria-label="Menu">
-            <button onClick={() => setOpen(false)} className="mb-4 min-h-11 px-3" aria-label="Close menu"><FiX /></button>
-            {nav}
+          <aside className="flex h-full w-72 flex-col bg-surface p-4" onClick={(e) => e.stopPropagation()}
+            aria-label="Menu">
+            <button onClick={() => setOpen(false)} className="mb-4 min-h-11 shrink-0 self-start px-3"
+              aria-label="Close menu"><FiX /></button>
+            <div className="min-h-0 flex-1 overflow-y-auto">{renderNav(false)}</div>
           </aside>
         </div>
       )}
-      <div className="min-w-0">
-        <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-2 border-b border-border
-          bg-bg/95 px-4 py-2 backdrop-blur">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="z-30 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border
+          bg-bg px-4 py-2">
           <div className="flex items-center gap-2">
             <button className="min-h-11 px-2 lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu">
               <FiMenu />
@@ -112,7 +147,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               aria-label="Sign out"><FiLogOut aria-hidden="true" /></button>
           </div>
         </header>
-        <main id="main" className="mx-auto w-full max-w-6xl p-4 sm:p-6">{children}</main>
+        {/* Focusable so keyboard users can scroll it with the arrow keys (it is its own scroll region). */}
+        <main id="main" tabIndex={0} className="min-h-0 flex-1 overflow-y-auto focus:outline-none
+          focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary">
+          <div className="mx-auto w-full max-w-6xl p-4 sm:p-6">{children}</div>
+        </main>
       </div>
     </div>
   );
