@@ -61,7 +61,7 @@ Legend: ✅ met and tested · 🟡 implemented, needs real-world verification be
   - FR-081 ✅ (recommendations)
   - JOB-027 ✅ (insights with a sample-size gate)
   - ⏸ **FR-018** additional sources (project docs, notes): the ingestion layer is format-pluggable, but no importer is written
-  - ⏸ **FR-054** image briefs and visuals
+  - ✅ **FR-054** visuals, as **real, openly licensed photos** (Openverse/Pexels) with licence credit, approval binding and upload to LinkedIn, Facebook and X (`test_post_images.py`). AI-generated images are deliberately excluded.
   - ⏸ **MOB-011** share-intent import
 - [x] Auto-publish off by default; application submission requires fresh bound confirmation; both pausable instantly via the backend
 - [x] No fabricated personal claims, credentials or eligibility (generator + checker + tests)

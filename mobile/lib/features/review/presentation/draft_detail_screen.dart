@@ -6,6 +6,7 @@ import '../../../core/providers.dart';
 import '../../../core/status.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/ui/widgets.dart';
+import 'post_photo.dart';
 
 final draftProvider = FutureProvider.autoDispose.family<DraftDetailOut, String>((ref, id) async =>
     DraftDetailOut.fromJson(await ref.read(apiClientProvider).get<Map<String, dynamic>>('/drafts/$id')));
@@ -101,6 +102,13 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
                   : () => _run(() => ref.read(apiClientProvider).patch<Map<String, dynamic>>('/drafts/${d.id}',
                       data: {'hook': _hook.text, 'content': _body.text}), 'Saved. Earlier approvals no longer apply.'),
               child: const Text('Save edits'),
+            ),
+            const SizedBox(height: AppSpacing.s4),
+            PostPhotoCard(
+              draftId: d.id,
+              image: d.image,
+              editable: !['published', 'publishing'].contains(d.status),
+              onChanged: (action, message) => _run(action, message),
             ),
             const SizedBox(height: AppSpacing.s4),
             SectionCard(

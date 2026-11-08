@@ -10,6 +10,7 @@ import '../../features/jobs/presentation/jobs_screen.dart';
 import '../../features/more/presentation/more_screens.dart';
 import '../../features/review/presentation/draft_detail_screen.dart';
 import '../../features/review/presentation/review_screen.dart';
+import '../../features/services/presentation/services_screen.dart';
 import '../../features/topics/presentation/topics_screen.dart';
 import '../providers.dart';
 
@@ -52,6 +53,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/accounts', builder: (_, _) => const AccountsScreen()),
       GoRoute(path: '/analytics', builder: (_, _) => const AnalyticsScreen()),
       GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
+      GoRoute(path: '/services', builder: (_, _) => const ServicesScreen()),
     ],
   );
 });

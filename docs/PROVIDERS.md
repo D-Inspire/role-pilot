@@ -10,6 +10,8 @@
 | Hacker News (Algolia) | `RESEARCH_PROVIDERS` includes `hackernews` | Search terms (pillar subjects) | Topic research |
 | arXiv | `…arxiv` | Search terms | Topic research |
 | Brave Search | `…brave` + key | Search terms | Topic research |
+| Openverse | `IMAGE_PROVIDERS` includes `openverse` (default) | Short photo search terms from the topic | Real, openly licensed post photos |
+| Pexels | `…pexels` + `PEXELS_API_KEY` | Short photo search terms from the topic | Real post photos |
 | LinkedIn / Meta / X | Account connected | The approved post text you publish; OAuth tokens | Publishing (and metrics where allowed) |
 | Job sources | Source enabled after terms review | Search terms only (never CV data) | Job discovery |
 | Firebase Cloud Messaging | `FCM_*` set + device registered | Notification id, type, short title, resource id, deep link (no CV text, answers or tokens) | Push notifications |

@@ -47,6 +47,8 @@ const _map = <String, StatusInfo>{
   'archived': StatusInfo(Tone.neutral, Icons.circle_outlined, 'Archived'),
   'dismissed': StatusInfo(Tone.neutral, Icons.circle_outlined, 'Dismissed'),
   'unknown': StatusInfo(Tone.neutral, Icons.circle_outlined, 'Unknown'),
+  'off': StatusInfo(Tone.neutral, Icons.circle_outlined, 'Off'),
+  'not_configured': StatusInfo(Tone.neutral, Icons.circle_outlined, 'Not set up'),
 };
 
 StatusInfo statusInfo(String? status) =>

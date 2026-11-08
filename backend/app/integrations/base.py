@@ -148,7 +148,43 @@ class SocialAdapter(ABC):
 
     @abstractmethod
     def publish(self, access_token: str, account_external_id: str, text: str, thread_parts: list[str],
-                idempotency_key: str) -> PublishResult: ...
+                idempotency_key: str, image: dict[str, Any] | None = None) -> PublishResult:
+        """Publish the approved text, plus the approved photo when ``image`` is given."""
+
+    def fetch_image(self, url: str) -> tuple[bytes, str]:
+        """Download the approved photo for upload: public https hosts only, images only, size-capped.
+
+        Failing here means nothing was posted, but retrying won't help either, so it is reported as a
+        validation error asking the user to change or remove the photo.
+        """
+        from app.jobs.safe_fetch import UnsafeURL, validate_url
+
+        def unavailable(reason: str) -> PublishError:
+            return PublishError("validation", "image_unavailable",
+                                f"The photo could not be used ({reason}). Change or remove it, then approve again.")
+
+        max_bytes = get_settings().image_max_bytes
+        try:
+            if not self.sandbox:
+                validate_url(url)
+            with httpx.Client(transport=self._transport, timeout=20.0, follow_redirects=False) as c, \
+                    c.stream("GET", url) as r:
+                if r.status_code != 200:
+                    raise unavailable(f"HTTP {r.status_code}")
+                ctype = r.headers.get("content-type", "").split(";")[0].strip().lower()
+                if ctype not in ("image/jpeg", "image/png", "image/gif", "image/webp"):
+                    raise unavailable("not a supported image type")
+                data = b""
+                for chunk in r.iter_bytes():
+                    data += chunk
+                    if len(data) > max_bytes:
+                        raise unavailable("file is too large")
+        except UnsafeURL as exc:
+            raise unavailable("address not allowed") from exc
+        except httpx.HTTPError as exc:
+            raise PublishError("transient", "image_download_failed", "Could not download the photo yet",
+                               request_sent=False) from exc
+        return data, ctype
 
     @abstractmethod
     def get_publication_status(self, access_token: str, external_id: str) -> str: ...

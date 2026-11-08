@@ -13,7 +13,8 @@ const securityHeaders = [
       "script-src 'self' 'unsafe-inline'" + (process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""),
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com",
-      "img-src 'self' data:",
+      // Post photo thumbnails: Openverse serves every thumbnail from its own API host; Pexels from its CDN.
+      "img-src 'self' data: https://api.openverse.org https://images.pexels.com",
       "connect-src 'self'",
       "frame-ancestors 'none'",
       "form-action 'self'",

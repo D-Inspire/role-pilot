@@ -722,7 +722,7 @@ class DraftCreateIn {
 }
 
 class DraftDetailOut {
-  const DraftDetailOut({required this.angle, required this.approvalRequirement, this.approvals, required this.audience, required this.category, this.characterCount, required this.content, required this.contentHash, required this.createdAt, required this.generationModel, required this.hashtags, required this.hook, required this.id, this.jobs, required this.length, required this.personalReferences, required this.platform, required this.promptVersion, required this.readingLevel, required this.revisionNumber, this.revisions, required this.riskFlags, required this.riskLevel, this.scheduledAt, required this.sourceReferences, required this.status, required this.threadParts, required this.tone, this.topicId, required this.updatedAt, this.validApprovalId, required this.variantGroup, required this.verificationResults, required this.verificationStatus});
+  const DraftDetailOut({required this.angle, required this.approvalRequirement, this.approvals, required this.audience, required this.category, this.characterCount, required this.content, required this.contentHash, required this.createdAt, required this.generationModel, required this.hashtags, required this.hook, required this.id, this.image, this.jobs, required this.length, required this.personalReferences, required this.platform, required this.promptVersion, required this.readingLevel, required this.revisionNumber, this.revisions, required this.riskFlags, required this.riskLevel, this.scheduledAt, required this.sourceReferences, required this.status, required this.threadParts, required this.tone, this.topicId, required this.updatedAt, this.validApprovalId, required this.variantGroup, required this.verificationResults, required this.verificationStatus});
 
   final String angle;
   final String approvalRequirement;
@@ -737,6 +737,7 @@ class DraftDetailOut {
   final List<dynamic> hashtags;
   final String hook;
   final String id;
+  final DraftImageOut? image;
   final List<PublishingJobOut>? jobs;
   final String length;
   final List<dynamic> personalReferences;
@@ -773,6 +774,7 @@ class DraftDetailOut {
         hashtags: ((json['hashtags']) as List<dynamic>).map((e) => e).toList(),
         hook: (json['hook']) as String,
         id: (json['id']) as String,
+        image: json['image'] == null ? null : DraftImageOut.fromJson((json['image']) as Map<String, dynamic>),
         jobs: json['jobs'] == null ? null : ((json['jobs']) as List<dynamic>).map((e) => PublishingJobOut.fromJson((e) as Map<String, dynamic>)).toList(),
         length: (json['length']) as String,
         personalReferences: ((json['personal_references']) as List<dynamic>).map((e) => e).toList(),
@@ -810,6 +812,7 @@ class DraftDetailOut {
         'hashtags': hashtags,
         'hook': hook,
         'id': id,
+        'image': image?.toJson(),
         'jobs': jobs?.map((e) => e.toJson()).toList(),
         'length': length,
         'personal_references': personalReferences,
@@ -834,8 +837,76 @@ class DraftDetailOut {
       };
 }
 
+class DraftImageOut {
+  const DraftImageOut({this.alt, this.creator, this.credit, this.height, this.id, this.imageUrl, this.license, this.licenseUrl, this.pageUrl, this.provider, this.query, this.reason, this.requiresAttribution, this.selected, this.source, required this.status, this.thumbnailUrl, this.title, this.width});
+
+  final String? alt;
+  final String? creator;
+  final String? credit;
+  final int? height;
+  final String? id;
+  final String? imageUrl;
+  final String? license;
+  final String? licenseUrl;
+  final String? pageUrl;
+  final String? provider;
+  final String? query;
+  final String? reason;
+  final bool? requiresAttribution;
+  final String? selected;
+  final String? source;
+  final String status;
+  final String? thumbnailUrl;
+  final String? title;
+  final int? width;
+
+  factory DraftImageOut.fromJson(Map<String, dynamic> json) => DraftImageOut(
+        alt: json['alt'] == null ? null : (json['alt']) as String,
+        creator: json['creator'] == null ? null : (json['creator']) as String,
+        credit: json['credit'] == null ? null : (json['credit']) as String,
+        height: json['height'] == null ? null : ((json['height']) as num).toInt(),
+        id: json['id'] == null ? null : (json['id']) as String,
+        imageUrl: json['image_url'] == null ? null : (json['image_url']) as String,
+        license: json['license'] == null ? null : (json['license']) as String,
+        licenseUrl: json['license_url'] == null ? null : (json['license_url']) as String,
+        pageUrl: json['page_url'] == null ? null : (json['page_url']) as String,
+        provider: json['provider'] == null ? null : (json['provider']) as String,
+        query: json['query'] == null ? null : (json['query']) as String,
+        reason: json['reason'] == null ? null : (json['reason']) as String,
+        requiresAttribution: json['requires_attribution'] == null ? null : (json['requires_attribution']) as bool,
+        selected: json['selected'] == null ? null : (json['selected']) as String,
+        source: json['source'] == null ? null : (json['source']) as String,
+        status: (json['status']) as String,
+        thumbnailUrl: json['thumbnail_url'] == null ? null : (json['thumbnail_url']) as String,
+        title: json['title'] == null ? null : (json['title']) as String,
+        width: json['width'] == null ? null : ((json['width']) as num).toInt(),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'alt': alt,
+        'creator': creator,
+        'credit': credit,
+        'height': height,
+        'id': id,
+        'image_url': imageUrl,
+        'license': license,
+        'license_url': licenseUrl,
+        'page_url': pageUrl,
+        'provider': provider,
+        'query': query,
+        'reason': reason,
+        'requires_attribution': requiresAttribution,
+        'selected': selected,
+        'source': source,
+        'status': status,
+        'thumbnail_url': thumbnailUrl,
+        'title': title,
+        'width': width,
+      };
+}
+
 class DraftOut {
-  const DraftOut({required this.angle, required this.approvalRequirement, required this.audience, required this.category, this.characterCount, required this.content, required this.contentHash, required this.createdAt, required this.generationModel, required this.hashtags, required this.hook, required this.id, required this.length, required this.personalReferences, required this.platform, required this.promptVersion, required this.readingLevel, required this.revisionNumber, required this.riskFlags, required this.riskLevel, this.scheduledAt, required this.sourceReferences, required this.status, required this.threadParts, required this.tone, this.topicId, required this.updatedAt, required this.variantGroup, required this.verificationResults, required this.verificationStatus});
+  const DraftOut({required this.angle, required this.approvalRequirement, required this.audience, required this.category, this.characterCount, required this.content, required this.contentHash, required this.createdAt, required this.generationModel, required this.hashtags, required this.hook, required this.id, this.image, required this.length, required this.personalReferences, required this.platform, required this.promptVersion, required this.readingLevel, required this.revisionNumber, required this.riskFlags, required this.riskLevel, this.scheduledAt, required this.sourceReferences, required this.status, required this.threadParts, required this.tone, this.topicId, required this.updatedAt, required this.variantGroup, required this.verificationResults, required this.verificationStatus});
 
   final String angle;
   final String approvalRequirement;
@@ -849,6 +920,7 @@ class DraftOut {
   final List<dynamic> hashtags;
   final String hook;
   final String id;
+  final DraftImageOut? image;
   final String length;
   final List<dynamic> personalReferences;
   final String platform;
@@ -881,6 +953,7 @@ class DraftOut {
         hashtags: ((json['hashtags']) as List<dynamic>).map((e) => e).toList(),
         hook: (json['hook']) as String,
         id: (json['id']) as String,
+        image: json['image'] == null ? null : DraftImageOut.fromJson((json['image']) as Map<String, dynamic>),
         length: (json['length']) as String,
         personalReferences: ((json['personal_references']) as List<dynamic>).map((e) => e).toList(),
         platform: (json['platform']) as String,
@@ -914,6 +987,7 @@ class DraftOut {
         'hashtags': hashtags,
         'hook': hook,
         'id': id,
+        'image': image?.toJson(),
         'length': length,
         'personal_references': personalReferences,
         'platform': platform,
@@ -1038,6 +1112,23 @@ class HTTPValidationError {
 
   Map<String, dynamic> toJson() => {
         'detail': detail?.map((e) => e.toJson()).toList(),
+      };
+}
+
+class ImagePickIn {
+  const ImagePickIn({required this.id, required this.provider});
+
+  final String id;
+  final String provider;
+
+  factory ImagePickIn.fromJson(Map<String, dynamic> json) => ImagePickIn(
+        id: (json['id']) as String,
+        provider: (json['provider']) as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'provider': provider,
       };
 }
 

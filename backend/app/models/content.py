@@ -72,6 +72,8 @@ class Draft(UUIDPk, Timestamps, Base):
     last_validated_at: Mapped[datetime | None] = mapped_column(default=None)
     feedback: Mapped[list[Any]] = mapped_column(default=list)
     manually_published: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Real, openly licensed photo for the post (app/media/images.py), or {"status": "none", "reason": ...}.
+    image: Mapped[dict[str, Any] | None] = mapped_column(default=None, nullable=True)
 
 
 class DraftRevision(UUIDPk, Base):

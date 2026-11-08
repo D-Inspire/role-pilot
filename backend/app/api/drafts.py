@@ -13,7 +13,7 @@ from sqlalchemy import select
 
 from app.content import generation, service
 from app.content.platform_adapters import character_count
-from app.core import audit, idempotency
+from app.core import audit, idempotency, ratelimit
 from app.core.deps import DB, CurrentUser, get_owned
 from app.core.errors import PolicyViolation
 from app.knowledge.profile_service import approved_claims
@@ -33,6 +33,7 @@ from app.schemas.content import (
     DraftOut,
     DraftPatchIn,
     FeedbackIn,
+    ImagePickIn,
     ManualPublishIn,
     PublishingJobOut,
     RegenerateIn,
@@ -171,6 +172,29 @@ def feedback(draft_id: uuid.UUID, body: FeedbackIn, db: DB, user: CurrentUser) -
     ev = service.add_feedback(db, user, get_owned(db, Draft, draft_id, user), body.rating, body.label, body.comment)
     return {"id": str(ev.id), "recorded": True,
             "note": "Feedback tunes topic ranking and defaults only; it never changes publishing policy."}
+
+
+@router.get("/drafts/{draft_id}/image/options")
+def image_options(draft_id: uuid.UUID, db: DB, user: CurrentUser,
+                  q: str | None = Query(default=None, max_length=100)) -> dict[str, Any]:
+    """Real, openly licensed photos to choose from (never AI-generated). Defaults to the draft's topic."""
+    ratelimit.check(f"image-search:{user.id}", 20, 60)
+    return service.image_options(get_owned(db, Draft, draft_id, user), q)
+
+
+@router.put("/drafts/{draft_id}/image", response_model=DraftDetailOut)
+def set_image(draft_id: uuid.UUID, body: ImagePickIn, db: DB, user: CurrentUser) -> DraftDetailOut:
+    """Attach a photo picked from the options. A changed photo needs a fresh approval."""
+    d = get_owned(db, Draft, draft_id, user)
+    service.set_image(db, user, d, body.provider, body.id)
+    return _detail(db, d)
+
+
+@router.delete("/drafts/{draft_id}/image", response_model=DraftDetailOut)
+def remove_image(draft_id: uuid.UUID, db: DB, user: CurrentUser) -> DraftDetailOut:
+    d = get_owned(db, Draft, draft_id, user)
+    service.remove_image(db, user, d)
+    return _detail(db, d)
 
 
 @router.get("/drafts/{draft_id}/manual-copy")

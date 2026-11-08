@@ -3,6 +3,7 @@
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { PostPhoto } from "@/components/studio/PostPhoto";
 import { Badge, FlagList, RiskBadge, StatusBadge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, PageHeader } from "@/components/ui/Card";
@@ -79,6 +80,8 @@ export default function DraftPage() {
               </div>
             </div>
           </Card>
+          <PostPhoto draftId={id} image={d.image} editable={!["published", "publishing"].includes(d.status)}
+            onChanged={async (text) => { await mutate(); setMsg({ tone: "success", text }); }} />
           <Card title="Checks">
             <FlagList flags={d.risk_flags as string[]} />
             <ul className="mt-3 space-y-1 text-sm">
@@ -140,9 +143,11 @@ export default function DraftPage() {
             )}
             <div className="mt-4 border-t border-border pt-3">
               <Button variant="quiet" className="w-full" onClick={async () => {
-                const r = await api.get<{ text: string }>(`/drafts/${id}/manual-copy`);
+                const r = await api.get<{ text: string; image: { page_url: string } | null }>(`/drafts/${id}/manual-copy`);
                 await navigator.clipboard.writeText(r.data.text);
-                setMsg({ tone: "success", text: "Copied. After posting manually, mark it as published from Published Posts." });
+                setMsg({ tone: "success", text: r.data.image
+                  ? "Copied (photo credit included). Download the photo from its photo page and add it to the post. After posting, mark it as published from Published Posts."
+                  : "Copied. After posting manually, mark it as published from Published Posts." });
               }}>Copy for manual posting</Button>
             </div>
           </Card>

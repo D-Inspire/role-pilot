@@ -91,6 +91,7 @@ class ApiClient {
 
   Future<T> patch<T>(String path, {Object? data}) => _wrap(() => dio.patch<T>(path, data: data));
   Future<T> put<T>(String path, {Object? data}) => _wrap(() => dio.put<T>(path, data: data));
+  Future<T> delete<T>(String path) => _wrap(() => dio.delete<T>(path));
 
   Future<T> _wrap<T>(Future<Response<T>> Function() call) async {
     try {

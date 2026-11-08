@@ -20,6 +20,8 @@ from app.core.config import get_settings
 from app.core.logging import log_event
 from app.integrations.base import PublishError
 from app.integrations.registry import get_adapter, load_token
+from app.integrations.x import MEDIA_SCOPE
+from app.media import images
 from app.models.content import Draft
 from app.models.publishing import ConnectedAccount, PublishingAttempt, PublishingJob
 from app.models.user import User
@@ -139,8 +141,16 @@ def execute_job(db: Session, job_id: uuid.UUID, now: datetime | None = None) -> 
         job.status, job.last_error_code = "cancelled", "duplicate_prevented"
         db.commit()
         return job
-    # --- publish -----------------------------------------------------------------------------
     assert acct is not None
+    image = images.attached(draft.image)
+    if image and job.platform == "x" and MEDIA_SCOPE not in (acct.granted_permissions or []):
+        # Never publish something other than what was approved: no silent text-only fallback.
+        _block(db, job, draft, "media_permission_missing",
+               "This X connection can't upload photos. Reconnect X (to grant photo uploads) or remove the photo.",
+               "failed")
+        db.commit()
+        return job
+    # --- publish -----------------------------------------------------------------------------
     if draft.status != "publishing":
         draft.status = "publishing"
     attempt = PublishingAttempt(job_id=job.id, attempt_number=job.attempt_count, started_at=now)
@@ -150,7 +160,8 @@ def execute_job(db: Session, job_id: uuid.UUID, now: datetime | None = None) -> 
     text, thread = compose_text(draft)
     try:
         token = load_token(db, acct.token_reference)
-        result = adapter.publish(token.access_token, acct.external_account_id, text, thread, job.idempotency_key)
+        result = adapter.publish(token.access_token, acct.external_account_id, text, thread, job.idempotency_key,
+                                 image=image)
     except PublishError as exc:
         _handle_error(db, job, draft, acct, attempt, exc, now)
         db.commit()

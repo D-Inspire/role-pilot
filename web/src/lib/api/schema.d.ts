@@ -646,6 +646,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/drafts/{draft_id}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Image
+         * @description Attach a photo picked from the options. A changed photo needs a fresh approval.
+         */
+        put: operations["set_image_api_v1_drafts__draft_id__image_put"];
+        post?: never;
+        /** Remove Image */
+        delete: operations["remove_image_api_v1_drafts__draft_id__image_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/drafts/{draft_id}/image/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Image Options
+         * @description Real, openly licensed photos to choose from (never AI-generated). Defaults to the draft's topic.
+         */
+        get: operations["image_options_api_v1_drafts__draft_id__image_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/drafts/{draft_id}/manual-copy": {
         parameters: {
             query?: never;
@@ -1597,6 +1638,63 @@ export interface paths {
         patch: operations["update_settings_api_v1_settings_patch"];
         trace?: never;
     };
+    "/api/v1/system/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Activity Log */
+        get: operations["activity_log_api_v1_system_activity_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Services
+         * @description Every external service RolePilot uses, from config and stored records. Never returns credentials.
+         */
+        get: operations["list_services_api_v1_system_services_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/services/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Services
+         * @description Run live, read-only health checks (no AI quota spent), store them, and return the refreshed snapshot.
+         */
+        post: operations["check_services_api_v1_system_services_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/topics": {
         parameters: {
             query?: never;
@@ -2216,6 +2314,7 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            image?: components["schemas"]["DraftImageOut"] | null;
             /** Jobs */
             jobs?: components["schemas"]["PublishingJobOut"][];
             /** Length */
@@ -2265,6 +2364,50 @@ export interface components {
             /** Verification Status */
             verification_status: string;
         };
+        /**
+         * DraftImageOut
+         * @description A real, openly licensed photo attached to a post — or ``status="none"`` with the reason.
+         */
+        DraftImageOut: {
+            /** Alt */
+            alt?: string | null;
+            /** Creator */
+            creator?: string | null;
+            /** Credit */
+            credit?: string | null;
+            /** Height */
+            height?: number | null;
+            /** Id */
+            id?: string | null;
+            /** Image Url */
+            image_url?: string | null;
+            /** License */
+            license?: string | null;
+            /** License Url */
+            license_url?: string | null;
+            /** Page Url */
+            page_url?: string | null;
+            /** Provider */
+            provider?: string | null;
+            /** Query */
+            query?: string | null;
+            /** Reason */
+            reason?: string | null;
+            /** Requires Attribution */
+            requires_attribution?: boolean | null;
+            /** Selected */
+            selected?: string | null;
+            /** Source */
+            source?: string | null;
+            /** Status */
+            status: string;
+            /** Thumbnail Url */
+            thumbnail_url?: string | null;
+            /** Title */
+            title?: string | null;
+            /** Width */
+            width?: number | null;
+        };
         /** DraftOut */
         DraftOut: {
             /** Angle */
@@ -2299,6 +2442,7 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            image?: components["schemas"]["DraftImageOut"] | null;
             /** Length */
             length: string;
             /** Personal References */
@@ -2393,6 +2537,13 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** ImagePickIn */
+        ImagePickIn: {
+            /** Id */
+            id: string;
+            /** Provider */
+            provider: string;
         };
         /** ImportOut */
         ImportOut: {
@@ -4882,6 +5033,113 @@ export interface operations {
             };
         };
     };
+    set_image_api_v1_drafts__draft_id__image_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImagePickIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_image_api_v1_drafts__draft_id__image_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    image_options_api_v1_drafts__draft_id__image_options_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     manual_copy_api_v1_drafts__draft_id__manual_copy_get: {
         parameters: {
             query?: never;
@@ -7052,6 +7310,108 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    activity_log_api_v1_system_activity_get: {
+        parameters: {
+            query?: {
+                kind?: "all" | "ai" | "events";
+                limit?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_services_api_v1_system_services_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_services_api_v1_system_services_check_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */

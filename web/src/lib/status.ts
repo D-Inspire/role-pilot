@@ -43,6 +43,8 @@ const MAP: Record<string, StatusInfo> = {
   skipped: { tone: "neutral", icon: "dot", label: "Skipped" },
   unknown: { tone: "neutral", icon: "dot", label: "Unknown" },
   paused: { tone: "warning", icon: "hand", label: "Paused" },
+  off: { tone: "neutral", icon: "dot", label: "Off" },
+  not_configured: { tone: "neutral", icon: "dot", label: "Not set up" },
 };
 
 export function statusInfo(status: string | null | undefined): StatusInfo {

@@ -172,6 +172,35 @@ class DraftCreateIn(BaseModel):
     hook_variant: int = Field(default=0, ge=0, le=10)
 
 
+class DraftImageOut(BaseModel):
+    """A real, openly licensed photo attached to a post — or ``status="none"`` with the reason."""
+
+    status: str  # attached | none
+    reason: str | None = None
+    query: str | None = None
+    provider: str | None = None
+    id: str | None = None
+    title: str | None = None
+    image_url: str | None = None
+    thumbnail_url: str | None = None
+    page_url: str | None = None
+    creator: str | None = None
+    license: str | None = None
+    license_url: str | None = None
+    source: str | None = None
+    credit: str | None = None
+    requires_attribution: bool | None = None
+    alt: str | None = None
+    width: int | None = None
+    height: int | None = None
+    selected: str | None = None  # auto | user
+
+
+class ImagePickIn(BaseModel):
+    provider: str = Field(min_length=1, max_length=40)
+    id: str = Field(min_length=1, max_length=200)
+
+
 class DraftOut(ORM):
     id: uuid.UUID
     topic_id: uuid.UUID | None
@@ -203,6 +232,7 @@ class DraftOut(ORM):
     created_at: datetime
     updated_at: datetime
     character_count: dict[str, int] | None = None
+    image: DraftImageOut | None = None
 
 
 class RevisionOut(ORM):

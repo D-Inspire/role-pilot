@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.core import audit
 from app.core.errors import ConflictError, NotFoundError, PolicyViolation, ValidationFailed
+from app.media import images
 from app.models.content import Draft
 from app.models.publishing import ConnectedAccount, PublishingJob
 from app.models.user import User
@@ -24,7 +25,11 @@ def compose_text(draft: Draft) -> tuple[str, list[str]]:
     if draft.platform == "x":
         parts = draft.thread_parts or []
         return (parts[0] if parts else f"{draft.hook}\n{draft.content}".strip()), parts
-    return f"{draft.hook}\n\n{draft.content}".strip(), []
+    text = f"{draft.hook}\n\n{draft.content}".strip()
+    photo = images.attached(draft.image)
+    if photo and photo.get("requires_attribution"):
+        text = f"{text}\n\n{photo['credit']}"  # the licence requires credit (X only gets credit-free photos)
+    return text, []
 
 
 def _owned_account(db: Session, user: User, account_id: uuid.UUID, platform: str) -> ConnectedAccount:

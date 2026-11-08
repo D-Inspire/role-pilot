@@ -85,6 +85,12 @@ class Settings(BaseSettings):
     brave_api_key: SecretStr | None = None
     research_timeout_seconds: float = 15.0
 
+    # --- post photos: real, openly licensed photos only (never AI-generated) ------------
+    # comma-separated: openverse (no key) | pexels (PEXELS_API_KEY) | fixture (tests/offline); empty = text-only
+    image_providers: CsvList = Field(default_factory=lambda: ["openverse"])
+    pexels_api_key: SecretStr | None = None
+    image_max_bytes: int = 8_000_000
+
     # --- social integrations (capability flags default to disabled — §0.1 rule 9) ----
     integrations_mode: Literal["live", "sandbox"] = "sandbox"
     linkedin_enabled: bool = False
@@ -140,7 +146,7 @@ class Settings(BaseSettings):
             raise ValueError(f"unknown AI provider(s): {', '.join(unknown)}")
         return v
 
-    @field_validator("cors_origins", "research_providers", "greenhouse_boards", "lever_companies",
+    @field_validator("cors_origins", "research_providers", "image_providers", "greenhouse_boards", "lever_companies",
                      "job_rss_feeds", "ai_fallback_providers", mode="before")
     @classmethod
     def _split_csv(cls, v: object) -> object:

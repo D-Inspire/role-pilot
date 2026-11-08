@@ -25,6 +25,7 @@ class MoreScreen extends StatelessWidget {
       (Icons.link, 'Connected accounts', '/accounts'),
       (Icons.notifications_outlined, 'Notifications', '/notifications'),
       (Icons.bar_chart, 'Analytics summary', '/analytics'),
+      (Icons.monitor_heart_outlined, 'API & Services', '/services'),
       (Icons.settings_outlined, 'Settings & Privacy', '/settings'),
     ];
     return Scaffold(

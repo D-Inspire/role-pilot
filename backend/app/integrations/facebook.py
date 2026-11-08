@@ -7,6 +7,7 @@ manual-copy workflow. Scopes: ``pages_show_list pages_manage_posts pages_read_en
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Any
 from urllib.parse import urlencode
 
 import httpx
@@ -26,7 +27,7 @@ from app.integrations.base import (
 class FacebookPagesAdapter(SocialAdapter):
     platform = "facebook"
     required_scopes = ("pages_show_list", "pages_manage_posts", "pages_read_engagement")
-    capabilities = Capabilities(publish_text=True, metrics=True, reconcile=True, account_selection=True)
+    capabilities = Capabilities(publish_text=True, media=True, metrics=True, reconcile=True, account_selection=True)
 
     @property
     def graph(self) -> str:
@@ -69,10 +70,14 @@ class FacebookPagesAdapter(SocialAdapter):
         return pages
 
     def publish(self, access_token: str, account_external_id: str, text: str, thread_parts: list[str],
-                idempotency_key: str) -> PublishResult:
+                idempotency_key: str, image: dict[str, Any] | None = None) -> PublishResult:
         try:
             with self.client(access_token) as c:
-                r = c.post(f"{self.graph}/{account_external_id}/feed", data={"message": text})
+                if image:  # photo post: Graph fetches the image from its URL; the text becomes the caption
+                    r = c.post(f"{self.graph}/{account_external_id}/photos",
+                               data={"url": image["image_url"], "message": text, "published": "true"})
+                else:
+                    r = c.post(f"{self.graph}/{account_external_id}/feed", data={"message": text})
         except httpx.TimeoutException as exc:
             raise PublishError("uncertain", "timeout", "Timed out after sending — outcome unknown",
                                request_sent=True) from exc
@@ -80,7 +85,8 @@ class FacebookPagesAdapter(SocialAdapter):
             raise PublishError("transient", "network", "Network error", request_sent=False) from exc
         if r.status_code != 200:
             raise classify_response(r)
-        post_id = r.json()["id"]
+        d = r.json()
+        post_id = d.get("post_id") or d["id"]  # photo posts return the photo id plus the feed post id
         return PublishResult(external_id=post_id, url=f"https://www.facebook.com/{post_id}")
 
     def get_publication_status(self, access_token: str, external_id: str) -> str:

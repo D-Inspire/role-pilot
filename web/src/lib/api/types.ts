@@ -13,6 +13,9 @@ export type Pillar = S["PillarOut"];
 export type Topic = S["TopicOut"];
 export type Draft = S["DraftOut"];
 export type DraftDetail = S["DraftDetailOut"];
+export type DraftImage = S["DraftImageOut"];
+/** A selectable photo from /drafts/{id}/image/options (free-form dict in the API). */
+export type PhotoOption = DraftImage & { provider: string; id: string; usable: boolean };
 export type Approval = S["ApprovalOut"];
 export type PublishingJob = S["PublishingJobOut"];
 export type Account = S["AccountOut"];

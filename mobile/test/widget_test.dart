@@ -4,6 +4,8 @@ import 'package:rolepilot_mobile/core/ui/emergency_pause.dart';
 import 'package:rolepilot_mobile/features/applications/presentation/application_review_screen.dart';
 import 'package:rolepilot_mobile/features/auth/presentation/login_screen.dart';
 import 'package:rolepilot_mobile/features/home/presentation/home_screen.dart';
+import 'package:rolepilot_mobile/features/review/presentation/draft_detail_screen.dart';
+import 'package:rolepilot_mobile/features/services/presentation/services_screen.dart';
 
 import 'helpers/fake_api.dart';
 
@@ -31,6 +33,40 @@ Map<String, dynamic> summaryJson() => {
       'answers': [{'question': 'Work authorization?', 'answer': 'Yes', 'sensitive': true, 'status': 'needs_review', 'category': 'work_authorization'}],
       'declarations': [], 'attachments': [{'asset_id': 'x', 'filename': 'cv.pdf', 'content_hash': 'h', 'download_token': 't'}],
       'warnings': [], 'notice': 'Submitting discloses your personal data.',
+    };
+
+Map<String, dynamic> servicesJson({String? checkedAt}) => {
+      'generated_at': '2026-11-08T10:00:00Z', 'last_checked_at': checkedAt,
+      'mode': {'environment': 'development', 'integrations': 'sandbox'},
+      'ai': {
+        'configured_main': 'Google Gemini', 'first_ready': 'Groq', 'last_answered_by': 'Groq',
+        'last_answered_at': '2026-11-08T09:59:00Z', 'calls_24h': 2, 'failures_24h': 1,
+        'providers': [
+          {'key': 'gemini', 'name': 'Google Gemini', 'role': 'main', 'model': 'gemini-2.5-flash', 'configured': true,
+            'status': 'failing', 'detail': 'Key rejected (401)', 'calls_24h': 1, 'failures_24h': 1, 'avg_latency_ms': 900,
+            'last_used_at': '2026-11-08T09:58:00Z'},
+          {'key': 'groq', 'name': 'Groq', 'role': 'backup 1', 'model': 'llama', 'configured': true, 'status': 'healthy',
+            'detail': 'Last call succeeded', 'calls_24h': 1, 'failures_24h': 0, 'avg_latency_ms': 300,
+            'last_used_at': '2026-11-08T09:59:00Z'},
+          {'key': 'openrouter', 'name': 'OpenRouter', 'role': 'backup 2', 'model': 'm', 'configured': false,
+            'status': 'not_configured', 'detail': 'No key set - skipped', 'calls_24h': 0, 'failures_24h': 0,
+            'avg_latency_ms': null, 'last_used_at': null},
+        ],
+      },
+      'research': [
+        {'key': 'hackernews', 'name': 'Hacker News', 'active': true, 'needs_key': false, 'configured': true,
+          'status': 'healthy', 'detail': 'Search works (1 result)', 'sample_data': false},
+        {'key': 'brave', 'name': 'Brave Search', 'active': false, 'needs_key': true, 'configured': false,
+          'status': 'off', 'detail': 'Not in RESEARCH_PROVIDERS', 'sample_data': false},
+      ],
+      'social': [
+        {'key': 'linkedin', 'name': 'LinkedIn', 'enabled': false, 'configured': false, 'status': 'connected',
+          'detail': 'Simulator account connected', 'accounts': [{'display_name': 'Ada', 'sandbox': true}]},
+      ],
+      'jobs': [],
+      'notifications': [{'key': 'email', 'name': 'Email (SMTP)', 'configured': false, 'status': 'not_configured',
+        'detail': 'SMTP_HOST not set - email alerts off'}],
+      'infrastructure': [{'key': 'database', 'name': 'Database', 'configured': true, 'status': 'healthy', 'detail': 'Responding'}],
     };
 
 Future<void> tallPhone(WidgetTester tester) async {
@@ -138,5 +174,112 @@ void main() {
     expect((sent.data as Map)['package_hash'], 'a' * 64);
     expect((sent.data as Map)['destination_domain'], 'jobs.northwind.example');
     expect(sent.headers['Idempotency-Key'], 'confirm-c1');
+  });
+
+  testWidgets('API & Services shows the answering AI, failing keys and activity; health check calls the server', (tester) async {
+    await tallPhone(tester);
+    var checked = false;
+    final adapter = FakeAdapter({
+      'GET /system/services': (_) => (200, servicesJson(checkedAt: checked ? '2026-11-08T10:00:00Z' : null)),
+      'POST /system/services/check': (_) {
+        checked = true;
+        return (200, servicesJson(checkedAt: '2026-11-08T10:00:00Z'));
+      },
+      'GET /system/activity': (req) => (200, {
+            'items': [
+              if (req.queryParameters['kind'] != 'events')
+                {'at': '2026-11-08T09:59:00Z', 'kind': 'ai', 'service': 'Groq', 'action': 'draft generation',
+                  'status': 'completed', 'detail': 'llama - 300 ms - 15 tokens'},
+              if (req.queryParameters['kind'] != 'ai')
+                {'at': '2026-11-08T09:00:00Z', 'kind': 'event', 'service': 'auth', 'action': 'login', 'status': null,
+                  'detail': 'user'},
+            ],
+          }),
+    });
+    await tester.pumpWidget(wrap(const ServicesScreen(), fakeOverrides(adapter)));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('No health check run yet.'), findsOneWidget);
+    expect(find.text('Answering now'), findsOneWidget);
+    expect(find.text('Failing'), findsOneWidget);
+    expect(find.textContaining('Key rejected (401)'), findsOneWidget);
+    expect(find.text('Not set up'), findsNWidgets(2)); // OpenRouter + email
+    expect(find.text('Off'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Groq · draft generation'), 300, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Groq · draft generation'), findsOneWidget);
+    expect(find.text('Auth · login'), findsOneWidget);
+
+    await tester.tap(find.text('AI calls'));
+    await tester.pumpAndSettle();
+    expect(find.text('Auth · login'), findsNothing);
+
+    await tester.scrollUntilVisible(find.text('Run health check'), -300, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('Run health check'));
+    await tester.pumpAndSettle();
+    expect(adapter.calls.where((c) => c.method == 'POST' && c.path == '/system/services/check'), hasLength(1));
+    await tester.scrollUntilVisible(find.textContaining('Last health check'), -300, scrollable: find.byType(Scrollable).first);
+    expect(find.textContaining('Last health check'), findsOneWidget);
+  });
+
+  testWidgets('draft shows its real photo with credit; change sends only provider + id (photo parity)', (tester) async {
+    await tallPhone(tester);
+    final photo = {
+      'status': 'attached', 'provider': 'openverse', 'id': 'p1', 'title': 'Python conference stage',
+      'image_url': 'https://upload.wikimedia.org/p.jpg', 'thumbnail_url': 'https://api.openverse.org/v1/images/p1/thumb/',
+      'page_url': 'https://commons.wikimedia.org/p', 'license': 'by', 'license_url': 'https://creativecommons.org/licenses/by/4.0/',
+      'credit': 'Photo: "Python conference stage" by Jane Doe, CC BY via Wikimedia', 'requires_attribution': true,
+      'selected': 'auto', 'alt': 'Python conference stage',
+    };
+    Map<String, dynamic> draft() => {
+          'id': 'd1', 'topic_id': 't1', 'variant_group': 'g', 'platform': 'linkedin', 'category': 'explainer',
+          'angle': 'Three practical implications', 'hook': 'A useful hook', 'content': 'Body', 'thread_parts': [],
+          'hashtags': [], 'revision_number': 1, 'content_hash': 'h', 'risk_level': 'low', 'risk_flags': [],
+          'verification_status': 'passed', 'verification_results': [], 'approval_requirement': 'manual_required',
+          'status': 'needs_review', 'source_references': [], 'personal_references': [], 'generation_model': 'local',
+          'prompt_version': 'v', 'tone': 't', 'length': 'medium', 'reading_level': 'p', 'audience': '', 'scheduled_at': null,
+          'created_at': '2026-10-27T00:00:00Z', 'updated_at': '2026-10-27T00:00:00Z', 'character_count': null,
+          'revisions': [], 'approvals': [], 'jobs': [], 'valid_approval_id': null, 'image': photo,
+        };
+    final adapter = FakeAdapter({
+      'GET /drafts/d1': (_) => (200, draft()),
+      'GET /drafts/d1/image/options': (_) => (200, {
+            'query': 'python', 'providers': ['openverse'], 'note': null,
+            'options': [
+              {...photo, 'id': 'ok', 'title': 'Usable photo', 'usable': true},
+              {...photo, 'id': 'nope', 'title': 'Blocked photo', 'usable': false},
+            ],
+          }),
+      'PUT /drafts/d1/image': (_) => (200, draft()),
+      'GET /approvals/queue': (_) => (200, {'drafts': [], 'applications': []}),
+    });
+    await tester.pumpWidget(wrap(const DraftDetailScreen(id: 'd1'), fakeOverrides(adapter)));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(find.text('Change photo'), 300, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Real photo'), findsOneWidget);
+    expect(find.text('Credit added to post'), findsOneWidget);
+    expect(find.text(photo['credit']! as String), findsOneWidget);
+
+    await tester.tap(find.text('Change photo'));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Use photo: Blocked photo (not allowed on this platform)'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Use photo: Blocked photo (not allowed on this platform)'));
+    await tester.pumpAndSettle();
+    expect(adapter.calls.where((c) => c.method == 'PUT'), isEmpty); // disabled option does nothing
+
+    await tester.tap(find.bySemanticsLabel('Use photo: Usable photo'));
+    await tester.pumpAndSettle();
+    final put = adapter.calls.singleWhere((c) => c.method == 'PUT');
+    expect(put.path, '/drafts/d1/image');
+    expect(put.data, {'provider': 'openverse', 'id': 'ok'});
+  });
+
+  test('ago() gives short relative times', () {
+    final now = DateTime.utc(2026, 11, 8, 12);
+    expect(ago(null), '—');
+    expect(ago('2026-11-08T11:59:30Z', now: now), 'just now');
+    expect(ago('2026-11-08T11:15:00Z', now: now), '45 min ago');
+    expect(ago('2026-11-08T09:00:00Z', now: now), '3 h ago');
+    expect(ago('2026-11-06T12:00:00Z', now: now), '2 d ago');
   });
 }

@@ -44,7 +44,17 @@ Drafts with **unsupported personal claims, privacy exposure, or a "breaking" lab
 
 ## Approval binding and invalidation (§11.3)
 
-An approval is bound to the draft revision, its content hash (text, thread parts and cited sources), the platform and the destination account. Automatic approvals are also bound to `policy_version`. Any material edit, regeneration or change of evidence invalidates the approval and cancels jobs relying on it, and the draft returns to `needs_review`. Whitespace-only edits are not material. Changing the policy bumps its version, so automatic approvals must be re-earned.
+An approval is bound to the draft revision, its content hash (text, thread parts, cited sources and the attached photo), the platform and the destination account. Automatic approvals are also bound to `policy_version`. Any material edit, regeneration or change of evidence invalidates the approval and cancels jobs relying on it, and the draft returns to `needs_review`. Whitespace-only edits are not material. Changing the policy bumps its version, so automatic approvals must be re-earned.
+
+## Post photos
+
+Posts carry a **real, openly licensed photo** when a relevant one exists, never an AI-generated image (`app/media/images.py`).
+
+- **Sources:** Openverse (no key; only licences that allow commercial use) and, optionally, Pexels (`PEXELS_API_KEY`). Results tagged as AI-generated are dropped.
+- **Relevance:** a photo is attached automatically only when its own title or tags match the topic *and* show a technology context. Otherwise the post is text-only and the draft says why. The user can search, change or remove the photo.
+- **Credit:** when a licence requires attribution (CC BY, CC BY-SA, ...), a credit line (title, author, licence, source) is appended to the published text and to the manual-copy text. X posts only take photos that need no credit (CC0, public domain, Pexels), because a credit would not fit reliably.
+- **Approval:** the photo is part of the content hash, so changing or removing it creates a new revision and needs a fresh approval.
+- **Publishing:** LinkedIn uploads through the Images API, Facebook posts to the Page's `photos` edge, and X uploads through `POST /2/media/upload` (needs the `media.write` scope). An X connection without `media.write` blocks the job instead of silently posting text-only. If the photo can't be downloaded, nothing is posted and the user is asked to change or remove it.
 
 ## Emergency controls (§11.4)
 

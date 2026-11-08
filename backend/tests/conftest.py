@@ -19,6 +19,7 @@ os.environ.update({
     "STORAGE_DIR": _TMP,
     "INTEGRATIONS_MODE": "sandbox",
     "RESEARCH_PROVIDERS": "fixture",
+    "IMAGE_PROVIDERS": "fixture",
     "AI_PROVIDER": "local",
     "EMBEDDING_PROVIDER": "local",
     "JOB_MANUAL_RUN_COOLDOWN_SECONDS": "0",

@@ -74,7 +74,7 @@ test.describe.serial("signed in", () => {
   for (const [path, heading] of [["/knowledge", "My Knowledge"], ["/topics", "Discover Topics"], ["/studio", "Content Studio"],
     ["/approvals", "Approval Queue"], ["/calendar", "Content Calendar"], ["/published", "Published Posts"],
     ["/analytics", "Analytics"], ["/jobs", "Remote Jobs"], ["/jobs/sources", "Job sources"], ["/jobs/preferences", "Job preferences"],
-    ["/applications", "Applications"], ["/accounts", "Connected Accounts"], ["/settings", "Settings and Privacy"],
+    ["/applications", "Applications"], ["/accounts", "Connected Accounts"], ["/services", "API & Services"], ["/settings", "Settings and Privacy"],
     ["/notifications", "Notifications"], ["/onboarding", "Set up RolePilot"]] as const) {
     test(`${heading} passes axe`, async () => {
       await open(page, path, heading);

@@ -24,6 +24,7 @@ class SandboxState:
     posts: dict[str, list[dict[str, Any]]] = field(default_factory=lambda: {"linkedin": [], "facebook": [], "x": []})
     fail_next: dict[str, list[str]] = field(default_factory=lambda: {"linkedin": [], "facebook": [], "x": []})
     revoked_tokens: set[str] = field(default_factory=set)
+    uploads: set[str] = field(default_factory=set)
     counter: itertools.count = field(default_factory=lambda: itertools.count(1000))  # type: ignore[type-arg]
     lock: threading.Lock = field(default_factory=threading.Lock)
 
@@ -31,6 +32,7 @@ class SandboxState:
         self.posts = {"linkedin": [], "facebook": [], "x": []}
         self.fail_next = {"linkedin": [], "facebook": [], "x": []}
         self.revoked_tokens = set()
+        self.uploads = set()
 
     def inject(self, platform: str, mode: str) -> None:
         self.fail_next[platform].append(mode)
@@ -70,11 +72,11 @@ def _failure(platform: str, request: httpx.Request) -> httpx.Response | str | No
     return mode  # e.g. "timeout_after_send" handled by caller after creating the post
 
 
-def _create(platform: str, author: str, text: str) -> dict[str, Any]:
+def _create(platform: str, author: str, text: str, media: str | None = None) -> dict[str, Any]:
     with SANDBOX.lock:
         n = next(SANDBOX.counter)
     pid = {"linkedin": f"urn:li:share:{n}", "facebook": f"{author}_{n}", "x": str(n)}[platform]
-    post = {"id": pid, "author": author, "text": text, "created": time.time()}
+    post = {"id": pid, "author": author, "text": text, "created": time.time(), "media": media}
     SANDBOX.posts[platform].append(post)
     return post
 
@@ -94,15 +96,26 @@ def handler(request: httpx.Request) -> httpx.Response:
         if path.endswith("/revoke"):
             SANDBOX.revoked_tokens.add(_form(request).get("token", ""))
             return _json(200, {})
+        if path.startswith("/dms-uploads/") and request.method == "PUT":
+            SANDBOX.uploads.add(path.removeprefix("/dms-uploads/"))
+            return httpx.Response(201)
     if host == "api.linkedin.com":
         if path == "/v2/userinfo":
             return _json(200, {"sub": "sandbox-member", "name": "Sandbox LinkedIn Member"})
+        if path == "/rest/images" and request.method == "POST":
+            with SANDBOX.lock:
+                n = next(SANDBOX.counter)
+            return _json(200, {"value": {"uploadUrl": f"https://www.linkedin.com/dms-uploads/img-{n}",
+                                         "image": f"urn:li:image:img-{n}"}})
         if path == "/rest/posts" and request.method == "POST":
             fail = _failure("linkedin", request)
             if isinstance(fail, httpx.Response):
                 return fail
             body = json.loads(request.content)
-            post = _create("linkedin", body["author"], body["commentary"])
+            media = ((body.get("content") or {}).get("media") or {}).get("id")
+            if media and media.removeprefix("urn:li:image:") not in SANDBOX.uploads:
+                return _json(422, {"message": "image was never uploaded"})
+            post = _create("linkedin", body["author"], body["commentary"], media)
             if fail == "timeout_after_send":
                 raise httpx.ReadTimeout("sandbox: timeout after send", request=request)
             return httpx.Response(201, headers={"x-restli-id": post["id"]})
@@ -138,6 +151,15 @@ def handler(request: httpx.Request) -> httpx.Response:
             if fail == "timeout_after_send":
                 raise httpx.ReadTimeout("sandbox: timeout after send", request=request)
             return _json(200, {"id": post["id"]})
+        if len(parts) == 2 and parts[1] == "photos" and request.method == "POST":
+            fail = _failure("facebook", request)
+            if isinstance(fail, httpx.Response):
+                return fail
+            form = _form(request)
+            post = _create("facebook", parts[0], form.get("message", ""), form.get("url"))
+            if fail == "timeout_after_send":
+                raise httpx.ReadTimeout("sandbox: timeout after send", request=request)
+            return _json(200, {"id": f"photo-{post['id']}", "post_id": post["id"]})
         if len(parts) == 2 and parts[1] == "posts":
             data = [{"id": p["id"], "message": p["text"]} for p in SANDBOX.posts["facebook"] if p["author"] == parts[0]]
             return _json(200, {"data": list(reversed(data))})
@@ -152,18 +174,27 @@ def handler(request: httpx.Request) -> httpx.Response:
     if host == "api.x.com":
         if path == "/2/oauth2/token":
             return _json(200, {"access_token": "x-sandbox-user", "refresh_token": "x-sandbox-refresh",
-                               "expires_in": 7200, "scope": "tweet.read tweet.write users.read offline.access"})
+                               "expires_in": 7200,
+                               "scope": "tweet.read tweet.write users.read offline.access media.write"})
         if path == "/2/oauth2/revoke":
             SANDBOX.revoked_tokens.add(_form(request).get("token", ""))
             return _json(200, {"revoked": True})
         if path == "/2/users/me":
             return _json(200, {"data": {"id": "sandbox-user-1", "username": "sandbox_dev"}})
+        if path == "/2/media/upload" and request.method == "POST":
+            with SANDBOX.lock:
+                n = next(SANDBOX.counter)
+            SANDBOX.uploads.add(f"media-{n}")
+            return _json(200, {"data": {"id": f"media-{n}"}})
         if path == "/2/tweets" and request.method == "POST":
             fail = _failure("x", request)
             if isinstance(fail, httpx.Response):
                 return fail
             body = json.loads(request.content)
-            post = _create("x", "sandbox-user-1", body["text"])
+            media_ids = (body.get("media") or {}).get("media_ids") or []
+            if any(m not in SANDBOX.uploads for m in media_ids):
+                return _json(400, {"title": "Invalid media id"})
+            post = _create("x", "sandbox-user-1", body["text"], media_ids[0] if media_ids else None)
             if fail == "timeout_after_send":
                 raise httpx.ReadTimeout("sandbox: timeout after send", request=request)
             return _json(201, {"data": {"id": post["id"], "text": post["text"]}})
@@ -178,6 +209,9 @@ def handler(request: httpx.Request) -> httpx.Response:
                 return _json(200, {"errors": [{"title": "Not Found"}]})
             return _json(200, {"data": {"id": tid, "public_metrics": {"like_count": 7, "reply_count": 1,
                                                                       "retweet_count": 2, "impression_count": 240}}})
+    # ---- photo hosts: any other GET serves a tiny JPEG so uploads can be exercised offline ------
+    if request.method == "GET" and host and host.startswith("images."):
+        return httpx.Response(200, content=b"\xff\xd8\xff\xe0sandbox-jpeg\xff\xd9", headers={"content-type": "image/jpeg"})
     return _json(404, {"message": f"sandbox: no route for {request.method} {host}{path}"})
 
 

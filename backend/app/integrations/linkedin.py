@@ -3,7 +3,8 @@
 * Auth: OAuth 2.0 authorization code; scopes ``openid profile w_member_social``.
 * Identity: ``GET /v2/userinfo`` (OpenID Connect) → ``sub`` → ``urn:li:person:{sub}``.
 * Publish: ``POST /rest/posts`` (versioned API; ``LinkedIn-Version`` header). The post URN is
-  returned in the ``x-restli-id`` header.
+  returned in the ``x-restli-id`` header. Photos go through the Images API first
+  (``POST /rest/images?action=initializeUpload`` → ``PUT`` bytes → ``content.media.id``).
 * Metrics: member post analytics require additional restricted permissions → not supported.
 
 Verify current product access, versions and terms before enabling (docs/SOURCE_VALIDATION.md).
@@ -12,6 +13,7 @@ Verify current product access, versions and terms before enabling (docs/SOURCE_V
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Any
 from urllib.parse import quote, urlencode
 
 import httpx
@@ -36,7 +38,7 @@ API = "https://api.linkedin.com"
 class LinkedInAdapter(SocialAdapter):
     platform = "linkedin"
     required_scopes = ("openid", "profile", "w_member_social")
-    capabilities = Capabilities(publish_text=True, threads=False, media=False, metrics=False, reconcile=True)
+    capabilities = Capabilities(publish_text=True, threads=False, media=True, metrics=False, reconcile=True)
 
     def _headers(self) -> dict[str, str]:
         return {"LinkedIn-Version": get_settings().linkedin_api_version, "X-Restli-Protocol-Version": "2.0.0"}
@@ -70,12 +72,33 @@ class LinkedInAdapter(SocialAdapter):
         return [AccountIdentity(external_id=f"urn:li:person:{d['sub']}", display_name=d.get("name", "LinkedIn member"),
                                 account_type="member", granted_scopes=token.scopes)]
 
+    def _upload_image(self, access_token: str, owner: str, image: dict[str, Any]) -> str:
+        """Images API: initializeUpload → PUT bytes → image URN. Nothing is posted yet, so failures are safe."""
+        data, ctype = self.fetch_image(image["image_url"])
+        try:
+            with self.client(access_token, headers=self._headers()) as c:
+                r = c.post(f"{API}/rest/images", params={"action": "initializeUpload"},
+                           json={"initializeUploadRequest": {"owner": owner}})
+                if r.status_code != 200:
+                    raise classify_response(r, sent=False)
+                value = r.json()["value"]
+                up = c.put(value["uploadUrl"], content=data, headers={"Content-Type": ctype})
+                if up.status_code not in (200, 201):
+                    raise classify_response(up, sent=False)
+        except httpx.HTTPError as exc:
+            raise PublishError("transient", "image_upload_failed", "Photo upload failed before posting",
+                               request_sent=False) from exc
+        return str(value["image"])
+
     def publish(self, access_token: str, account_external_id: str, text: str, thread_parts: list[str],
-                idempotency_key: str) -> PublishResult:
-        body = {"author": account_external_id, "commentary": text, "visibility": "PUBLIC",
-                "distribution": {"feedDistribution": "MAIN_FEED", "targetEntities": [],
-                                 "thirdPartyDistributionChannels": []},
-                "lifecycleState": "PUBLISHED", "isReshareDisabledByAuthor": False}
+                idempotency_key: str, image: dict[str, Any] | None = None) -> PublishResult:
+        body: dict[str, Any] = {"author": account_external_id, "commentary": text, "visibility": "PUBLIC",
+                                "distribution": {"feedDistribution": "MAIN_FEED", "targetEntities": [],
+                                                 "thirdPartyDistributionChannels": []},
+                                "lifecycleState": "PUBLISHED", "isReshareDisabledByAuthor": False}
+        if image:
+            urn = self._upload_image(access_token, account_external_id, image)
+            body["content"] = {"media": {"id": urn, "altText": str(image.get("alt", ""))[:4000]}}
         try:
             with self.client(access_token, headers=self._headers()) as c:
                 r = c.post(f"{API}/rest/posts", json=body)

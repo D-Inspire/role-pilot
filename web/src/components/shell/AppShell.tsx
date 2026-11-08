@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
+  FiActivity,
   FiBarChart2,
   FiBell,
   FiBook,
@@ -42,6 +43,7 @@ const NAV = [
   { href: "/analytics", label: "Analytics", icon: FiBarChart2 },
   { href: "/jobs", label: "Remote Jobs", icon: FiBriefcase },
   { href: "/accounts", label: "Connected Accounts", icon: FiLink },
+  { href: "/services", label: "API & Services", icon: FiActivity },
   { href: "/settings", label: "Settings and Privacy", icon: FiSettings },
 ];
 
