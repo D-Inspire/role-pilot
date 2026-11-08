@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from sqlalchemy import bindparam, select
+from sqlalchemy import Float, bindparam, select
 from sqlalchemy.orm import Session
 
 from app.ai.embeddings import cosine, get_embedder
@@ -24,7 +24,9 @@ def search(db: Session, user: User, query: str, k: int = 8, role: str | None = N
     if is_postgres(db):
         from pgvector.sqlalchemy import Vector
 
-        dist = KnowledgeChunk.embedding.op("<=>")(bindparam("qv", vec, type_=Vector(len(vec))))
+        # return_type matters: without it SQLAlchemy types the distance like the vector column and tries to
+        # parse the float result as a vector ("'float' object is not subscriptable").
+        dist = KnowledgeChunk.embedding.op("<=>", return_type=Float())(bindparam("qv", vec, type_=Vector(len(vec))))
         stmt = select(KnowledgeChunk, dist.label("distance")).where(KnowledgeChunk.user_id == user.id)
         if role:
             stmt = stmt.where(KnowledgeChunk.source_reference["role"].as_string() == role)

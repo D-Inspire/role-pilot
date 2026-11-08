@@ -36,7 +36,7 @@ def _mock_network(request: httpx.Request) -> httpx.Response:
     if request.url.host == "generativelanguage.googleapis.com":
         return httpx.Response(401, json={"error": f"bad key {auth}"})  # server echoes the key: must never surface
     if request.url.host == "api.groq.com":
-        return httpx.Response(200, json={"data": [{"id": "llama"}]})
+        return httpx.Response(200, json={"data": [{"id": get_settings().groq_model}, {"id": "other"}]})
     return httpx.Response(404)
 
 
@@ -109,3 +109,12 @@ def test_live_checks_are_rate_limited(client, auth, ai_keys):
     for _ in range(3):
         assert client.post("/api/v1/system/services/check", headers=auth).status_code == 200
     assert client.post("/api/v1/system/services/check", headers=auth).status_code == 429
+
+
+def test_live_check_flags_a_retired_model_even_when_the_key_works(client, auth, ai_keys):
+    """Free model lineups change: a valid key with a retired model makes every real call 404."""
+    services.transport = httpx.MockTransport(
+        lambda r: httpx.Response(200, json={"data": [{"id": "models/some-new-model"}]}))
+    rows = {p["key"]: p for p in client.post("/api/v1/system/services/check", headers=auth).json()["ai"]["providers"]}
+    assert rows["groq"]["status"] == "failing"
+    assert "no longer offered" in rows["groq"]["detail"] and "GROQ_MODEL" in rows["groq"]["detail"]

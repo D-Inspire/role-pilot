@@ -216,6 +216,19 @@ def template_draft(topic: ResearchTopic, platform: str, claims: list[ProfileClai
                           personal_references=(topic.personal_references or []) if personal_ok else [])
 
 
+def _parse_draft_json(text: str) -> dict[str, Any] | None:
+    """The model's {"hook", "body", "hashtags"} object, tolerating code fences and surrounding prose."""
+    raw = text.strip()
+    raw = raw[raw.find("{"): raw.rfind("}") + 1]
+    try:
+        data = json.loads(raw)
+    except ValueError:
+        return None
+    if not isinstance(data, dict) or not str(data.get("hook", "")).strip() or not str(data.get("body", "")).strip():
+        return None
+    return data
+
+
 def llm_draft(db: Session, user: User, topic: ResearchTopic, platform: str, claims: list[ProfileClaim], *,
               tone: str, length: str, reading_level: str, audience: str, feedback: str | None
               ) -> GeneratedDraft | None:
@@ -232,13 +245,16 @@ def llm_draft(db: Session, user: User, topic: ResearchTopic, platform: str, clai
         audience=audience or "technology professionals", title=topic.title, angle_type=topic.angle_type,
         angle=topic.angle, breaking=str(topic.is_breaking).lower(), personal_facts=facts,
         feedback=wrap_untrusted("user_feedback", feedback or "none"), sources=sources)
-    result = tracked_complete(db, user.id, "draft_generation", DRAFT_SYSTEM, user_prompt, max_tokens=1500)
+    # 4000 leaves room for reasoning models' hidden thinking; output that isn't the requested JSON moves on
+    # to the next provider instead of silently dropping to the template.
+    result = tracked_complete(db, user.id, "draft_generation", DRAFT_SYSTEM, user_prompt, max_tokens=4000,
+                              accept=lambda text: _parse_draft_json(text) is not None)
     if result is None:
         return None
+    data = _parse_draft_json(result.text)
+    if data is None:
+        return None
     try:
-        raw = result.text.strip()
-        raw = raw[raw.find("{"): raw.rfind("}") + 1]
-        data = json.loads(raw)
         hook, body = str(data["hook"])[:500], str(data["body"])[:rules.max_chars]
         hashtags = [str(h) for h in data.get("hashtags", [])][: rules.max_hashtags]
     except (ValueError, KeyError, TypeError):

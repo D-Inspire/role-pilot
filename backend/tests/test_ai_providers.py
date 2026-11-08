@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterator
 
 import httpx
@@ -99,3 +100,42 @@ def test_every_provider_failing_returns_none_for_template_fallback(db, monkeypat
 def test_unknown_fallback_provider_is_rejected():
     with pytest.raises(ValidationError):
         Settings(ai_fallback_providers="groq,not-a-provider")
+
+
+def test_cut_off_answer_moves_to_the_next_provider(db, monkeypatch):
+    """Reasoning models can spend the token budget thinking; a truncated answer must not be used."""
+    sent: list[dict] = []
+
+    def truncated(request: httpx.Request) -> httpx.Response:
+        sent.append(json.loads(request.content))
+        return httpx.Response(200, json={"model": "m", "choices": [{"message": {"content": '{"hook": "half'},
+                                                                    "finish_reason": "length"}]})
+
+    def healthy(request: httpx.Request) -> httpx.Response:
+        return _ok('{"hook": "h", "body": "b"}')
+
+    chain = [_provider("gemini", httpx.MockTransport(truncated)), _provider("groq", httpx.MockTransport(healthy))]
+    monkeypatch.setattr(base, "get_llm_chain", lambda: chain)
+    result = base.tracked_complete(db, None, "draft_generation", "sys", "user")
+    assert result and result.provider == "groq"
+    assert sent[0]["reasoning_effort"] == "low"  # Gemini is asked to keep hidden reasoning short
+    assert sorted((r.provider, r.success) for r in db.scalars(select(AIUsage))) == [("gemini", False), ("groq", True)]
+
+
+def test_unusable_output_moves_to_the_next_provider(db, monkeypatch):
+    chain = [_provider("gemini", httpx.MockTransport(lambda r: _ok("Sure! Here is a great post about it."))),
+             _provider("groq", httpx.MockTransport(lambda r: _ok('```json\n{"hook": "h", "body": "b"}\n```')))]
+    monkeypatch.setattr(base, "get_llm_chain", lambda: chain)
+    from app.content.generation import _parse_draft_json
+
+    result = base.tracked_complete(db, None, "draft_generation", "sys", "user",
+                                   accept=lambda t: _parse_draft_json(t) is not None)
+    assert result and result.provider == "groq"
+    assert _parse_draft_json(result.text) == {"hook": "h", "body": "b"}
+
+
+def test_reasoning_effort_only_sent_where_supported():
+    from app.ai.openai_provider import uses_reasoning
+
+    assert uses_reasoning("gemini", "gemini-3.5-flash") and uses_reasoning("groq", "openai/gpt-oss-120b")
+    assert not uses_reasoning("groq", "qwen/qwen3.8-27b") and not uses_reasoning("openrouter", "x:free")

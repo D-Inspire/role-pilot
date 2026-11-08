@@ -13,6 +13,7 @@ from __future__ import annotations
 import logging
 import time
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Protocol
@@ -125,10 +126,12 @@ def tracked_complete(
     *,
     max_tokens: int = 2000,
     provider: LLMProvider | None = None,
+    accept: Callable[[str], bool] | None = None,
 ) -> LLMResult | None:
     """Call the configured providers with budget checks, timing and usage recording.
 
-    Providers are tried in chain order; an error or quota limit moves on to the next one.
+    Providers are tried in chain order; an error, quota limit, truncated answer or output that ``accept``
+    rejects moves on to the next one.
     Returns ``None`` when only the local provider is active, when the budget hard-stop is
     hit, or when every provider fails — callers then fall back to deterministic templates.
     """
@@ -153,8 +156,15 @@ def tracked_complete(
             result = llm.complete(system, user, max_tokens=max_tokens)
         except Exception as exc:  # provider errors never break the workflow
             failed = True
+            response = getattr(exc, "response", None)
             log_event(logger, "ai provider call failed", logging.WARNING, provider=llm.name, purpose=purpose,
-                      error=type(exc).__name__)
+                      model=llm.model, error=type(exc).__name__,
+                      http_status=getattr(response, "status_code", None))  # e.g. 404 = model retired
+        if result is not None and accept is not None and not accept(result.text):
+            # Unusable output (cut off, not the requested format): the next provider gets a turn.
+            failed = True
+            log_event(logger, "ai output rejected", logging.WARNING, provider=llm.name, purpose=purpose,
+                      model=llm.model, output_tokens=result.output_tokens)
         latency = int((time.monotonic() - started) * 1000)
         db.add(AIUsage(
             user_id=user_id,
@@ -165,7 +175,7 @@ def tracked_complete(
             output_tokens=result.output_tokens if result else 0,
             estimated_cost_usd=estimate_cost(llm.model, result.input_tokens, result.output_tokens) if result else 0.0,
             latency_ms=latency,
-            success=result is not None,
+            success=result is not None and not failed,
         ))
         db.flush()
         if not failed:

@@ -84,11 +84,19 @@ def _ai_probe(name: str) -> Probe:
         ep = endpoint_for(name)
         assert ep is not None
         headers = {"Authorization": f"Bearer {ep.api_key}"} if ep.api_key else {}
-        # OpenRouter's model list is public, so check the key itself instead.
-        url = "https://openrouter.ai/api/v1/key" if name == "openrouter" else f"{ep.base_url.rstrip('/')}/models"
+        models_url = f"{ep.base_url.rstrip('/')}/models"
         with _client() as c:
-            c.get(url, headers=headers).raise_for_status()
-        return "Key accepted" if ep.api_key else "Reachable"
+            if name == "openrouter":  # its model list is public, so check the key itself as well
+                c.get("https://openrouter.ai/api/v1/key", headers=headers).raise_for_status()
+            r = c.get(models_url, headers=headers)
+            r.raise_for_status()
+        # A valid key is not enough: free model lineups change, and a retired model makes every call 404.
+        offered = {str(m.get("id", "")).removeprefix("models/") for m in (r.json().get("data") or [])
+                   if isinstance(m, dict)}
+        if offered and ep.model not in offered:
+            raise RuntimeError(f"Key works, but model '{ep.model}' is no longer offered. "
+                               f"Update {name.upper()}_MODEL in your settings.")
+        return f"Key accepted · model {ep.model} available" if ep.api_key else f"Reachable · model {ep.model}"
     return run
 
 

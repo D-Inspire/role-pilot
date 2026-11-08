@@ -15,6 +15,15 @@ from app.ai.base import LLMResult
 from app.core.config import get_settings
 
 
+class TruncatedOutput(RuntimeError):
+    """The model hit the token limit before finishing its answer."""
+
+
+def uses_reasoning(provider: str, model: str) -> bool:
+    """Models that spend hidden reasoning tokens and accept ``reasoning_effort`` on this endpoint."""
+    return provider == "gemini" or (provider == "groq" and model.startswith("openai/gpt-oss"))
+
+
 @dataclass(frozen=True)
 class CompatibleEndpoint:
     name: str
@@ -63,11 +72,14 @@ class OpenAIProvider:
         self._retries = s.ai_max_retries
 
     def complete(self, system: str, user: str, *, max_tokens: int = 2000) -> LLMResult | None:
-        payload = {
+        payload: dict[str, object] = {
             "model": self.model,
             "max_tokens": max_tokens,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
         }
+        if uses_reasoning(self.name, self.model):
+            # Hidden "thinking" counts against max_tokens; keep it short so the answer isn't cut off.
+            payload["reasoning_effort"] = "low"
         last_exc: Exception | None = None
         for _ in range(self._retries + 1):
             try:
@@ -81,6 +93,9 @@ class OpenAIProvider:
                 resp.raise_for_status()
                 data = resp.json()
                 usage = data.get("usage") or {}
+                if data["choices"][0].get("finish_reason") == "length":
+                    # Cut off before finishing: unusable, so let the next provider try (not retried here).
+                    raise TruncatedOutput(f"{self.name} stopped at the {max_tokens}-token limit")
                 return LLMResult(
                     text=data["choices"][0]["message"]["content"] or "",
                     model=data.get("model", self.model),
