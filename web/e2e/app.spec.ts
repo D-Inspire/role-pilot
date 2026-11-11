@@ -95,15 +95,17 @@ test.describe.serial("signed in", () => {
     await open(page, "/knowledge", "My Knowledge");
     await page.getByRole("button", { name: "Analyze approved data" }).click();
     await expect(page.getByText(/Evidence suggests hands-on work/)).toBeVisible();
+    // Approve one pillar at a time and wait for the list to confirm it (networkidle doesn't track SPA fetches).
     const approve = page.getByRole("button", { name: "Approve pillar" });
-    while (await approve.count()) {
+    for (let left = await approve.count(); left > 0; left--) {
       await approve.first().click();
-      await page.waitForLoadState("networkidle");
+      await expect(approve).toHaveCount(left - 1, { timeout: 15_000 });
     }
     await open(page, "/topics", "Discover Topics");
     await page.getByRole("button", { name: "Discover topics" }).click();
     await page.getByRole("button", { name: "Draft posts" }).first().click();
-    await expect(page.getByRole("heading", { name: "Draft", level: 1 })).toBeVisible();
+    // Drafting runs research checks and photo selection server-side, so allow more than the 5s default.
+    await expect(page.getByRole("heading", { name: "Draft", level: 1 })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText("Needs review").first()).toBeVisible();
     await expectAccessible(page);
   });

@@ -80,6 +80,7 @@ jobs:
           CELERY_TASK_ALWAYS_EAGER: "true"
           INTEGRATIONS_MODE: sandbox
           RESEARCH_PROVIDERS: fixture
+          IMAGE_PROVIDERS: fixture  # offline sample photos: E2E must not depend on Openverse availability
         run: |
           pip install -r requirements.txt
           alembic upgrade head

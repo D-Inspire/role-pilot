@@ -27,7 +27,9 @@ from app.core.config import get_settings
 from app.core.text import keywords, sanitize_untrusted, strip_html
 
 USER_AGENT = "RolePilot/1.1 (+https://github.com/rolepilot; post photos; respects API terms)"
-TIMEOUT_SECONDS = 10.0
+TIMEOUT_SECONDS = 6.0
+# Drafting must never stall on a slow photo service: the automatic pick gives up after this long.
+AUTO_PICK_BUDGET_SECONDS = 8.0
 
 # Licences that need no credit line. Everything else (CC BY, BY-SA, ...) gets one.
 NO_ATTRIBUTION = frozenset({"cc0", "pdm", "pexels"})
@@ -259,31 +261,43 @@ def search(query: str, limit: int = 12) -> list[Photo]:
     Results are cached for an hour so drafting one topic for several platforms (and re-opening the
     picker) stays well inside the providers' free request allowances.
     """
+    return search_with_status(query, limit)[0]
+
+
+def search_with_status(query: str, limit: int = 12) -> tuple[list[Photo], bool]:
+    """Like :func:`search`, plus whether every provider failed (outage, throttling, timeout).
+
+    Outages are never cached, so a short provider hiccup can't hide photos for an hour.
+    """
     key = (*get_settings().image_providers, query.lower(), str(limit))
     hit = _cache.get(key)
     if hit and time.monotonic() - hit[0] < CACHE_SECONDS:
-        return list(hit[1])
-    found = _search_uncached(query, limit)
-    if len(_cache) > 256:
-        _cache.clear()
-    _cache[key] = (time.monotonic(), found)
-    return list(found)
+        return list(hit[1]), False
+    found, all_failed = _search_uncached(query, limit)
+    if not all_failed:
+        if len(_cache) > 256:
+            _cache.clear()
+        _cache[key] = (time.monotonic(), found)
+    return list(found), all_failed
 
 
-def _search_uncached(query: str, limit: int) -> list[Photo]:
+def _search_uncached(query: str, limit: int) -> tuple[list[Photo], bool]:
     found: list[Photo] = []
     seen: set[str] = set()
-    for provider in providers():
+    active = providers()
+    failures = 0
+    for provider in active:
         try:
             results = provider.search(query, limit)
         except (httpx.HTTPError, ValueError, KeyError):
+            failures += 1
             continue  # one provider being down never blocks the others
         for p in results:
             if p.image_url not in seen and not is_ai_generated(p):
                 seen.add(p.image_url)
                 found.append(p)
     found.sort(key=lambda p: -relevance(p, query))  # stable: keeps each provider's own ranking for ties
-    return found[:limit]
+    return found[:limit], bool(active) and failures == len(active)
 
 
 def get(provider: str, photo_id: str) -> Photo | None:
@@ -346,12 +360,19 @@ def auto_image(title: str, pillar: str, platform: str) -> dict[str, Any]:
     query = topic_query(title, pillar)
     if not query:
         return {"status": "none", "reason": "The topic has no clear subject to search a photo for."}
+    unavailable = {"status": "none", "query": query,
+                   "reason": "Photo search is unavailable right now. You can add one later."}
+    started = time.monotonic()
     for q, trusted in search_plan(title, pillar):
-        try:
-            candidates = search(q)
-        except Exception:  # never let photo search break drafting
+        if time.monotonic() - started > AUTO_PICK_BUDGET_SECONDS:
             return {"status": "none", "query": query,
-                    "reason": "Photo search is unavailable right now. You can add one later."}
+                    "reason": "Photo search took too long, so this post is text-only. You can search for one."}
+        try:
+            candidates, all_failed = search_with_status(q)
+        except Exception:  # never let photo search break drafting
+            return unavailable
+        if all_failed:
+            return unavailable  # the service is down or throttling us: don't retry it five more times
         term = q.removesuffix(" conference")
         ok = [p for p in candidates
               if fits_term(p, term, query, searched_with_context=trusted) and (p.width is None or p.width >= MIN_WIDTH)

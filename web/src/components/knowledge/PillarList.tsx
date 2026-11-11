@@ -1,14 +1,24 @@
 "use client";
 
+import { useState } from "react";
+
 import { StatusBadge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { api } from "@/lib/api/client";
 import type { Pillar } from "@/lib/api/types";
 
-export function PillarList({ pillars, onChange }: { pillars: Pillar[]; onChange: () => void }) {
+export function PillarList({ pillars, onChange }: { pillars: Pillar[]; onChange: () => unknown }) {
+  // While a decision is saving and the list refreshes, that pillar's buttons stay disabled, so a second
+  // click can't resend it and the buttons only disappear once the server confirms the new status.
+  const [pending, setPending] = useState<string | null>(null);
   const act = async (id: string, action: string) => {
-    await api.patch(`/profile/pillars/${id}`, { action });
-    onChange();
+    setPending(id);
+    try {
+      await api.patch(`/profile/pillars/${id}`, { action });
+      await onChange();
+    } finally {
+      setPending(null);
+    }
   };
   return (
     <ul className="grid gap-3 sm:grid-cols-2">
@@ -22,8 +32,10 @@ export function PillarList({ pillars, onChange }: { pillars: Pillar[]; onChange:
           <p className="mt-1 text-xs text-text-muted">Subjects: {p.subjects.join(", ")}</p>
           {p.status !== "approved" && (
             <div className="mt-3 flex gap-2">
-              <Button size="sm" onClick={() => act(p.id, "approve")}>Approve pillar</Button>
-              {p.status !== "rejected" && <Button size="sm" variant="quiet" onClick={() => act(p.id, "reject")}>Reject</Button>}
+              <Button size="sm" loading={pending === p.id} disabled={pending !== null}
+                onClick={() => act(p.id, "approve")}>Approve pillar</Button>
+              {p.status !== "rejected" && <Button size="sm" variant="quiet" disabled={pending !== null}
+                onClick={() => act(p.id, "reject")}>Reject</Button>}
             </div>
           )}
         </li>

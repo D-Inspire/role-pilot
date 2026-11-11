@@ -193,3 +193,51 @@ def test_unreachable_photo_fails_safely_before_anything_is_posted(client, auth, 
     j = db.get(PublishingJob, uuid.UUID(job["id"]))
     db.refresh(j)
     assert j.last_error_code == "image_unavailable" and not SANDBOX.posts["linkedin"]
+
+
+# ------------------------------------------------------------------------- resilience ---
+def _openverse_only(monkeypatch):
+    monkeypatch.setenv("IMAGE_PROVIDERS", "openverse")
+    from app.core.config import get_settings
+
+    get_settings.cache_clear()
+    return get_settings
+
+
+def test_photo_outage_stops_after_one_request_and_is_not_cached(monkeypatch):
+    """A throttled/down photo service must not stall drafting or hide photos for an hour afterwards."""
+    get_settings = _openverse_only(monkeypatch)
+    calls: list[str] = []
+
+    def throttled(request: httpx.Request) -> httpx.Response:
+        calls.append(request.url.params["q"])
+        return httpx.Response(429, json={"detail": "throttled"})
+
+    images.transport = httpx.MockTransport(throttled)
+    try:
+        result = images.auto_image("Kubernetes cost optimisation for startups", "Cloud", "linkedin")
+        assert result["status"] == "none" and "unavailable" in result["reason"]
+        assert len(calls) == 1  # no retrying the remaining search-plan queries against a failing service
+        images.auto_image("Kubernetes cost optimisation for startups", "Cloud", "linkedin")
+        assert len(calls) == 2  # the outage was not cached as "no photos"
+    finally:
+        get_settings.cache_clear()
+
+
+def test_slow_photo_service_cannot_stall_drafting(monkeypatch):
+    get_settings = _openverse_only(monkeypatch)
+    clock = iter(range(0, 1000, 5))  # every search "takes" 5 seconds
+    monkeypatch.setattr(images.time, "monotonic", lambda: float(next(clock)))
+    calls: list[str] = []
+
+    def empty(request: httpx.Request) -> httpx.Response:
+        calls.append(request.url.params["q"])
+        return httpx.Response(200, json={"results": []})
+
+    images.transport = httpx.MockTransport(empty)
+    try:
+        result = images.auto_image("Kubernetes cost optimisation for startups", "Cloud", "linkedin")
+    finally:
+        get_settings.cache_clear()
+    assert result["status"] == "none" and "took too long" in result["reason"]
+    assert len(calls) < len(images.search_plan("Kubernetes cost optimisation for startups", "Cloud"))
