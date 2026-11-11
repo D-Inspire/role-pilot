@@ -18,10 +18,19 @@ if config.config_file_name is not None:
 config.set_main_option("sqlalchemy.url", get_settings().database_url.replace("%", "%%"))
 target_metadata = Base.metadata
 
+# PostgreSQL-only objects that migration 0001 creates with raw SQL (they have no SQLAlchemy model form).
+# Autogenerate/`alembic check` must not report them as drift to be removed.
+MIGRATION_MANAGED_INDEXES = frozenset({"ix_knowledge_chunks_embedding_hnsw"})
+
+
+def include_object(obj: object, name: str | None, type_: str, reflected: bool, compare_to: object) -> bool:
+    return not (type_ == "index" and reflected and compare_to is None and name in MIGRATION_MANAGED_INDEXES)
+
 
 def run_migrations_offline() -> None:
     context.configure(url=config.get_main_option("sqlalchemy.url"), target_metadata=target_metadata,
-                      literal_binds=True, dialect_opts={"paramstyle": "named"}, render_as_batch=True)
+                      literal_binds=True, dialect_opts={"paramstyle": "named"}, render_as_batch=True,
+                      include_object=include_object)
     with context.begin_transaction():
         context.run_migrations()
 
@@ -31,7 +40,8 @@ def run_migrations_online() -> None:
                                      poolclass=pool.NullPool)
     with connectable.connect() as connection:
         context.configure(connection=connection, target_metadata=target_metadata,
-                          render_as_batch=connection.dialect.name == "sqlite", compare_type=True)
+                          render_as_batch=connection.dialect.name == "sqlite", compare_type=True,
+                          include_object=include_object)
         with context.begin_transaction():
             context.run_migrations()
 

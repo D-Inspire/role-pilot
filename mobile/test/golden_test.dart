@@ -7,7 +7,9 @@ import 'package:rolepilot_mobile/features/home/presentation/home_screen.dart';
 
 import 'helpers/fake_api.dart';
 
-/// Golden tests for key screens in light and dark (§D.2.4). Regenerate with:
+/// Golden tests for key screens in light and dark (§D.2.4). Goldens are generated on Linux with the
+/// Flutter version pinned in .github/workflows/ci.yml (other OSes pass via the tolerance in
+/// flutter_test_config.dart). Regenerate on Linux (or in a Linux container) with:
 ///   flutter test --update-goldens test/golden_test.dart
 void main() {
   for (final brightness in Brightness.values) {
