@@ -191,15 +191,20 @@ def _fcm_access_token() -> str:
 
 
 def _send_email(user: User, n: Notification) -> str:
+    link = f"{get_settings().web_base_url}{n.deep_link or '/notifications'}"
+    return send_email(user.email, f"RolePilot: {n.title[:120]}", f"{_push_label(n.type)}\n\nOpen RolePilot to review: {link}\n")
+
+
+def send_email(to: str, subject: str, body: str) -> str:
+    """Plain-text email over SMTP; returns ``sent`` | ``failed`` | ``not_configured``."""
     s = get_settings()
     if not s.smtp_host:
         return "not_configured"
     msg = EmailMessage()
-    msg["Subject"] = f"RolePilot: {n.title[:120]}"
+    msg["Subject"] = subject
     msg["From"] = s.smtp_from
-    msg["To"] = user.email
-    link = f"{s.web_base_url}{n.deep_link or '/notifications'}"
-    msg.set_content(f"{_push_label(n.type)}\n\nOpen RolePilot to review: {link}\n")
+    msg["To"] = to
+    msg.set_content(body)
     try:
         with smtplib.SMTP(s.smtp_host, s.smtp_port, timeout=10) as smtp:
             smtp.starttls()

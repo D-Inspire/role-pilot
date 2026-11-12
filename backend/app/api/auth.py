@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import hmac
 import uuid
 from datetime import UTC, datetime, timedelta
+from urllib.parse import quote
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+import jwt
 from fastapi import APIRouter, Cookie, Request, Response
 from sqlalchemy import func, select
 
@@ -15,6 +18,8 @@ from app.core.deps import DB, CurrentUser
 from app.core.errors import AuthError, PermissionDeniedError, ValidationFailed
 from app.core.security import (
     create_access_token,
+    create_signed_token,
+    decode_token,
     hash_password,
     hash_token,
     new_refresh_token,
@@ -26,11 +31,15 @@ from app.models.system import DeviceToken
 from app.models.user import AuthSession, User
 from app.research.scoring import validate_weights
 from app.schemas.common import (
+    ChangePasswordIn,
     DeviceTokenIn,
+    ForgotPasswordIn,
+    ForgotPasswordOut,
     LoginIn,
     Message,
     RefreshIn,
     RegisterIn,
+    ResetPasswordIn,
     SettingsIn,
     TokenOut,
     UserOut,
@@ -38,6 +47,9 @@ from app.schemas.common import (
 
 router = APIRouter(tags=["auth"])
 REFRESH_COOKIE = "rp_refresh"
+RESET_PURPOSE = "password_reset"
+RESET_TTL_SECONDS = 30 * 60
+FORGOT_REPLY = "If an account exists for that email, a password reset link is on its way. It expires in 30 minutes."
 
 
 def _issue(db: DB, user: User, response: Response, client: str, user_agent: str | None) -> TokenOut:
@@ -126,8 +138,6 @@ def refresh(db: DB, request: Request, response: Response, body: RefreshIn | None
 
 @router.post("/auth/logout", response_model=Message)
 def logout(db: DB, user: CurrentUser, request: Request, response: Response) -> Message:
-    from app.core.security import decode_token
-
     auth = request.headers.get("authorization", "")
     payload = decode_token(auth[7:], "access")
     sess = db.get(AuthSession, uuid.UUID(payload["sid"]))
@@ -137,6 +147,82 @@ def logout(db: DB, user: CurrentUser, request: Request, response: Response) -> M
     audit.record(db, user_id=user.id, event_type="auth.logout", resource_type="user", resource_id=user.id)
     db.commit()
     return Message(message="Signed out")
+
+
+def _password_fingerprint(user: User) -> str:
+    """Binds a reset token to the current password hash, so any password change spends it (single use)."""
+    return hash_token(f"pwreset:{user.id}:{user.password_hash}")[:32]
+
+
+def _revoke_sessions(db: DB, user: User, keep: uuid.UUID | None = None) -> None:
+    now = datetime.now(UTC)
+    for sess in db.scalars(select(AuthSession).where(AuthSession.user_id == user.id, AuthSession.revoked_at.is_(None))):
+        if sess.id != keep:
+            sess.revoked_at = now
+
+
+@router.post("/auth/password/forgot", response_model=ForgotPasswordOut)
+def forgot_password(body: ForgotPasswordIn, db: DB, request: Request) -> ForgotPasswordOut:
+    from app.notifications.service import send_email
+
+    ip = request.client.host if request.client else "x"
+    ratelimit.check(f"pwforgot:{ip}", 10, 3600)
+    ratelimit.check(f"pwforgot:{body.email.lower()}", 3, 3600)
+    s = get_settings()
+    user = db.scalar(select(User).where(func.lower(User.email) == body.email.lower()))
+    # Same reply whether or not the account exists, so this can't be used to discover registered emails.
+    if user is None or not user.is_active:
+        return ForgotPasswordOut(message=FORGOT_REPLY)
+    token = create_signed_token(RESET_PURPOSE, str(user.id), RESET_TTL_SECONDS,
+                                extra={"pwf": _password_fingerprint(user)})
+    link = f"{s.web_base_url}/reset-password?token={quote(token)}"
+    status = send_email(user.email, "Reset your RolePilot password",
+                        "Someone (hopefully you) asked to reset your RolePilot password.\n\n"
+                        f"Choose a new password here (the link expires in 30 minutes):\n{link}\n\n"
+                        "If you didn't ask for this, ignore this email — your password stays the same.\n")
+    audit.record(db, user_id=user.id, event_type="auth.password_reset_requested", resource_type="user",
+                 resource_id=user.id, metadata={"email_status": status})
+    db.commit()
+    dev = status == "not_configured" and s.environment in ("development", "test")
+    return ForgotPasswordOut(message=FORGOT_REPLY, dev_reset_token=token if dev else None)
+
+
+@router.post("/auth/password/reset", response_model=Message)
+def reset_password(body: ResetPasswordIn, db: DB, request: Request) -> Message:
+    ratelimit.check(f"pwreset:{request.client.host if request.client else 'x'}", 10, 900)
+    invalid = ValidationFailed("This reset link is invalid or has expired. Request a new one.", code="invalid_reset_token")
+    try:
+        payload = decode_token(body.token, RESET_PURPOSE)
+        user = db.get(User, uuid.UUID(str(payload["sub"])))
+    except (jwt.InvalidTokenError, KeyError, ValueError) as exc:
+        raise invalid from exc
+    if user is None or not user.is_active or not hmac.compare_digest(str(payload.get("pwf", "")),
+                                                                      _password_fingerprint(user)):
+        raise invalid
+    user.password_hash = hash_password(body.new_password)
+    _revoke_sessions(db, user)
+    audit.record(db, user_id=user.id, event_type="auth.password_reset", resource_type="user", resource_id=user.id)
+    db.commit()
+    return Message(message="Password updated. Sign in with your new password.")
+
+
+@router.post("/auth/password/change", response_model=Message)
+def change_password(body: ChangePasswordIn, db: DB, user: CurrentUser, request: Request) -> Message:
+    ratelimit.check(f"pwchange:{user.id}", 5, 900)
+    # 422 rather than 401: a wrong current password must not look like an expired session to clients.
+    if not verify_password(body.current_password, user.password_hash):
+        audit.record(db, user_id=user.id, event_type="auth.password_change_failed", resource_type="user",
+                     resource_id=user.id)
+        db.commit()
+        raise ValidationFailed("Your current password is incorrect", code="wrong_password")
+    if body.new_password == body.current_password:
+        raise ValidationFailed("Choose a password different from your current one", code="password_unchanged")
+    user.password_hash = hash_password(body.new_password)
+    payload = decode_token(request.headers.get("authorization", "")[7:], "access")
+    _revoke_sessions(db, user, keep=uuid.UUID(payload["sid"]))
+    audit.record(db, user_id=user.id, event_type="auth.password_changed", resource_type="user", resource_id=user.id)
+    db.commit()
+    return Message(message="Password changed. You've been signed out on your other devices.")
 
 
 @router.get("/auth/me", response_model=UserOut)

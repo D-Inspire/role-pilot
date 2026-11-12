@@ -36,7 +36,11 @@ export function ConversationList() {
     <div className="space-y-3">
       <Input label="Search conversations" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Title contains…" />
       {error && <p role="alert" className="text-sm text-danger-text">{error}</p>}
-      <ul className="divide-y divide-border rounded-md border border-border bg-surface">
+      {data && data.length === 0 && (
+        <p className="text-sm text-text-muted">{q ? "No conversations match that search."
+          : "No conversations yet. They appear here once an import finishes successfully — check its status in the import list."}</p>
+      )}
+      {!!data?.length && <ul className="divide-y divide-border rounded-md border border-border bg-surface">
         {(data ?? []).map((c) => (
           <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 p-3">
             <div className="min-w-0">
@@ -53,11 +57,11 @@ export function ConversationList() {
             </div>
           </li>
         ))}
-      </ul>
+      </ul>}
       <ConfirmDialog open={!!toDelete} title="Delete this conversation?" confirmLabel="Delete permanently" destructive
         onCancel={() => setToDelete(null)} onConfirm={remove}>
         <p>“{toDelete?.title}” and its messages, search index entries and embeddings will be deleted. Profile claims
-          that relied only on it will be removed. This can’t be undone.</p>
+          that relied only on it will be removed. This can’t be undone, and it won’t come back if you re-import the same export.</p>
       </ConfirmDialog>
     </div>
   );

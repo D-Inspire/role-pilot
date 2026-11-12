@@ -146,6 +146,27 @@ def test_delete_import(client, auth):
     assert client.get(f"/api/v1/imports/{imp['id']}", headers=auth).status_code == 404
 
 
+def test_failed_import_can_be_deleted_and_needs_confirmation(client, auth):
+    _, imp = _upload_raw(client, auth, "claude.json", b'{"data_files": [{"export_url": "https://claude.ai/x"}]}')
+    assert imp["import_status"] == "failed"
+    assert client.delete(f"/api/v1/imports/{imp['id']}", headers=auth).status_code == 422
+    assert client.delete(f"/api/v1/imports/{imp['id']}?confirm=true", headers=auth).status_code == 200
+    assert all(i["id"] != imp["id"] for i in client.get("/api/v1/imports", headers=auth).json())
+
+
+def test_deleted_import_can_be_uploaded_again_but_deleted_conversations_stay_gone(client, auth):
+    first = upload(client, auth, "claude_conversations.json", as_zip=False, provider="claude")
+    assert client.delete(f"/api/v1/imports/{first['id']}?confirm=true", headers=auth).status_code == 200
+    again = upload(client, auth, "claude_conversations.json", as_zip=False, provider="claude")
+    assert again["conversation_count"] == first["conversation_count"] and again["new_message_count"] == first["new_message_count"]
+    # Deleting one conversation is remembered: re-importing the export doesn't bring it back.
+    conv = client.get("/api/v1/conversations", headers=auth).json()[0]
+    client.post("/api/v1/conversations/delete", headers=auth, json={"conversation_ids": [conv["id"]], "confirm": True})
+    third = upload(client, auth, "claude_conversations.json", as_zip=False, provider="claude")
+    assert conv["title"] not in {c["title"] for c in client.get("/api/v1/conversations", headers=auth).json()}
+    assert third["new_message_count"] == 0
+
+
 def test_import_stats(client, auth):
     upload(client, auth, "chatgpt_conversations.json")
     stats = client.get("/api/v1/imports/stats", headers=auth).json()
@@ -189,7 +210,7 @@ def test_zip_bomb_rejected(client, auth):
 
 def test_invalid_json_and_missing_conversations(client, auth):
     _, imp = _upload_raw(client, auth, "export.zip", _zip({"readme.txt": b"hi"}))
-    assert imp["import_status"] == "failed" and "conversations.json" in imp["error_message"]
+    assert imp["import_status"] == "failed" and "No conversations file" in imp["error_message"]
     _, imp2 = _upload_raw(client, auth, "conversations.json", b"{not json")
     assert imp2["import_status"] == "failed"
 
@@ -212,3 +233,138 @@ def test_filter_units():
     assert evaluate("ordinary text about React", [], ["confidential project"]).include is True
     assert evaluate("our confidential project", [], ["confidential project"]).reason == "excluded_keyword"
     assert "[EMAIL]" in redact_for_analysis("mail me at a.b@c.io")
+
+
+def _conv(cid, title, *turns, new_style=False):
+    if new_style:  # field spellings seen in newer split Claude exports
+        return {"id": cid, "title": title, "messages": [
+            {"id": f"{cid}-{i}", "role": r, "content": t, "timestamp": "2026-11-01T10:00:00Z"} for i, (r, t) in enumerate(turns)]}
+    return {"uuid": cid, "name": title, "created_at": "2026-11-01T10:00:00Z", "chat_messages": [
+        {"uuid": f"{cid}-{i}", "sender": r, "text": t, "created_at": "2026-11-01T10:00:00Z"} for i, (r, t) in enumerate(turns)]}
+
+
+def test_claude_export_manifest_gets_a_clear_instruction(client, auth):
+    import json
+
+    manifest = {"instructions": "Download each file", "version": "1.0", "total_files": 1, "data_files": [
+        {"batch_index": 0, "category": "conversations", "part": 0, "filename": "conversations-000.zip",
+         "export_url": "https://claude.ai/export/abc"}]}
+    _, imp = _upload_raw(client, auth, "claude.json", json.dumps(manifest).encode())
+    assert imp["import_status"] == "failed"
+    assert "export index" in imp["error_message"] and "conversations-000.zip" in imp["error_message"]
+
+
+def test_split_claude_export_parts_are_merged(client, auth):
+    import json
+
+    part0 = json.dumps([_conv("c1", "Postgres tuning", ("human", "How do I tune autovacuum on Postgres 16?"),
+                              ("assistant", "Start with autovacuum_vacuum_scale_factor."))]).encode()
+    part1 = "\n".join(json.dumps(_conv(f"c{n}", f"Topic {n}", ("user", f"I built a FastAPI service number {n}."),
+                                       ("assistant", "Nice work."), new_style=True)) for n in (2, 3)).encode()
+    data = _zip({"conversations/conversations-000.json": part0, "conversations/conversations-001.jsonl": part1,
+                 "manifest.json": b"{}"})
+    _, imp = _upload_raw(client, auth, "conversations-000.zip", data)
+    assert imp["import_status"].startswith("completed"), imp.get("error_message")
+    assert imp["provider"] == "claude" and imp["conversation_count"] == 3 and imp["new_message_count"] == 6
+    titles = {c["title"] for c in client.get("/api/v1/conversations", headers=auth).json()}
+    assert {"Postgres tuning", "Topic 2", "Topic 3"} <= titles
+
+
+def test_unrecognised_export_names_fields_not_content(client, auth):
+    import json
+
+    _, imp = _upload_raw(client, auth, "export.json", json.dumps([{"foo": "secret text", "bar": 1}]).encode())
+    assert imp["import_status"] == "failed" and "foo, bar" in imp["error_message"] and "secret" not in imp["error_message"]
+    _, imp2 = _upload_raw(client, auth, "frames-000.zip", _zip({"frames-000.json": b"[]"}))
+    assert "frames-000.json" in imp2["error_message"] and "conversations-000.zip" in imp2["error_message"]
+
+
+def test_analyze_without_conversations_explains_why(client, auth):
+    r = client.post("/api/v1/profile/analyze", headers=auth)
+    assert r.status_code == 422 and r.json()["error"]["code"] == "no_included_conversations"
+    upload(client, auth, "claude_conversations.json", as_zip=False, provider="claude")
+    profile = client.post("/api/v1/profile/analyze", headers=auth).json()
+    assert profile["summary"] and profile["claims"]
+
+
+def test_claude_companion_files_say_which_file_to_upload(client, auth):
+    import json
+
+    samples = {
+        "users.json": [{"uuid": "u", "full_name": "A", "email_address": "a@example.com", "verified_phone_number": None}],
+        "projects1.json": {"uuid": "p", "name": "Campaign", "prompt_template": "", "is_starter_project": False, "docs": []},
+        "login_history.json": {"login_events": []},
+    }
+    for name, payload in samples.items():
+        _, imp = _upload_raw(client, auth, name, json.dumps(payload).encode())
+        assert imp["import_status"] == "failed", name
+        assert "not your conversations" in imp["error_message"] and "conversations.json" in imp["error_message"], name
+
+
+def test_one_conversation_per_numbered_file_in_zip(client, auth):
+    import json
+
+    data = _zip({f"conversations{n}.json": json.dumps(_conv(f"n{n}", f"Chat {n}", ("human", f"I deployed service {n} on Kubernetes."),
+                                                             ("assistant", "Great."))).encode() for n in (1, 2)}
+                | {"projects1.json": b'{"uuid": "p", "prompt_template": ""}'})
+    _, imp = _upload_raw(client, auth, "conversations-000.zip", data)
+    assert imp["import_status"].startswith("completed"), imp.get("error_message")
+    assert imp["conversation_count"] == 2 and imp["new_message_count"] == 4
+
+
+MEMORIES = {
+    "conversations_memory": "**Work context**\nBackend engineer who ships FastAPI services and runs them on Kubernetes.\n\n"
+                            "**Personal context**\nLives in Lagos.\n\n**Top of mind**\nLearning more about Kubernetes.",
+    "project_memories": {"p1": "Campaign project for a fintech client."},
+    "memory_files": [{"path": "/memories/tools.md", "content": "Prefers Kubernetes for deployment.",
+                      "updated_at": "2026-11-01T10:00:00Z"}],
+    "account_uuid": "u",
+}
+
+
+def test_memories_import_as_labelled_memory_notes(client, auth, db):
+    import json
+
+    _, imp = _upload_raw(client, auth, "memories.json", json.dumps(MEMORIES).encode())
+    assert imp["import_status"] == "completed", imp.get("error_message")
+    assert imp["validation_report"]["kind"] == "claude_memory"
+    titles = {c["title"] for c in client.get("/api/v1/conversations", headers=auth).json()}
+    assert {"Claude memory — summary", "Claude memory — project notes", "Claude memory — tools.md"} <= titles
+    roles = set(db.scalars(select(ConversationMessage.role)).all())
+    assert roles == {"memory"}  # never stored as the user's own words
+    summary = next(c for c in client.get("/api/v1/conversations", headers=auth).json() if c["title"] == "Claude memory — summary")
+    assert summary["message_count"] == 3  # one message per section, so privacy filters can drop a single section
+
+
+def test_memory_notes_only_ever_produce_hypotheses(client, auth):
+    import json
+
+    _upload_raw(client, auth, "memories.json", json.dumps(MEMORIES).encode())
+    profile = client.post("/api/v1/profile/analyze", headers=auth).json()
+    claims = [c for c in profile["claims"] if c["is_active"]]
+    assert claims and all(c["verification_status"] == "hypothesis" for c in claims)
+    assert all(c["claim_type"] == "unsupported_assumption" for c in claims)
+    subjects = {c["subject"] for c in claims}
+    assert {"FastAPI", "Kubernetes", "Work context (Claude memory)"} <= subjects
+    assert all(e["signal"] == "claude_memory" for c in claims for e in c["evidence_references"])
+    assert not any("Lagos" in c["claim_text"] for c in claims)  # personal context never becomes a claim
+    assert profile["pillars"] == []  # pillars only come from the user's own evidence
+
+
+def test_own_messages_win_over_memory_and_memory_never_feeds_drafts(client, auth, db):
+    import json
+
+    from app.knowledge.retrieval import search
+    from app.models.user import User
+
+    own = [_conv("o1", "Deploys", ("human", "I deployed our FastAPI service last week and fixed the traceback in my code."),
+                 ("assistant", "Nice."))]
+    _upload_raw(client, auth, "conversations.json", json.dumps(own).encode())
+    _upload_raw(client, auth, "memories.json", json.dumps(MEMORIES).encode())
+    claims = client.post("/api/v1/profile/analyze", headers=auth).json()["claims"]
+    fastapi = [c for c in claims if c["subject"] == "FastAPI"]
+    assert fastapi and all(c["verification_status"] != "hypothesis" or "memory" not in c["claim_text"] for c in fastapi)
+    assert any(c["subject"] == "Kubernetes" and c["verification_status"] == "hypothesis" for c in claims)
+    user = db.scalar(select(User))
+    assert all(r["source_reference"]["role"] == "user" for r in search(db, user, "Kubernetes deployment", role="user"))
+    assert any(r["source_reference"]["role"] == "memory" for r in search(db, user, "Kubernetes deployment"))

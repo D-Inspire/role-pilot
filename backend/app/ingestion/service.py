@@ -17,9 +17,17 @@ from app.core.errors import NotFoundError, ValidationFailed
 from app.core.logging import log_event
 from app.core.security import sha256_hex, storage_encryptor
 from app.core.text import content_hash
-from app.ingestion import chatgpt, claude
+from app.ingestion import chatgpt, claude, claude_memory
 from app.ingestion.filters import evaluate
-from app.ingestion.parser import ParseReport, detect_provider, load_export_json
+from app.ingestion.parser import (
+    EXPORT_EXTENSIONS,
+    UPLOAD_CONVERSATIONS_HINT,
+    ParseReport,
+    companion_file_kind,
+    describe_shape,
+    detect_provider,
+    load_export_json,
+)
 from app.models.imports import Conversation, ConversationImport, ConversationMessage
 from app.models.knowledge import KnowledgeChunk
 from app.models.user import User
@@ -36,7 +44,7 @@ def _stage_dir() -> Path:
 def create_import(db: Session, user: User, filename: str, data: bytes, provider: str | None) -> ConversationImport:
     s = get_settings()
     safe_name = Path(filename or "upload").name[:255]
-    if not safe_name.lower().endswith((".zip", ".json")):
+    if not safe_name.lower().endswith(EXPORT_EXTENSIONS):
         raise ValidationFailed("Unsupported file type. Upload the .zip export or conversations.json",
                                code="unsupported_file_type")
     if len(data) == 0:
@@ -90,20 +98,26 @@ def process_import(db: Session, import_id: uuid.UUID) -> ConversationImport:
             raise ValidationFailed("Staged upload is missing; please re-upload", code="staged_missing")
         data = storage_encryptor().decrypt(staged.read_bytes())
         payload, warnings = load_export_json(imp.source_filename, data)
-        detected = detect_provider(payload)
         hint = (imp.validation_report or {}).get("provider_hint")
+        memories = claude_memory.is_memory_export(payload)
+        detected = "claude" if memories else detect_provider(payload)
+        if detected is None and (kind := companion_file_kind(payload)):
+            raise ValidationFailed(f"This file is {kind}, not your conversations. {UPLOAD_CONVERSATIONS_HINT}",
+                                   code="not_conversations_file")
         if detected is None:
-            raise ValidationFailed("Unrecognised export format (expected ChatGPT or Claude conversations.json)",
-                                   code="unknown_format")
+            raise ValidationFailed("Unrecognised export format (expected ChatGPT or Claude conversations). "
+                                   f"The file contains {describe_shape(payload)}.", code="unknown_format")
         if hint and hint != detected:
             warnings.append(f"File looks like a {detected} export; '{hint}' was selected. Using {detected}.")
         imp.provider = detected
-        report = _parse(detected, payload)
+        report = (claude_memory.parse(payload, get_settings().max_message_chars) if memories
+                  else _parse(detected, payload))
         report.warnings.extend(warnings)
         new_message_ids = _persist(db, user, imp, report)
         imp.validation_report = {
             "provider_hint": hint,
             "detected_provider": detected,
+            "kind": "claude_memory" if memories else "conversations",
             "warnings": report.warnings[:200],
             "rejected_records": report.rejected[:200],
         }
@@ -293,8 +307,14 @@ def set_message_inclusion(db: Session, user: User, msg: ConversationMessage, inc
     return msg
 
 
-def delete_conversations(db: Session, user: User, conversations: list[Conversation]) -> dict[str, Any]:
-    """Hard-delete messages + chunks/embeddings and remove derived evidence (FR-016)."""
+def delete_conversations(db: Session, user: User, conversations: list[Conversation],
+                         keep_tombstone: bool = True) -> dict[str, Any]:
+    """Hard-delete messages + chunks/embeddings and remove derived evidence (FR-016).
+
+    Deleting individual conversations keeps a content-free tombstone so re-importing the same export doesn't bring
+    them back. Deleting a whole import (``keep_tombstone=False``) removes the rows entirely, so the user can start over
+    by uploading the file again.
+    """
     from app.knowledge.profile_service import remove_evidence_for_messages
 
     conv_ids = [c.id for c in conversations]
@@ -311,6 +331,9 @@ def delete_conversations(db: Session, user: User, conversations: list[Conversati
     db.execute(delete(ConversationMessage).where(ConversationMessage.conversation_id.in_(conv_ids)))
     now = datetime.now(UTC)
     for c in conversations:
+        if not keep_tombstone:
+            db.delete(c)
+            continue
         # Keep a tombstone (no content) so re-imports don't resurrect deleted conversations.
         c.deleted_at = now
         c.title = "[deleted]"
@@ -332,7 +355,7 @@ def delete_conversations(db: Session, user: User, conversations: list[Conversati
 def delete_import(db: Session, user: User, imp: ConversationImport) -> dict[str, Any]:
     convs = list(db.scalars(select(Conversation).where(Conversation.import_id == imp.id,
                                                        Conversation.deleted_at.is_(None))).all())
-    report = delete_conversations(db, user, convs)
+    report = delete_conversations(db, user, convs, keep_tombstone=False)
     if imp.staged_path:
         Path(imp.staged_path).unlink(missing_ok=True)
     audit.record(db, user_id=user.id, event_type="import.deleted", resource_type="conversation_import",

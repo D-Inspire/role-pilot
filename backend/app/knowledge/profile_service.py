@@ -13,6 +13,7 @@ from app.core import audit
 from app.core.errors import ValidationFailed
 from app.knowledge.extraction import extract_claims, validate_claim_integrity
 from app.models.content import Draft
+from app.models.imports import Conversation
 from app.models.knowledge import ContentPillar, ProfileClaim, ProfileVersion
 from app.models.research import ResearchTopic
 from app.models.user import User
@@ -47,6 +48,12 @@ def _new_version(db: Session, user: User, change_type: str, summary: str) -> int
 
 
 def analyze_profile(db: Session, user: User) -> dict[str, Any]:
+    included = db.scalar(select(func.count()).select_from(Conversation).where(
+        Conversation.user_id == user.id, Conversation.privacy_status == "included")) or 0
+    if not included:
+        raise ValidationFailed("There are no conversations to learn from yet. Import your ChatGPT or Claude export first, "
+                               "and make sure at least one conversation is included in analysis.",
+                               code="no_included_conversations")
     drafts = extract_claims(db, user)
     existing = {
         (c.claim_type, c.subject): c

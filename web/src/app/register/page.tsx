@@ -9,7 +9,7 @@ import * as yup from "yup";
 
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Feedback";
-import { Input } from "@/components/ui/Field";
+import { Input, PasswordInput } from "@/components/ui/Field";
 import { api, errorMessage } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth/store";
 
@@ -50,7 +50,7 @@ export default function RegisterPage() {
             error={formState.errors.display_name?.message} />
           <Input label="Email" type="email" autoComplete="email" {...register("email")}
             error={formState.errors.email?.message} />
-          <Input label="Password" type="password" autoComplete="new-password" hint="At least 12 characters"
+          <PasswordInput label="Password" autoComplete="new-password" hint="At least 12 characters"
             {...register("password")} error={formState.errors.password?.message} />
           <Button type="submit" className="w-full" loading={formState.isSubmitting}>Create account</Button>
           <p className="text-center text-sm text-text-muted">Already registered? <Link href="/login">Sign in</Link></p>

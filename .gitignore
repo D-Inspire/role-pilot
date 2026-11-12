@@ -8,6 +8,10 @@ __pycache__/
 .coverage
 htmlcov/
 backend/*.db
+# SQLite WAL/journal side files hold recent database contents (accounts, imported conversations)
+backend/*.db-wal
+backend/*.db-shm
+backend/*.db-journal
 backend/storage/
 backend/e2e-storage/
 

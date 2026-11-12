@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Card, PageHeader } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Notice, Skeleton } from "@/components/ui/Feedback";
-import { Checkbox, Input, Select, Textarea } from "@/components/ui/Field";
+import { Checkbox, Input, PasswordInput, Select, Textarea } from "@/components/ui/Field";
 import { api, errorMessage } from "@/lib/api/client";
 import { useApi } from "@/lib/api/hooks";
 import type { Fact, PolicySummary, User } from "@/lib/api/types";
@@ -71,6 +71,39 @@ function ProfileSettings({ user, refresh }: { user: User; refresh: () => void })
         </fieldset>
       </div>
       <div className="mt-4 space-y-2"><Button onClick={save}>Save</Button>{s.node}</div>
+    </Card>
+  );
+}
+
+function ChangePassword() {
+  const empty = { current_password: "", new_password: "", confirm: "" };
+  const [form, setForm] = useState(empty);
+  const [busy, setBusy] = useState(false);
+  const s = useStatus();
+  const mismatch = !!form.confirm && form.confirm !== form.new_password;
+  const ready = !!form.current_password && form.new_password.length >= 12 && form.confirm === form.new_password;
+  const save = async () => {
+    setBusy(true);
+    await s.run(async () => {
+      await api.post("/auth/password/change", { current_password: form.current_password, new_password: form.new_password });
+      setForm(empty);
+    }, "Password changed. You've been signed out on your other devices.");
+    setBusy(false);
+  };
+  return (
+    <Card title="Password">
+      <div className="grid gap-4 sm:grid-cols-3">
+        <PasswordInput label="Current password" autoComplete="current-password" value={form.current_password}
+          onChange={(e) => setForm({ ...form, current_password: e.target.value })} />
+        <PasswordInput label="New password" autoComplete="new-password" hint="At least 12 characters"
+          value={form.new_password} onChange={(e) => setForm({ ...form, new_password: e.target.value })} />
+        <PasswordInput label="Repeat new password" autoComplete="new-password" value={form.confirm}
+          error={mismatch ? "Passwords don't match" : undefined} onChange={(e) => setForm({ ...form, confirm: e.target.value })} />
+      </div>
+      <div className="mt-4 space-y-2">
+        <Button onClick={save} disabled={!ready} loading={busy}>Change password</Button>
+        {s.node}
+      </div>
     </Card>
   );
 }
@@ -214,6 +247,7 @@ export default function SettingsPage() {
       <PageHeader title="Settings and Privacy" />
       <div className="space-y-6">
         <ProfileSettings user={user} refresh={() => mutate()} />
+        <ChangePassword />
         <PolicySettings user={user} />
         <IntegrationAndNotifications user={user} refresh={() => mutate()} />
         <Facts />

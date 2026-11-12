@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { RiskBadge, ScorePill, StatusBadge } from "@/components/ui/Badge";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { Input } from "@/components/ui/Field";
+import { Input, PasswordInput } from "@/components/ui/Field";
 import { riskInfo, statusInfo } from "@/lib/status";
 
 describe("status mapping (§D.3.4)", () => {
@@ -66,5 +66,17 @@ describe("ConfirmDialog", () => {
   it("renders nothing when closed", () => {
     render(<ConfirmDialog open={false} title="x" confirmLabel="y" onConfirm={() => {}} onCancel={() => {}}>z</ConfirmDialog>);
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("PasswordInput", () => {
+  it("toggles between hidden and visible with an accessible button", async () => {
+    render(<PasswordInput label="Password" defaultValue="secret-value" />);
+    const field = screen.getByLabelText("Password");
+    expect(field).toHaveAttribute("type", "password");
+    await userEvent.click(screen.getByRole("button", { name: "Show password" }));
+    expect(field).toHaveAttribute("type", "text");
+    await userEvent.click(screen.getByRole("button", { name: "Hide password" }));
+    expect(field).toHaveAttribute("type", "password");
   });
 });

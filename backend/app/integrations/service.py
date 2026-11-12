@@ -28,14 +28,17 @@ def _live_enabled(platform: str) -> bool:
     return bool(flag and creds)
 
 
-def start_connect(db: Session, user: User, platform: str) -> dict[str, Any]:
+MOBILE_STATE_SUFFIX = ".m"  # part of the hashed state, so it can't be added or stripped without failing lookup
+
+
+def start_connect(db: Session, user: User, platform: str, client: str = "web") -> dict[str, Any]:
     if platform not in ("linkedin", "facebook", "x"):
         raise ValidationFailed("Unsupported platform")
     s = get_settings()
     if s.integrations_mode == "live" and not _live_enabled(platform):
         raise PolicyViolation(f"{platform} publishing is disabled by capability flag until its API access and "
                               "terms are verified (see SOURCE_VALIDATION.md)", code="integration_disabled")
-    state = secrets.token_urlsafe(32)
+    state = secrets.token_urlsafe(32) + (MOBILE_STATE_SUFFIX if client == "mobile" else "")
     verifier, challenge = pkce_pair()
     db.add(OAuthState(user_id=user.id, platform=platform, state_hash=hash_token(state),
                       code_verifier_enc=token_encryptor().encrypt_str(verifier),

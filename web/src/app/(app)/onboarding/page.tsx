@@ -30,6 +30,10 @@ export default function OnboardingPage() {
   const { data: profile, mutate } = useApi<Profile>("/profile");
   const { data: me } = useApi<User>("/settings");
   const [prefs, setPrefs] = useState({ preferred_tone: "", target_audience: "", default_length: "" });
+  const succeeded = (imports ?? []).filter((i) => i.import_status.startsWith("completed"));
+  const processing = (imports ?? []).some((i) => ["pending", "queued", "processing"].includes(i.import_status));
+  const activeClaims = (profile?.claims ?? []).filter((c) => c.is_active);
+  const generated = !!profile && (profile.summary !== "" || activeClaims.length > 0);
 
   const run = async (fn: () => Promise<unknown>, next?: number) => {
     setBusy(true);
@@ -53,13 +57,21 @@ export default function OnboardingPage() {
       {error && <div className="mb-4"><Notice tone="danger">{error}</Notice></div>}
       {step === 0 && (
         <Card title="1. Import your ChatGPT and Claude exports">
+          <p className="mb-3 text-sm text-text-muted">Pick your export file and press <strong>Upload</strong>. When its status
+            shows <strong>completed</strong>, press Continue. A <strong>failed</strong> status explains what to fix.</p>
           <ImportUploader onDone={() => refreshImports()} />
           <div className="mt-4"><ImportList imports={imports ?? []} /></div>
-          <div className="mt-4"><Button onClick={() => setStep(1)} disabled={!imports?.length}>Continue</Button></div>
+          {!succeeded.length && (imports ?? []).length > 0 && !processing && (
+            <div className="mt-4"><Notice tone="warning">None of your uploads were imported yet. Read the error next to the
+              failed upload, fix the file and upload again.</Notice></div>)}
+          <div className="mt-4"><Button onClick={() => setStep(1)} disabled={!succeeded.length}>Continue</Button>
+            {processing && <span className="ml-3 text-sm text-text-muted">Processing… this updates by itself.</span>}</div>
         </Card>
       )}
       {step === 1 && (
         <Card title="2. Choose which conversations RolePilot may learn from">
+          <p className="mb-3 text-sm text-text-muted">Everything is <strong>included</strong> by default. Press
+            <strong> Exclude</strong> on anything RolePilot shouldn&apos;t learn from, or <strong>Delete</strong> to remove it for good.</p>
           <ConversationList />
           <div className="mt-4"><Button onClick={() => setStep(2)}>Continue</Button></div>
         </Card>
@@ -68,20 +80,37 @@ export default function OnboardingPage() {
         <Card title="3. Generate your preliminary profile">
           <p className="text-sm text-text-muted">RolePilot reads only the conversations you included. Skills are only
             “demonstrated” when your own messages show hands-on work; questions count as interests.</p>
-          <div className="mt-4"><Button loading={busy}
-            onClick={() => run(async () => mutate((await api.post<Profile>("/profile/analyze")).data, false), 3)}>
-            Generate profile</Button></div>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button loading={busy} variant={generated ? "secondary" : "primary"}
+              onClick={() => run(async () => { await mutate((await api.post<Profile>("/profile/analyze")).data, false); })}>
+              {generated ? "Regenerate profile" : "Generate profile"}</Button>
+            {generated && <Button onClick={() => setStep(3)}>Review claims</Button>}
+          </div>
+          {generated && profile && (
+            <div className="mt-4 space-y-2 rounded-md border border-border bg-surface-muted p-4">
+              <h3 className="font-semibold">Your preliminary profile (version {profile.version})</h3>
+              <p className="text-sm">{profile.summary || "No summary yet."}</p>
+              <p className="text-sm text-text-muted">{activeClaims.length} claims · {profile.pillars.length} proposed content
+                pillars. Next you&apos;ll check each claim, then approve the pillars you want to write about.</p>
+            </div>
+          )}
         </Card>
       )}
       {step === 3 && (
         <Card title="4. Correct or reject anything that isn't right">
-          <ClaimList claims={(profile?.claims ?? []).filter((c) => c.is_active)} onChange={() => mutate()} />
+          <p className="mb-3 text-sm text-text-muted">Each claim shows the evidence it came from. <strong>Approve</strong> what&apos;s
+            right, <strong>Correct</strong> to reword it, <strong>Reject</strong> what&apos;s wrong.</p>
+          {activeClaims.length ? <ClaimList claims={activeClaims} onChange={() => mutate()} /> : (
+            <Notice tone="info">No claims yet. Go to step 3 and press Generate profile — claims come from your included
+              conversations. <Button size="sm" variant="secondary" className="ml-2" onClick={() => setStep(2)}>Go to step 3</Button></Notice>)}
           <div className="mt-4"><Button onClick={() => setStep(4)}>Continue</Button></div>
         </Card>
       )}
       {step === 4 && (
         <Card title="5. Approve your content pillars">
-          <PillarList pillars={profile?.pillars ?? []} onChange={() => mutate()} />
+          <p className="mb-3 text-sm text-text-muted">Pillars are the themes you&apos;ll post about. Approve at least one to continue.</p>
+          {profile?.pillars.length ? <PillarList pillars={profile.pillars} onChange={() => mutate()} /> : (
+            <Notice tone="info">No pillars yet. They&apos;re proposed when you generate your profile (step 3).</Notice>)}
           <div className="mt-4"><Button onClick={() => setStep(5)}
             disabled={!profile?.pillars.some((p) => p.status === "approved")}>Continue</Button></div>
         </Card>

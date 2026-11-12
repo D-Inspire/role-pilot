@@ -125,6 +125,20 @@ def test_oauth_state_cannot_be_replayed(client, auth):
     assert "invalid_oauth_state" in again.headers["location"]
 
 
+def test_mobile_connect_returns_to_the_app_and_marker_cannot_be_forged(client, auth):
+    r = client.post("/api/v1/integrations/linkedin/connect", headers=auth, params={"client": "mobile"})
+    state = parse_qs(urlparse(r.json()["authorization_url"]).query)["state"][0]
+    cb = client.get("/api/v1/integrations/linkedin/callback", params={"code": "c", "state": state}, follow_redirects=False)
+    assert cb.headers["location"].startswith("rolepilot://app/accounts?connected=linkedin")
+    # Stripping the marker from a mobile state (or adding it to a web one) no longer matches any stored state.
+    web = client.post("/api/v1/integrations/x/connect", headers=auth)
+    web_state = parse_qs(urlparse(web.json()["authorization_url"]).query)["state"][0]
+    forged = client.get("/api/v1/integrations/x/callback", params={"code": "c", "state": web_state + ".m"},
+                        follow_redirects=False)
+    assert "invalid_oauth_state" in forged.headers["location"]
+    assert client.post("/api/v1/integrations/x/connect", headers=auth, params={"client": "tv"}).status_code == 422
+
+
 def test_facebook_pages_and_x_connections_independent(client, auth):
     fb = connect(client, auth, "facebook")
     x = connect(client, auth, "x")

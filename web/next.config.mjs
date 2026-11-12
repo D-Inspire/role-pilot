@@ -25,6 +25,13 @@ const securityHeaders = [
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  experimental: {
+    // Uploads (conversation exports, CVs) pass through the /api/v1 proxy below, which forwards only the first 10 MB
+    // by default — larger exports then hang until the browser gives up. Match the backend's MAX_UPLOAD_MB (200).
+    middlewareClientMaxBodySize: "200mb",
+    // The proxy otherwise hangs up after 30 s; AI-backed actions (profile analysis, drafting) can legitimately take longer.
+    proxyTimeout: 5 * 60_000,
+  },
   // The browser only ever talks to this origin; the API is proxied so the refresh cookie is
   // first-party (SameSite=Strict) and no API secrets are ever exposed to the browser (FR-004).
   async rewrites() {

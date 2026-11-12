@@ -44,14 +44,16 @@ def list_integrations(db: DB, user: CurrentUser) -> dict[str, Any]:
 
 
 @router.post("/integrations/{platform}/connect")
-def connect(platform: str, db: DB, user: CurrentUser) -> dict[str, Any]:
-    return service.start_connect(db, user, platform)
+def connect(platform: str, db: DB, user: CurrentUser,
+            client: str = Query(default="web", pattern="^(web|mobile)$")) -> dict[str, Any]:
+    return service.start_connect(db, user, platform, client)
 
 
 @router.get("/integrations/{platform}/callback", include_in_schema=False)
 def callback(platform: str, db: DB, code: str | None = None, state: str | None = None,
              error: str | None = None) -> RedirectResponse:
-    web = get_settings().web_base_url
+    # Connections started in the mobile app return to it through its deep link instead of the web page.
+    web = "rolepilot://app" if state and state.endswith(service.MOBILE_STATE_SUFFIX) else get_settings().web_base_url
     if error or not code or not state:
         return RedirectResponse(f"{web}/accounts?{urlencode({'error': error or 'authorization_cancelled'})}")
     try:
