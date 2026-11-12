@@ -3,18 +3,26 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/applications/presentation/application_review_screen.dart';
+import '../../features/applications/presentation/applications_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
+import '../../features/auth/presentation/password_screens.dart';
+import '../../features/auth/presentation/register_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/jobs/presentation/job_detail_screen.dart';
+import '../../features/jobs/presentation/job_settings_screens.dart';
 import '../../features/jobs/presentation/jobs_screen.dart';
+import '../../features/knowledge/presentation/knowledge_screen.dart';
 import '../../features/more/presentation/more_screens.dart';
 import '../../features/review/presentation/draft_detail_screen.dart';
 import '../../features/review/presentation/review_screen.dart';
 import '../../features/services/presentation/services_screen.dart';
+import '../../features/studio/presentation/studio_screen.dart';
 import '../../features/topics/presentation/topics_screen.dart';
 import '../providers.dart';
 
 final rootNavigatorKey = GlobalKey<NavigatorState>();
+/// Reachable while signed out (account creation and the password-reset flow).
+const _publicPaths = {'/register', '/forgot-password', '/reset-password'};
 
 /// Routes double as deep links (`rolepilot://app/jobs/<id>`, notification taps).
 final routerProvider = Provider<GoRouter>((ref) {
@@ -28,12 +36,18 @@ final routerProvider = Provider<GoRouter>((ref) {
       final auth = ref.read(authProvider);
       if (auth == AuthStatus.unknown) return null;
       final atLogin = state.matchedLocation == '/login';
+      // Sign-up and password reset work signed out (reset also from an emailed deep link while signed in).
+      if (_publicPaths.contains(state.matchedLocation)) return null;
       if (auth == AuthStatus.signedOut) return atLogin ? null : '/login';
       if (atLogin) return '/home';
       return null;
     },
     routes: [
       GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
+      GoRoute(path: '/register', builder: (_, _) => const RegisterScreen()),
+      GoRoute(path: '/forgot-password', builder: (_, _) => const ForgotPasswordScreen()),
+      GoRoute(path: '/reset-password', builder: (_, s) => ResetPasswordScreen(token: s.uri.queryParameters['token'])),
+      GoRoute(path: '/change-password', builder: (_, _) => const ChangePasswordScreen()),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => _Shell(shell: shell),
         branches: [
@@ -50,7 +64,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
       GoRoute(path: '/published', builder: (_, _) => const PublishedScreen()),
       GoRoute(path: '/calendar', builder: (_, _) => const CalendarScreen()),
-      GoRoute(path: '/accounts', builder: (_, _) => const AccountsScreen()),
+      GoRoute(
+          path: '/accounts',
+          builder: (_, s) => AccountsScreen(connected: s.uri.queryParameters['connected'], error: s.uri.queryParameters['error'])),
+      GoRoute(path: '/onboarding', builder: (_, _) => const OnboardingScreen()),
+      GoRoute(path: '/knowledge', builder: (_, _) => const KnowledgeScreen()),
+      GoRoute(path: '/studio', builder: (_, _) => const StudioScreen()),
+      GoRoute(path: '/applications', builder: (_, _) => const ApplicationsScreen()),
+      GoRoute(path: '/jobs-preferences', builder: (_, _) => const JobPreferencesScreen()),
+      GoRoute(path: '/jobs-sources', builder: (_, _) => const JobSourcesScreen()),
       GoRoute(path: '/analytics', builder: (_, _) => const AnalyticsScreen()),
       GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
       GoRoute(path: '/services', builder: (_, _) => const ServicesScreen()),

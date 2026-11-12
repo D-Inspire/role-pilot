@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rolepilot_mobile/core/ui/emergency_pause.dart';
 import 'package:rolepilot_mobile/features/applications/presentation/application_review_screen.dart';
 import 'package:rolepilot_mobile/features/auth/presentation/login_screen.dart';
+import 'package:rolepilot_mobile/features/auth/presentation/password_screens.dart';
 import 'package:rolepilot_mobile/features/home/presentation/home_screen.dart';
 import 'package:rolepilot_mobile/features/review/presentation/draft_detail_screen.dart';
 import 'package:rolepilot_mobile/features/services/presentation/services_screen.dart';
@@ -281,5 +282,55 @@ void main() {
     expect(ago('2026-11-08T11:15:00Z', now: now), '45 min ago');
     expect(ago('2026-11-08T09:00:00Z', now: now), '3 h ago');
     expect(ago('2026-11-06T12:00:00Z', now: now), '2 d ago');
+  });
+
+  testWidgets('login offers a forgot-password link', (tester) async {
+    await tester.pumpWidget(wrap(const LoginScreen(), fakeOverrides(FakeAdapter({}))));
+    expect(find.text('Forgot password?'), findsOneWidget);
+  });
+
+  testWidgets('forgot password sends the email and shows the generic reply + dev link (web parity)', (tester) async {
+    final adapter = FakeAdapter({
+      'POST /auth/password/forgot': (_) => (200, {'message': 'If an account exists, a link is on its way.', 'dev_reset_token': 't'}),
+    });
+    await tester.pumpWidget(wrap(const ForgotPasswordScreen(), fakeOverrides(adapter)));
+    await tester.enterText(find.byKey(const Key('forgot-email')), 'ada@example.com');
+    await tester.tap(find.text('Send reset link'));
+    await tester.pumpAndSettle();
+    expect(adapter.calls.single.data, {'email': 'ada@example.com'});
+    expect(find.text('If an account exists, a link is on its way.'), findsOneWidget);
+    expect(find.text('Choose a new password'), findsOneWidget);
+  });
+
+  testWidgets('reset password checks the repeat and sends the token from the link', (tester) async {
+    final adapter = FakeAdapter({'POST /auth/password/reset': (_) => (200, {'message': 'Password updated.'})});
+    await tester.pumpWidget(wrap(const ResetPasswordScreen(token: 'tok'), fakeOverrides(adapter)));
+    expect(find.byKey(const Key('reset-token')), findsNothing); // token came from the link
+    await tester.enterText(find.byKey(const Key('reset-password')), 'a-long-new-passphrase');
+    await tester.enterText(find.byKey(const Key('reset-confirm')), 'different-passphrase');
+    await tester.tap(find.text('Set new password'));
+    await tester.pump();
+    expect(find.text("Passwords don't match"), findsOneWidget);
+    expect(adapter.calls, isEmpty);
+    await tester.enterText(find.byKey(const Key('reset-confirm')), 'a-long-new-passphrase');
+    await tester.tap(find.text('Set new password'));
+    await tester.pumpAndSettle();
+    expect(adapter.calls.single.data, {'token': 'tok', 'new_password': 'a-long-new-passphrase'});
+    expect(find.text('Password updated.'), findsOneWidget);
+  });
+
+  testWidgets('change password shows a wrong current password without signing out', (tester) async {
+    final adapter = FakeAdapter({
+      'POST /auth/password/change': (_) => (422, {'error': {'code': 'wrong_password', 'message': 'Your current password is incorrect'}}),
+    });
+    final overrides = fakeOverrides(adapter);
+    await tester.pumpWidget(wrap(const ChangePasswordScreen(), overrides));
+    await tester.enterText(find.byKey(const Key('change-current')), 'nope');
+    await tester.enterText(find.byKey(const Key('change-new')), 'a-long-new-passphrase');
+    await tester.enterText(find.byKey(const Key('change-confirm')), 'a-long-new-passphrase');
+    await tester.tap(find.widgetWithText(FilledButton, 'Change password'));
+    await tester.pumpAndSettle();
+    expect(adapter.calls.single.data, {'current_password': 'nope', 'new_password': 'a-long-new-passphrase'});
+    expect(find.text('Your current password is incorrect'), findsOneWidget);
   });
 }

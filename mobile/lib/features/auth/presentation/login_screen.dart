@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/providers.dart';
 import '../../../core/status.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/ui/form_helpers.dart';
 import '../../../core/ui/widgets.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -55,19 +57,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   validator: (v) => (v == null || !v.contains('@')) ? 'Enter a valid email' : null,
                 ),
                 const SizedBox(height: AppSpacing.s4),
-                TextFormField(
+                PasswordField(
                   key: const Key('password'),
                   controller: _password,
-                  obscureText: true,
-                  autofillHints: const [AutofillHints.password],
-                  decoration: const InputDecoration(labelText: 'Password'),
+                  label: 'Password',
                   validator: (v) => (v == null || v.isEmpty) ? 'Password is required' : null,
                 ),
-                const SizedBox(height: AppSpacing.s5),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(onPressed: () => context.push('/forgot-password'), child: const Text('Forgot password?')),
+                ),
+                const SizedBox(height: AppSpacing.s3),
                 FilledButton(onPressed: _busy ? null : _submit, child: Text(_busy ? 'Signing in…' : 'Sign in')),
                 const SizedBox(height: AppSpacing.s3),
-                Text('New here? Create your account on the web app.', style: Theme.of(context).textTheme.bodySmall,
-                    textAlign: TextAlign.center),
+                OutlinedButton(onPressed: () => context.push('/register'), child: const Text('Create an account')),
               ]),
             ),
           ),

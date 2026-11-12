@@ -409,6 +409,23 @@ class CancelIn {
       };
 }
 
+class ChangePasswordIn {
+  const ChangePasswordIn({required this.currentPassword, required this.newPassword});
+
+  final String currentPassword;
+  final String newPassword;
+
+  factory ChangePasswordIn.fromJson(Map<String, dynamic> json) => ChangePasswordIn(
+        currentPassword: (json['current_password']) as String,
+        newPassword: (json['new_password']) as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'current_password': currentPassword,
+        'new_password': newPassword,
+      };
+}
+
 class ClaimCreateIn {
   const ClaimCreateIn({required this.claimText, required this.claimType, required this.subject});
 
@@ -1098,6 +1115,37 @@ class FeedbackIn {
         'comment': comment,
         'label': label,
         'rating': rating,
+      };
+}
+
+class ForgotPasswordIn {
+  const ForgotPasswordIn({required this.email});
+
+  final String email;
+
+  factory ForgotPasswordIn.fromJson(Map<String, dynamic> json) => ForgotPasswordIn(
+        email: (json['email']) as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'email': email,
+      };
+}
+
+class ForgotPasswordOut {
+  const ForgotPasswordOut({this.devResetToken, required this.message});
+
+  final String? devResetToken;
+  final String message;
+
+  factory ForgotPasswordOut.fromJson(Map<String, dynamic> json) => ForgotPasswordOut(
+        devResetToken: json['dev_reset_token'] == null ? null : (json['dev_reset_token']) as String,
+        message: (json['message']) as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'dev_reset_token': devResetToken,
+        'message': message,
       };
 }
 
@@ -2284,6 +2332,23 @@ class RejectIn {
 
   Map<String, dynamic> toJson() => {
         'reason': reason,
+      };
+}
+
+class ResetPasswordIn {
+  const ResetPasswordIn({required this.newPassword, required this.token});
+
+  final String newPassword;
+  final String token;
+
+  factory ResetPasswordIn.fromJson(Map<String, dynamic> json) => ResetPasswordIn(
+        newPassword: (json['new_password']) as String,
+        token: (json['token']) as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'new_password': newPassword,
+        'token': token,
       };
 }
 

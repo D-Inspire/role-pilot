@@ -36,26 +36,53 @@ class HomeScreen extends ConsumerWidget {
             return ListView(padding: const EdgeInsets.all(AppSpacing.s4), children: [
               const EmergencyPauseButton(),
               const SizedBox(height: AppSpacing.s4),
+              if ((d['onboarding'] as Map?)?['completed'] != true) ...[
+                SectionCard(
+                  title: 'Finish setting up',
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    const Text('Import your conversation exports and approve your profile to get personalised topics.'),
+                    TextButton(onPressed: () => context.push('/onboarding'), child: const Text('Continue onboarding')),
+                  ]),
+                ),
+                const SizedBox(height: AppSpacing.s4),
+              ],
               Row(children: [
                 Expanded(child: _Stat('Awaiting approval', '${d['drafts_awaiting_approval']}', () => context.go('/review'))),
                 const SizedBox(width: AppSpacing.s3),
-                Expanded(child: _Stat('Applications to review', '${jobs['applications_awaiting_review']}', () => context.go('/review'))),
+                Expanded(child: _Stat('New topic ideas', '${d['new_topics'] ?? 0}', () => context.go('/topics'))),
               ]),
               const SizedBox(height: AppSpacing.s3),
               Row(children: [
                 Expanded(child: _Stat('New job matches', '${jobs['new_matches']}', () => context.go('/jobs'))),
                 const SizedBox(width: AppSpacing.s3),
-                Expanded(child: _Stat('Scheduled posts', '${(d['upcoming_posts'] as List).length}', () => context.push('/calendar'))),
+                Expanded(child: _Stat('Applications to review', '${jobs['applications_awaiting_review']}', () => context.go('/review'))),
               ]),
               const SizedBox(height: AppSpacing.s4),
               SectionCard(
                 title: 'Automation',
                 child: Column(children: [
                   _row('Automatic publishing', automation['auto_publish_enabled'] == true ? 'healthy' : 'cancelled',
-                      label_: automation['auto_publish_enabled'] == true ? 'On' : 'Off'),
+                      label_: automation['auto_publish_enabled'] == true ? 'On (${automation['mode']})' : 'Off'),
                   _row('Publishing', automation['publishing_paused'] == true ? 'paused' : 'healthy'),
                   _row('Job submissions', (d['jobs_controls'] as Map)['submissions_paused'] == true ? 'paused' : 'healthy'),
+                  _row('Job discovery', (d['jobs_controls'] as Map)['discovery_paused'] == true ? 'paused' : 'healthy'),
                 ]),
+              ),
+              const SizedBox(height: AppSpacing.s4),
+              SectionCard(
+                title: 'Upcoming posts',
+                trailing: TextButton(onPressed: () => context.push('/calendar'), child: const Text('Calendar')),
+                child: (d['upcoming_posts'] as List).isEmpty
+                    ? const Text('Nothing scheduled. Approve a draft and pick a time to schedule it.')
+                    : Column(children: [
+                        for (final p in (d['upcoming_posts'] as List).cast<Map>())
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text('${p['hook'] ?? ''}'.isEmpty ? 'Untitled' : '${p['hook']}', maxLines: 1, overflow: TextOverflow.ellipsis),
+                            subtitle: Text('${p['platform']} · ${p['scheduled_at'] != null ? _short(p['scheduled_at'] as String) : ''}'),
+                            onTap: () => context.push('/drafts/${p['id']}'),
+                          ),
+                      ]),
               ),
               const SizedBox(height: AppSpacing.s4),
               SectionCard(
@@ -66,7 +93,7 @@ class HomeScreen extends ConsumerWidget {
                         for (final f in failures)
                           ListTile(contentPadding: EdgeInsets.zero, title: Text('${f['platform']}'),
                               subtitle: Text('${f['error'] ?? ''}'), trailing: StatusChip(f['status'] as String?),
-                              onTap: () => context.push('/drafts/${f['draft_id']}')),
+                              onTap: () => context.push('/published')),
                       ]),
               ),
               const SizedBox(height: AppSpacing.s4),
@@ -82,12 +109,33 @@ class HomeScreen extends ConsumerWidget {
               ),
               const SizedBox(height: AppSpacing.s4),
               SectionCard(
-                title: 'Health',
+                title: 'Connected accounts',
+                trailing: TextButton(onPressed: () => context.push('/accounts'), child: const Text('Manage')),
                 child: Column(children: [
-                  for (final a in accounts) _row('${a['platform']} · ${a['display_name']}', a['authorization_status'] as String?),
+                  if (accounts.isEmpty) const Text('No accounts connected yet.'),
+                  for (final a in accounts)
+                    _row('${a['platform']} · ${a['display_name']}${a['sandbox'] == true ? ' (sandbox)' : ''}',
+                        a['status'] == 'enabled' ? a['authorization_status'] as String? : a['status'] as String?),
+                ]),
+              ),
+              const SizedBox(height: AppSpacing.s4),
+              SectionCard(
+                title: 'Job search',
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  _row('Last search', (jobs['last_search'] as Map?)?['status'] as String?,
+                      label_: (jobs['last_search'] as Map?)?['at'] == null ? 'never' : null),
+                  if ((jobs['last_search'] as Map?)?['at'] != null)
+                    Text(_short((jobs['last_search'] as Map)['at'] as String), style: Theme.of(context).textTheme.bodySmall),
+                  _row('Next scheduled', null,
+                      label_: (jobs['next_searches'] as List).isEmpty ? 'paused' : (jobs['next_searches'] as List).map((t) => _short('$t')).join(' · ')),
+                  _row('Applications in progress', null, label_: '${jobs['applications_in_progress'] ?? 0}'),
+                  for (final dl in (jobs['deadlines'] as List? ?? []).cast<Map>())
+                    InkWell(
+                      onTap: () => context.push('/applications/${dl['application_id']}'),
+                      child: _row('${dl['ref']} deadline', null, label_: _short('${dl['deadline_at']}')),
+                    ),
                   for (final s in (jobs['source_health'] as List).cast<Map>())
                     _row('${s['display_name']}', s['paused'] == true ? 'paused' : s['health'] as String?),
-                  _row('Next job search', null, label_: (jobs['next_searches'] as List).isEmpty ? 'paused' : _short(jobs['next_searches'][0] as String)),
                 ]),
               ),
             ]);
