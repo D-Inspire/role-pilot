@@ -1,0 +1,38 @@
+# Rendered by deploy.sh into ./nginx-rolepilot.conf and loaded by the shared nginx container
+# (mounted at /etc/nginx/conf.d/rolepilot.conf). __DOMAIN__ is replaced from DOMAIN in .env.
+upstream rolepilot_web {
+    server rolepilot-web:3000;
+}
+
+server {
+    listen 80;
+    server_name __DOMAIN__;
+
+    location /.well-known/acme-challenge/ { root /var/www/certbot; }
+    location / { return 301 https://$host$request_uri; }
+}
+#__TLS_BEGIN__
+server {
+    listen 443 ssl;
+    server_name __DOMAIN__;
+
+    ssl_certificate     /etc/letsencrypt/live/rolepilot/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/rolepilot/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    server_tokens off;
+
+    client_max_body_size 200m;   # backend MAX_UPLOAD_MB defaults to 200
+
+    location / {
+        proxy_pass http://rolepilot_web;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;   # overwrite: never trust client-supplied values
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_read_timeout 120s;                         # AI drafting / research can be slow
+    }
+}
+#__TLS_END__
