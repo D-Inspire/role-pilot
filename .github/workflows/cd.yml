@@ -1,0 +1,42 @@
+name: Deploy to VPS
+
+on:
+  workflow_run:
+    workflows: ["Build Container Images"]
+    branches: [main]
+    types:
+      - completed
+  workflow_dispatch: {}
+
+jobs:
+  deploy:
+    name: Deploy to VPS
+    runs-on: ubuntu-latest
+    if: ${{ github.event.workflow_run == null || github.event.workflow_run.conclusion == 'success'}}
+    steps:
+      - name: Execute remote deployment commands over SSH
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_ACTOR: ${{ github.actor }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: GITHUB_TOKEN,GITHUB_ACTOR
+          script: |
+            set -e
+            DEPLOY_PATH="${{ secrets.VPS_DEPLOY_PATH || '/root/role-pilot' }}"
+            echo "==> Making direction if not exists"
+            mkdir -p /root/role-pilot
+            echo "==> Deploying to path: $DEPLOY_PATH"
+            cd "$DEPLOY_PATH" || { echo "❌ Deployment directory $DEPLOY_PATH not found!"; exit 1; }
+
+            # Authenticate with GHCR using the workflow token
+            echo "==> Authenticating with GHCR..."
+            echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+            # Run deployment script
+            chmod +x deploy.sh
+            ./deploy.sh
