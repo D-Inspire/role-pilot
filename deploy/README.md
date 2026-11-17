@@ -19,7 +19,7 @@ that, deploys manage the nginx config and the TLS certificate automatically. No 
    Its existing certbot volume and webroot are reused for the certificate; its renew loop
    renews this cert too. (Mounting `:ro` is fine - deploys edit the file on the host.)
 4. **`.env`:** `cp env.production.example .env` in `/opt/role-pilot`, fill in secrets, `DOMAIN`,
-   `LETSENCRYPT_EMAIL` and `NGINX_CONTAINER` (name from `docker ps`).
+   and `LETSENCRYPT_EMAIL`. `NGINX_CONTAINER` and `PROXY_NETWORK` are auto-detected; set them only if detection fails.
 5. **Run the deploy workflow.** It will: start the stack, write the nginx config (HTTP only),
    request the certificate for `DOMAIN`, then enable HTTPS and reload nginx. If nginx's config test
    fails it restores the previous file and does not reload, so the other sites stay up.

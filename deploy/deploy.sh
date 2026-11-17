@@ -23,7 +23,14 @@ chmod 600 .env
 envval() { grep -E "^$1=" .env | tail -1 | cut -d= -f2- | tr -d '"' | tr -d "'" ; }
 DOMAIN="$(envval DOMAIN)"; NGINX_CONTAINER="$(envval NGINX_CONTAINER)"
 LETSENCRYPT_EMAIL="$(envval LETSENCRYPT_EMAIL)"; PROXY_NETWORK="$(envval PROXY_NETWORK)"
-for v in DOMAIN NGINX_CONTAINER LETSENCRYPT_EMAIL; do
+if [ -z "$NGINX_CONTAINER" ]; then   # default: the container that publishes host port 443
+  mapfile -t found < <(docker ps --filter publish=443 --format '{{.Names}}')
+  if [ "${#found[@]}" -ne 1 ]; then
+    echo "Could not auto-detect the nginx container (found: ${found[*]:-none}). Set NGINX_CONTAINER in .env"; exit 1
+  fi
+  NGINX_CONTAINER="${found[0]}"; echo "==> Detected nginx container: $NGINX_CONTAINER"
+fi
+for v in DOMAIN LETSENCRYPT_EMAIL; do
   [ -n "${!v}" ] || { echo ".env is missing a value for ${v}"; exit 1; }
 done
 docker inspect "$NGINX_CONTAINER" >/dev/null 2>&1 || { echo "nginx container '$NGINX_CONTAINER' not found"; exit 1; }
@@ -49,7 +56,8 @@ wait_healthy() {
   return 1
 }
 
-mount_src() { docker inspect -f "{{range .Mounts}}{{if eq .Destination \"$1\"}}{{.Name}}{{end}}{{end}}" "$NGINX_CONTAINER"; }
+# volume name for named volumes, host path for bind mounts
+mount_src() { docker inspect -f "{{range .Mounts}}{{if eq .Destination \"$1\"}}{{if .Name}}{{.Name}}{{else}}{{.Source}}{{end}}{{end}}{{end}}" "$NGINX_CONTAINER"; }
 CONF=nginx-rolepilot.conf
 cert_exists() { docker exec "$NGINX_CONTAINER" test -f /etc/letsencrypt/live/rolepilot/fullchain.pem; }
 
@@ -88,6 +96,8 @@ echo "==> Configuring nginx"
 apply_nginx
 if ! cert_exists; then
   echo "==> Requesting Let's Encrypt certificate for ${DOMAIN}"
+  [ -n "$(mount_src /etc/letsencrypt)" ] && [ -n "$(mount_src /var/www/certbot)" ] || {
+    echo "!! nginx container has no /etc/letsencrypt or /var/www/certbot mount"; exit 1; }
   docker run --rm \
     -v "$(mount_src /etc/letsencrypt):/etc/letsencrypt" -v "$(mount_src /var/www/certbot):/var/www/certbot" \
     certbot/certbot certonly --webroot -w /var/www/certbot --cert-name rolepilot -d "$DOMAIN" \
