@@ -9,6 +9,11 @@ export IMAGE_OWNER="${IMAGE_OWNER,,}"
 
 command -v docker >/dev/null || { echo "docker is not installed"; exit 1; }
 docker compose version >/dev/null || { echo "docker compose plugin is missing"; exit 1; }
+docker info >/dev/null 2>&1 || {
+  echo "Cannot talk to the Docker daemon as user '$(id -un)'."
+  echo "Fix: sudo usermod -aG docker $(id -un)   (then log in again), or check that Docker is running."
+  exit 1
+}
 
 if [ ! -f .env ]; then
   echo "Missing $(pwd)/.env - copy deploy/env.production.example to .env and fill it in"; exit 1
