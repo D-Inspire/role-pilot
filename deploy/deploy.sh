@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs ON THE VPS (copied there by .github/workflows/cd.yml). Never run with secrets on the command line.
+# Runs ON THE VPS (copied there by .github/workflows/deploy-to-vps.yml). Never run with secrets on the command line.
 # Required env (set by the workflow): IMAGE_OWNER, IMAGE_TAG. Requires ./.env next to this file.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -27,10 +27,14 @@ chmod 600 .env
 # ---- nginx settings (from .env) ----
 envval() { grep -E "^$1=" .env | tail -1 | cut -d= -f2- | tr -d '"' | tr -d "'" ; }
 DOMAIN="$(envval DOMAIN)"
+API_DOMAIN="$(envval API_DOMAIN)"
 LETSENCRYPT_EMAIL="$(envval LETSENCRYPT_EMAIL)"
-for v in DOMAIN LETSENCRYPT_EMAIL; do
+for v in DOMAIN API_DOMAIN LETSENCRYPT_EMAIL; do
   [ -n "${!v}" ] || { echo ".env is missing a value for ${v}"; exit 1; }
 done
+grep -Fq "server_name ${DOMAIN} ${API_DOMAIN};" nginx.conf || {
+  echo "nginx.conf server names must match DOMAIN and API_DOMAIN in .env"; exit 1;
+}
 
 # One deploy at a time
 exec 9>.deploy.lock
@@ -49,48 +53,61 @@ wait_healthy() {
   return 1
 }
 
-CONF=nginx-rolepilot.conf
-cert_exists() { $COMPOSE exec -T nginx test -f /etc/letsencrypt/live/rolepilot/fullchain.pem; }
-
-# Render the nginx conf (HTTP-only until a certificate exists), test it, and reload only on success.
-render_nginx() {
-  local tmp; tmp="$(mktemp)"
-  sed "s/__DOMAIN__/${DOMAIN}/g" nginx.conf.template > "$tmp"
-  cert_exists || sed -i '/#__TLS_BEGIN__/,/#__TLS_END__/d' "$tmp"
-  [ -f "$CONF" ] && cp "$CONF" "$CONF.bak"
-  cat "$tmp" > "$CONF"; rm -f "$tmp"
+cert_exists() {
+  $COMPOSE run --rm --no-deps --entrypoint /bin/sh certbot \
+    -c "test -s '/etc/letsencrypt/live/$1/fullchain.pem'"
 }
 
-apply_nginx() {
-  render_nginx
-  if $COMPOSE exec -T nginx nginx -t >/dev/null 2>&1; then
-    $COMPOSE exec -T nginx nginx -s reload
-  else
-    echo "!! nginx config test failed - restoring previous config"
-    $COMPOSE exec -T nginx nginx -t || true
-    if [ -f "$CONF.bak" ]; then cat "$CONF.bak" > "$CONF"; else : > "$CONF"; fi
+stop_acme() {
+  $COMPOSE --profile acme stop nginx-acme >/dev/null 2>&1 || true
+  $COMPOSE --profile acme rm -f nginx-acme >/dev/null 2>&1 || true
+}
+
+issue_certificate() {
+  local cert_name="$1" domain="$2"
+  echo "==> Requesting Let's Encrypt certificate for ${domain}"
+  if ! $COMPOSE run --rm --no-deps certbot certonly --webroot -w /var/www/certbot \
+    --cert-name "$cert_name" -d "$domain" --email "$LETSENCRYPT_EMAIL" --agree-tos --no-eff-email -n; then
+    stop_acme
     return 1
   fi
 }
 
-# Nginx needs a valid config file before its first start.
-render_nginx
+apply_nginx() {
+  if $COMPOSE exec -T nginx nginx -t >/dev/null 2>&1; then
+    $COMPOSE exec -T nginx nginx -s reload
+  else
+    echo "!! nginx config test failed - refusing to reload"
+    $COMPOSE exec -T nginx nginx -t || true
+    return 1
+  fi
+}
 
 echo "==> Pulling images (tag ${IMAGE_TAG})"
 export IMAGE_TAG
 $COMPOSE pull
+
+NEED_CERTS=false
+if ! cert_exists rolepilot || ! cert_exists rolepilot-api; then
+  NEED_CERTS=true
+fi
+if [ "$NEED_CERTS" = true ]; then
+  running_nginx="$($COMPOSE ps --status running -q nginx)"
+  [ -z "$running_nginx" ] || $COMPOSE stop nginx
+  $COMPOSE --profile acme up -d --no-deps nginx-acme
+  if ! cert_exists rolepilot; then issue_certificate rolepilot "$DOMAIN"; fi
+  if ! cert_exists rolepilot-api; then issue_certificate rolepilot-api "$API_DOMAIN"; fi
+  stop_acme
+fi
+
+echo "==> Testing nginx configuration"
+$COMPOSE run --rm --no-deps nginx nginx -t
 
 echo "==> Starting services"
 $COMPOSE up -d --remove-orphans
 
 echo "==> Configuring nginx"
 apply_nginx
-if ! cert_exists; then
-  echo "==> Requesting Let's Encrypt certificate for ${DOMAIN}"
-  $COMPOSE run --rm --no-deps certbot certonly --webroot -w /var/www/certbot --cert-name rolepilot -d "$DOMAIN" \
-    --email "$LETSENCRYPT_EMAIL" --agree-tos --no-eff-email -n
-  apply_nginx
-fi
 
 echo "==> Waiting for /health/ready"
 if wait_healthy; then
