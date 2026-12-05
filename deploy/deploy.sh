@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Runs ON THE VPS (copied there by .github/workflows/deploy-to-vps.yml). Never run with secrets on the command line.
 # Required env (set by the workflow): IMAGE_OWNER, IMAGE_TAG. Requires ./.env next to this file.
-set -euo pipefail
+set -Eeuo pipefail
+trap 'status=$?; echo "!! deploy.sh failed at line ${LINENO} (exit ${status})" >&2' ERR
 cd "$(dirname "$0")"
+echo "==> Deployment script started in $(pwd)"
 
 : "${IMAGE_OWNER:?IMAGE_OWNER not set}" "${IMAGE_TAG:?IMAGE_TAG not set}"
 export IMAGE_OWNER="${IMAGE_OWNER,,}"
