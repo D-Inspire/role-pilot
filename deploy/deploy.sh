@@ -24,25 +24,13 @@ done
 grep -Eq '^ENVIRONMENT=production' .env || { echo ".env must set ENVIRONMENT=production"; exit 1; }
 chmod 600 .env
 
-# ---- shared nginx container settings (from .env) ----
+# ---- nginx settings (from .env) ----
 envval() { grep -E "^$1=" .env | tail -1 | cut -d= -f2- | tr -d '"' | tr -d "'" ; }
-DOMAIN="$(envval DOMAIN)"; NGINX_CONTAINER="$(envval NGINX_CONTAINER)"
-LETSENCRYPT_EMAIL="$(envval LETSENCRYPT_EMAIL)"; PROXY_NETWORK="$(envval PROXY_NETWORK)"
-if [ -z "$NGINX_CONTAINER" ]; then   # default: the container that publishes host port 443
-  mapfile -t found < <(docker ps --filter publish=443 --format '{{.Names}}')
-  if [ "${#found[@]}" -ne 1 ]; then
-    echo "Could not auto-detect the nginx container (found: ${found[*]:-none}). Set NGINX_CONTAINER in .env"; exit 1
-  fi
-  NGINX_CONTAINER="${found[0]}"; echo "==> Detected nginx container: $NGINX_CONTAINER"
-fi
+DOMAIN="$(envval DOMAIN)"
+LETSENCRYPT_EMAIL="$(envval LETSENCRYPT_EMAIL)"
 for v in DOMAIN LETSENCRYPT_EMAIL; do
   [ -n "${!v}" ] || { echo ".env is missing a value for ${v}"; exit 1; }
 done
-docker inspect "$NGINX_CONTAINER" >/dev/null 2>&1 || { echo "nginx container '$NGINX_CONTAINER' not found"; exit 1; }
-if [ -z "$PROXY_NETWORK" ]; then   # default: the first network the nginx container is on
-  PROXY_NETWORK="$(docker inspect -f '{{range $k,$v := .NetworkSettings.Networks}}{{$k}} {{end}}' "$NGINX_CONTAINER" | awk '{print $1}')"
-fi
-export PROXY_NETWORK
 
 # One deploy at a time
 exec 9>.deploy.lock
@@ -61,28 +49,32 @@ wait_healthy() {
   return 1
 }
 
-# volume name for named volumes, host path for bind mounts
-mount_src() { docker inspect -f "{{range .Mounts}}{{if eq .Destination \"$1\"}}{{if .Name}}{{.Name}}{{else}}{{.Source}}{{end}}{{end}}{{end}}" "$NGINX_CONTAINER"; }
 CONF=nginx-rolepilot.conf
-cert_exists() { docker exec "$NGINX_CONTAINER" test -f /etc/letsencrypt/live/rolepilot/fullchain.pem; }
+cert_exists() { $COMPOSE exec -T nginx test -f /etc/letsencrypt/live/rolepilot/fullchain.pem; }
 
-# Render the nginx conf (HTTP-only until a certificate exists), test it, and reload ONLY if the test
-# passes - a bad config must never take down the other sites on this nginx.
-apply_nginx() {
+# Render the nginx conf (HTTP-only until a certificate exists), test it, and reload only on success.
+render_nginx() {
   local tmp; tmp="$(mktemp)"
   sed "s/__DOMAIN__/${DOMAIN}/g" nginx.conf.template > "$tmp"
   cert_exists || sed -i '/#__TLS_BEGIN__/,/#__TLS_END__/d' "$tmp"
   [ -f "$CONF" ] && cp "$CONF" "$CONF.bak"
-  cat "$tmp" > "$CONF"; rm -f "$tmp"          # write in place so the bind mount keeps its inode
-  if docker exec "$NGINX_CONTAINER" nginx -t >/dev/null 2>&1; then
-    docker exec "$NGINX_CONTAINER" nginx -s reload
+  cat "$tmp" > "$CONF"; rm -f "$tmp"
+}
+
+apply_nginx() {
+  render_nginx
+  if $COMPOSE exec -T nginx nginx -t >/dev/null 2>&1; then
+    $COMPOSE exec -T nginx nginx -s reload
   else
     echo "!! nginx config test failed - restoring previous config"
-    docker exec "$NGINX_CONTAINER" nginx -t || true
+    $COMPOSE exec -T nginx nginx -t || true
     if [ -f "$CONF.bak" ]; then cat "$CONF.bak" > "$CONF"; else : > "$CONF"; fi
     return 1
   fi
 }
+
+# Nginx needs a valid config file before its first start.
+render_nginx
 
 echo "==> Pulling images (tag ${IMAGE_TAG})"
 export IMAGE_TAG
@@ -91,21 +83,11 @@ $COMPOSE pull
 echo "==> Starting services"
 $COMPOSE up -d --remove-orphans
 
-docker inspect -f '{{range .Mounts}}{{.Destination}}{{"\n"}}{{end}}' "$NGINX_CONTAINER" | grep -qx /etc/nginx/conf.d/rolepilot.conf || {
-  echo "!! The nginx container does not mount $(pwd)/$CONF at /etc/nginx/conf.d/rolepilot.conf."
-  echo "   Add that volume to the other stack's nginx service and recreate it once (see deploy/README.md)."
-  exit 1
-}
-
 echo "==> Configuring nginx"
 apply_nginx
 if ! cert_exists; then
   echo "==> Requesting Let's Encrypt certificate for ${DOMAIN}"
-  [ -n "$(mount_src /etc/letsencrypt)" ] && [ -n "$(mount_src /var/www/certbot)" ] || {
-    echo "!! nginx container has no /etc/letsencrypt or /var/www/certbot mount"; exit 1; }
-  docker run --rm \
-    -v "$(mount_src /etc/letsencrypt):/etc/letsencrypt" -v "$(mount_src /var/www/certbot):/var/www/certbot" \
-    certbot/certbot certonly --webroot -w /var/www/certbot --cert-name rolepilot -d "$DOMAIN" \
+  $COMPOSE run --rm --no-deps certbot certonly --webroot -w /var/www/certbot --cert-name rolepilot -d "$DOMAIN" \
     --email "$LETSENCRYPT_EMAIL" --agree-tos --no-eff-email -n
   apply_nginx
 fi

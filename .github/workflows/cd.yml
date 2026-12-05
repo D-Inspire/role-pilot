@@ -36,7 +36,7 @@ jobs:
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           port: ${{ secrets.VPS_PORT || 22 }}
-          source: deploy/deploy.sh,deploy/docker-compose.prod.yml,deploy/env.production.example,deploy/nginx.conf.template
+          source: deploy/deploy.sh,deploy/renew-certificate.sh,deploy/docker-compose.prod.yml,deploy/env.production.example,deploy/nginx.conf.template
           target: ${{ env.DEPLOY_PATH }}
           strip_components: 1
 
@@ -57,6 +57,6 @@ jobs:
           script: |
             cd "$DEPLOY_PATH"
             echo "$REGISTRY_TOKEN" | docker login ghcr.io -u "$REGISTRY_USER" --password-stdin
-            chmod +x deploy.sh
+            chmod +x deploy.sh renew-certificate.sh
             ./deploy.sh
             docker logout ghcr.io

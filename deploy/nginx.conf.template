@@ -1,5 +1,5 @@
-# Rendered by deploy.sh into ./nginx-rolepilot.conf and loaded by the shared nginx container
-# (mounted at /etc/nginx/conf.d/rolepilot.conf). __DOMAIN__ is replaced from DOMAIN in .env.
+# Rendered by deploy.sh into ./nginx-rolepilot.conf and loaded by this stack's nginx service.
+# __DOMAIN__ is replaced from DOMAIN in .env.
 server {
     listen 80;
     server_name __DOMAIN__;
@@ -21,10 +21,9 @@ server {
     client_max_body_size 200m;   # backend MAX_UPLOAD_MB defaults to 200
 
     location / {
-        # Resolved per request (not at nginx start) so that role-pilot being down or restarting can
-        # never stop this shared nginx from loading and taking the other sites offline.
+        # Resolve at request time so nginx can start while the web service is restarting.
         resolver 127.0.0.11 valid=10s ipv6=off;
-        set $rolepilot_upstream http://rolepilot-web:3000;
+        set $rolepilot_upstream http://web:3000;
         proxy_pass $rolepilot_upstream;
         proxy_http_version 1.1;
         proxy_set_header Connection "";

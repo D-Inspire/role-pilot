@@ -1,26 +1,21 @@
-# VPS setup (one time) - DuckDNS + the existing nginx container
+# VPS setup (one time) - dedicated nginx + DuckDNS
 
-The existing nginx container owns ports 80/443. role-pilot adds ONE mounted config file to it; after
-that, deploys manage the nginx config and the TLS certificate automatically. No image rebuilds.
+The production Compose stack runs its own nginx on host ports 80 and 443 and manages its own
+Let's Encrypt certificate. Stop and remove any existing reverse proxy that owns those ports before
+starting this stack.
 
 1. **DuckDNS:** create e.g. `rolepilot.duckdns.org` at duckdns.org pointing at the VPS public IP
    (`dig +short rolepilot.duckdns.org` must return it).
-2. **Create the deploy directory and an empty conf file** (so Docker doesn't create a directory):
-   ```bash
-   sudo mkdir -p /opt/role-pilot && sudo chown $USER /opt/role-pilot
-   touch /opt/role-pilot/nginx-rolepilot.conf
-   ```
-3. **Mount it in the other stack's nginx service** (its docker-compose.yml), then recreate that
-   one service once (`docker compose up -d nginx`):
-   ```yaml
-   volumes:
-     - /opt/role-pilot/nginx-rolepilot.conf:/etc/nginx/conf.d/rolepilot.conf:ro
-   ```
-   Its existing certbot volume and webroot are reused for the certificate; its renew loop
-   renews this cert too. (Mounting `:ro` is fine - deploys edit the file on the host.)
-4. **`.env`:** `cp env.production.example .env` in `/opt/role-pilot`, fill in secrets, `DOMAIN`,
-   and `LETSENCRYPT_EMAIL`. `NGINX_CONTAINER` and `PROXY_NETWORK` are auto-detected; set them only if detection fails.
-5. **Run the deploy workflow.** It will: start the stack, write the nginx config (HTTP only),
-   request the certificate for `DOMAIN`, then enable HTTPS and reload nginx. If nginx's config test
-   fails it restores the previous file and does not reload, so the other sites stay up.
-6. **Firewall:** only 22/80/443. role-pilot publishes no host ports.
+2. **Create the deploy directory:** copy the contents of `deploy/` to `/opt/role-pilot`. The
+   deployment script creates `nginx-rolepilot.conf` before starting the stack.
+3. **Configure `.env`:** copy `env.production.example` to `.env` in `/opt/role-pilot`, then fill in
+   secrets, `DOMAIN`, `LETSENCRYPT_EMAIL`, and the GHCR `IMAGE_OWNER`. Never commit the filled-in
+   file.
+4. **Deploy:** run the deploy workflow. It starts nginx with HTTP-only config, requests the
+   certificate, then enables HTTPS and reloads nginx. It also checks nginx's configuration before
+   reloading.
+5. **Renewal:** add a daily cron job on the VPS to run
+   `/opt/role-pilot/renew-certificate.sh`. The script renews certificates when due and reloads
+   nginx.
+6. **Firewall:** allow 22, 80, and 443. The API is bound to localhost; application services are
+   not otherwise published to the host.

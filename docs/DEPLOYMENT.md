@@ -10,6 +10,7 @@
 | Database | Managed PostgreSQL 16 with `vector` extension, encryption at rest, PITR backups |
 | Queue | Managed Redis with persistence (AOF) |
 | Web | `web/Dockerfile` (Next.js) on the same site as the API (e.g. `app.example.com` → web, `app.example.com/api` proxied to the API) so the refresh cookie stays first-party |
+| Reverse proxy | Dedicated nginx service in the production Compose stack, with TLS certificates managed by certbot |
 | Object storage | `STORAGE_DIR` on an encrypted persistent volume (blobs are additionally Fernet-encrypted); swap `EncryptedStorage` for S3/GCS with SSE if preferred |
 | Secrets | Cloud secret manager → env vars: `SECRET_KEY`, `TOKEN_ENCRYPTION_KEY`, `STORAGE_ENCRYPTION_KEY`, provider/OAuth secrets, `FCM_SERVICE_ACCOUNT_JSON` |
 
