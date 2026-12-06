@@ -1,0 +1,35 @@
+name: Update mobile goldens
+
+# Golden images must be rendered on Linux with the pinned Flutter version (see mobile/test/flutter_test_config.dart).
+# After an intentional UI change, push a commit to a feature branch whose message contains "[update-goldens]": this job
+# re-renders the goldens on Linux and commits them back to that branch. Never runs on main.
+on:
+  push:
+    branches-ignore: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  goldens:
+    if: contains(github.event.head_commit.message, '[update-goldens]')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    defaults: { run: { working-directory: mobile } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ github.ref_name }}" }
+      - uses: subosito/flutter-action@v2
+        # Must match the CI mobile job.
+        with: { channel: stable, flutter-version: 3.41.4, cache: true }
+      - run: flutter pub get
+      - run: flutter test --update-goldens test/golden_test.dart
+      - name: Commit regenerated goldens
+        run: |
+          if git diff --quiet -- test/goldens; then echo "Goldens already up to date"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add test/goldens
+          git commit -m "chore(mobile): regenerate golden images on Linux"
+          git push origin "HEAD:${{ github.ref_name }}"

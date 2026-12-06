@@ -45,7 +45,8 @@ test.describe.serial("signed in", () => {
     page = await (await browser.newContext()).newPage();
     await page.goto("/login");
     await page.getByLabel("Email").fill(EMAIL);
-    await page.getByLabel("Password").fill(PASSWORD);
+    // exact: the show/hide toggle next to the field is labelled "Show password".
+    await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
     await page.getByRole("button", { name: "Sign in" }).click();
     await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
   });

@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-from fastapi import APIRouter, File, Form, Query, UploadFile
+from fastapi import APIRouter, BackgroundTasks, File, Form, Query, UploadFile
 from sqlalchemy import func, select
 
 from app.core.config import get_settings
@@ -26,7 +26,7 @@ router = APIRouter(tags=["imports"])
 
 
 @router.post("/imports", response_model=ImportOut, status_code=202)
-async def upload_import(db: DB, user: CurrentUser, file: UploadFile = File(...),
+async def upload_import(db: DB, user: CurrentUser, background: BackgroundTasks, file: UploadFile = File(...),
                         provider: str | None = Form(default=None)) -> ConversationImport:
     """Upload an authorized ChatGPT or Claude export (.zip or conversations.json)."""
     limit = get_settings().max_upload_mb * 1024 * 1024
@@ -36,7 +36,9 @@ async def upload_import(db: DB, user: CurrentUser, file: UploadFile = File(...),
     imp = service.create_import(db, user, file.filename or "upload", data, provider)
     from app.workers.tasks import process_import_task
 
-    process_import_task.delay(str(imp.id))
+    # Queue only after the 202 is sent: when tasks run inline (CELERY_TASK_ALWAYS_EAGER, no Redis) a large export takes
+    # minutes to process, and the upload must not wait for that — progress is polled via GET /imports.
+    background.add_task(process_import_task.delay, str(imp.id))
     db.refresh(imp)
     return imp
 

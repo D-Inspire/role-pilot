@@ -79,10 +79,14 @@ final policyProvider = FutureProvider.autoDispose<Map<String, dynamic>>(
     (ref) => ref.read(apiClientProvider).get<Map<String, dynamic>>('/publishing/policy'));
 final reviewQueueProvider =
     FutureProvider.autoDispose<CachedResult<Map<String, dynamic>>>((ref) => fetchCached(ref, '/approvals/queue'));
-final topicsProvider = FutureProvider.autoDispose<CachedResult<List<dynamic>>>((ref) => fetchCached(ref, '/topics'));
-final jobsProvider =
-    FutureProvider.autoDispose<CachedResult<Map<String, dynamic>>>((ref) => fetchCached(ref, '/jobs?page_size=50'));
+/// Keyed by status filter ('' = active candidates).
+final topicsProvider = FutureProvider.autoDispose.family<CachedResult<List<dynamic>>, String>(
+    (ref, status) => fetchCached(ref, status.isEmpty ? '/topics?limit=100' : '/topics?limit=100&status=$status'));
+/// Keyed by the query string (search, sort, eligibility, page…).
+final jobsProvider = FutureProvider.autoDispose.family<CachedResult<Map<String, dynamic>>, String>(
+    (ref, query) => fetchCached(ref, '/jobs?$query'));
 final notificationsProvider =
     FutureProvider.autoDispose<CachedResult<List<dynamic>>>((ref) => fetchCached(ref, '/notifications'));
-final publishingJobsProvider =
-    FutureProvider.autoDispose<CachedResult<List<dynamic>>>((ref) => fetchCached(ref, '/publishing/jobs'));
+/// Keyed by status filter ('' = all).
+final publishingJobsProvider = FutureProvider.autoDispose.family<CachedResult<List<dynamic>>, String>((ref, status) =>
+    fetchCached(ref, status.isEmpty ? '/publishing/jobs?limit=500' : '/publishing/jobs?limit=200&status=$status'));

@@ -1,4 +1,5 @@
-import { forwardRef, useId } from "react";
+import { forwardRef, useId, useState } from "react";
+import { FiEye, FiEyeOff } from "react-icons/fi";
 
 const control =
   "w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-md text-text placeholder:text-text-muted " +
@@ -29,7 +30,28 @@ export const Input = forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTML
     );
   });
 
-export const Textarea = forwardRef<HTMLTextAreaElement, React.TextareaHTMLAttributes<HTMLTextAreaElement> & Wrap>(
+/** Password field with a show/hide toggle. The toggle is a real button, so it's keyboard- and screen-reader-accessible. */
+export const PasswordInput = forwardRef<HTMLInputElement, Omit<React.InputHTMLAttributes<HTMLInputElement>, "type"> & Wrap>(
+  function PasswordInput({ label, hint, error, id, ...rest }, ref) {
+    const auto = useId();
+    const fid = id ?? auto;
+    const [visible, setVisible] = useState(false);
+    return (
+      <FieldShell id={fid} label={label} hint={hint} error={error}>
+        <div className="relative">
+          <input ref={ref} id={fid} type={visible ? "text" : "password"} aria-invalid={!!error || undefined}
+            aria-describedby={error ? `${fid}-error` : hint ? `${fid}-hint` : undefined} className={`${control} pr-11`} {...rest} />
+          <button type="button" onClick={() => setVisible((v) => !v)} aria-pressed={visible}
+            aria-label={visible ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
+            className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-text-muted hover:text-text">
+            {visible ? <FiEyeOff aria-hidden="true" /> : <FiEye aria-hidden="true" />}
+          </button>
+        </div>
+      </FieldShell>
+    );
+  });
+
+export const Textarea =forwardRef<HTMLTextAreaElement, React.TextareaHTMLAttributes<HTMLTextAreaElement> & Wrap>(
   function Textarea({ label, hint, error, id, className = "", ...rest }, ref) {
     const auto = useId();
     const fid = id ?? auto;

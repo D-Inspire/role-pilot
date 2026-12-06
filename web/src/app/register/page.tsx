@@ -7,9 +7,10 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import * as yup from "yup";
 
+import { BrandMark } from "@/components/ui/BrandMark";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Feedback";
-import { Input } from "@/components/ui/Field";
+import { Input, PasswordInput } from "@/components/ui/Field";
 import { api, errorMessage } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth/store";
 
@@ -42,6 +43,7 @@ export default function RegisterPage() {
   return (
     <main id="main" className="flex min-h-screen items-center justify-center p-4">
       <div className="w-full max-w-sm rounded-lg border border-border bg-surface p-6 shadow-soft">
+        <BrandMark size={44} className="mb-4" />
         <h1 className="text-xl font-semibold">Create your RolePilot account</h1>
         <p className="mb-6 mt-1 text-sm text-text-muted">Nothing is ever published or submitted without your say-so.</p>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
@@ -50,7 +52,7 @@ export default function RegisterPage() {
             error={formState.errors.display_name?.message} />
           <Input label="Email" type="email" autoComplete="email" {...register("email")}
             error={formState.errors.email?.message} />
-          <Input label="Password" type="password" autoComplete="new-password" hint="At least 12 characters"
+          <PasswordInput label="Password" autoComplete="new-password" hint="At least 12 characters"
             {...register("password")} error={formState.errors.password?.message} />
           <Button type="submit" className="w-full" loading={formState.isSubmitting}>Create account</Button>
           <p className="text-center text-sm text-text-muted">Already registered? <Link href="/login">Sign in</Link></p>

@@ -8,6 +8,7 @@ import '../../../core/network/api_models.g.dart';
 import '../../../core/providers.dart';
 import '../../../core/status.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/ui/form_helpers.dart';
 import '../../../core/ui/widgets.dart';
 import 'jobs_screen.dart';
 
@@ -96,6 +97,11 @@ class JobDetailScreen extends ConsumerWidget {
                 ToneChip(
                     tone: l.eligibilityStatus == 'unclear' ? Tone.warning : Tone.neutral,
                     label: eligibilityLabels[l.eligibilityStatus] ?? l.eligibilityStatus),
+                const SizedBox(height: 4),
+                Text('Remote: ${l.remoteStatus}${l.eligibleRegions.isNotEmpty ? ' · Regions: ${l.eligibleRegions.join(', ')}' : ''}',
+                    style: Theme.of(context).textTheme.bodySmall),
+                if (l.eligibilityStatus == 'unclear')
+                  const Text("RolePilot never assumes you're eligible. Check with the employer."),
               ]),
             ),
             const SizedBox(height: AppSpacing.s3),
@@ -109,6 +115,12 @@ class JobDetailScreen extends ConsumerWidget {
                   for (final s in m.adjacentSkills.cast<String>()) ToneChip(tone: Tone.accent, label: '$s (adjacent)'),
                   for (final s in m.missingSkills.cast<String>()) ToneChip(tone: Tone.neutral, label: '$s (missing)'),
                 ]),
+                if (m.hardExcluded)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text('Excluded by your rules: ${m.exclusionReasons.join(', ')}',
+                        style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                  ),
               ]),
             ),
             const SizedBox(height: AppSpacing.s3),
@@ -147,19 +159,55 @@ class JobDetailScreen extends ConsumerWidget {
                 for (final f in l.riskFlags.cast<Map>())
                   Padding(
                     padding: const EdgeInsets.only(bottom: 6),
-                    child: ToneChip(
-                        tone: f['severity'] == 'high' ? Tone.danger : (f['severity'] == 'warning' ? Tone.warning : Tone.neutral),
-                        icon: Icons.warning_amber,
-                        label: '${f['detail']}'),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      ToneChip(
+                          tone: f['severity'] == 'high' ? Tone.danger : (f['severity'] == 'warning' ? Tone.warning : Tone.neutral),
+                          icon: Icons.warning_amber,
+                          label: '${f['detail']}'),
+                      if (f['evidence'] != null) Text('Evidence: “${f['evidence']}”', style: Theme.of(context).textTheme.bodySmall),
+                    ]),
                   ),
                 Text('Indicators only — not a determination of fraud.', style: Theme.of(context).textTheme.bodySmall),
               ]),
             ),
+            const SizedBox(height: AppSpacing.s3),
+            SectionCard(
+              title: 'Source & freshness',
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                KeyValue('Posted', fmtDate(l.postedAt)),
+                KeyValue('Deadline', fmtDate(l.deadlineAt)),
+                KeyValue('Last checked', fmtDate(l.lastCheckedAt)),
+                KeyValue('Verification', l.verificationStatus),
+                for (final p in d.provenance)
+                  InkWell(
+                    onTap: () => openOfficialPage(context, p.sourceUrl),
+                    child: Text('Source: ${p.sourceUrl}', maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: Theme.of(context).colorScheme.primary)),
+                  ),
+              ]),
+            ),
+            const SizedBox(height: AppSpacing.s3),
+            SectionCard(
+              title: 'Listing (as published by the source)',
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                if (l.injectionSuspected)
+                  const NoticeBox(
+                      text: 'This listing contains instructions aimed at automated tools. They are shown as text and ignored.',
+                      tone: Tone.warning),
+                const SizedBox(height: 4),
+                SelectableText(d.descriptionText),
+              ]),
+            ),
+            const SizedBox(height: AppSpacing.s3),
+            _JobFeedback(onSend: (label) => act(() => api.post<Map<String, dynamic>>('/jobs/$id/feedback', data: {'label': label}),
+                'Thanks — this tunes ranking only; your exclusion rules stay as you set them.')),
             const SizedBox(height: AppSpacing.s4),
             FilledButton(
               onPressed: ['expired', 'closed'].contains(l.listingStatus) ? null : () => prepare(),
-              child: Text(d.applicationId != null ? 'Open / re-prepare application' : 'Prepare application'),
+              child: Text(d.applicationId != null ? 'Re-prepare application' : 'Prepare application'),
             ),
+            if (d.applicationId != null)
+              TextButton(onPressed: () => context.push('/applications/${d.applicationId}'), child: const Text('Open application review')),
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 4),
               child: Text('Preparing builds a package for your review. It never submits anything.', textAlign: TextAlign.center),
@@ -179,4 +227,29 @@ class JobDetailScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+class _JobFeedback extends StatefulWidget {
+  const _JobFeedback({required this.onSend});
+  final void Function(String label) onSend;
+  @override
+  State<_JobFeedback> createState() => _JobFeedbackState();
+}
+
+class _JobFeedbackState extends State<_JobFeedback> {
+  String _label = 'relevant';
+  @override
+  Widget build(BuildContext context) => SectionCard(
+        title: 'Feedback',
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          LabeledDropdown(
+            label: 'This job is…',
+            value: _label,
+            options: {for (final v in ['relevant', 'not_relevant', 'applied', 'interview', 'rejected', 'offer', 'scam']) v: humanize(v)},
+            onChanged: (v) => setState(() => _label = v),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton(onPressed: () => widget.onSend(_label), child: const Text('Send feedback')),
+        ]),
+      );
 }

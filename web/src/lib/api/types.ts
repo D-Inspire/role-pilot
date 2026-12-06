@@ -100,3 +100,4 @@ export type PolicySummary = {
   max_auto_risk: string;
   policy_version: number;
 };
+export type ForgotPasswordResult = S["ForgotPasswordOut"];

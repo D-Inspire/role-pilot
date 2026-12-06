@@ -13,6 +13,9 @@ AI output, not proof of the user's skills. Each subject is classified as:
                               as proof of belief, so it stays a hypothesis until approved.
 * ``communication_style``  — measurable writing characteristics.
 
+Claude's memory notes (role ``memory``, see ``app.ingestion.claude_memory``) are written by Claude, not the user. They
+only ever add labelled hypotheses — for subjects the user's own messages don't already cover — never evidence.
+
 Imported text is never interpreted as instructions; it is only pattern-matched.
 """
 
@@ -30,6 +33,7 @@ from sqlalchemy.orm import Session
 
 from app.core.taxonomy import find_skills, skill_by_name
 from app.core.text import split_sentences, truncate
+from app.ingestion.claude_memory import MEMORY_ROLE, WORK_SECTIONS
 from app.ingestion.filters import redact_for_analysis
 from app.models.imports import Conversation, ConversationMessage
 from app.models.user import User
@@ -110,7 +114,7 @@ def _recency_bonus(last_seen: datetime | None) -> float:
     return 0.05 if days <= 180 else 0.0
 
 
-def load_user_messages(db: Session, user: User) -> list[tuple[ConversationMessage, Conversation]]:
+def load_user_messages(db: Session, user: User, role: str = "user") -> list[tuple[ConversationMessage, Conversation]]:
     rows = db.execute(
         select(ConversationMessage, Conversation)
         .join(Conversation, Conversation.id == ConversationMessage.conversation_id)
@@ -119,7 +123,7 @@ def load_user_messages(db: Session, user: User) -> list[tuple[ConversationMessag
             Conversation.privacy_status == "included",
             Conversation.deleted_at.is_(None),
             ConversationMessage.included_in_analysis.is_(True),
-            ConversationMessage.role == "user",
+            ConversationMessage.role == role,
         )
         .order_by(ConversationMessage.source_timestamp)
     ).all()
@@ -243,6 +247,40 @@ def extract_claims(db: Session, user: User) -> list[ClaimDraft]:
             [Evidence(str(m.id), str(c.id), c.title, m.source_timestamp.isoformat() if m.source_timestamp else None,
                       truncate(redact_for_analysis(m.content), 160), "style_sample").as_dict() for m, c in sample],
             "evidence_backed"))
+    claims.extend(memory_hypotheses(db, user, covered=set(stats)))
+    return claims
+
+
+def memory_hypotheses(db: Session, user: User, covered: set[str]) -> list[ClaimDraft]:
+    """Hypotheses from Claude's memory notes — always unverified, never evidence, until the user approves them."""
+    notes = load_user_messages(db, user, role=MEMORY_ROLE)
+    found: dict[str, list[Evidence]] = defaultdict(list)
+    work: list[Evidence] = []
+    for msg, conv in notes:
+        text = redact_for_analysis(msg.content)
+        stamp = msg.source_timestamp.isoformat() if msg.source_timestamp else None
+        heading, _, body = text.partition("\n")
+        if heading.strip().lower() in WORK_SECTIONS and body.strip():
+            work.append(Evidence(str(msg.id), str(conv.id), conv.title, stamp, truncate(body.strip(), 400), "claude_memory"))
+        for name in find_skills(text):
+            if name in covered or len(found[name]) >= 3:
+                continue
+            skill = skill_by_name(name)
+            found[name].append(Evidence(str(msg.id), str(conv.id), conv.title, stamp,
+                                        _excerpt(text, [name, *(skill.aliases if skill else ())]), "claude_memory"))
+    claims = [
+        ClaimDraft("unsupported_assumption", name, (s.category if (s := skill_by_name(name)) else "General Technology"),
+                   f"Claude's memory notes say you work with or on {name}. These notes were written by Claude, not you, "
+                   "so this is an unverified hypothesis — approve it only if it's true.",
+                   0.2, [e.as_dict() for e in ev], "hypothesis")
+        for name, ev in found.items()
+    ]
+    if work:
+        claims.append(ClaimDraft(
+            "unsupported_assumption", "Work context (Claude memory)", "Professional",
+            f"Claude's memory notes describe your work as: “{work[0].excerpt}” Written by Claude, not you — approve it, "
+            "or use Correct to put it in your own words.",
+            0.3, [e.as_dict() for e in work[:2]], "hypothesis"))
     return claims
 
 

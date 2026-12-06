@@ -34,10 +34,12 @@ def get_policy(db: Session, user: User) -> PublishingPolicy:
     return policy
 
 
-def platform_enabled_by_config(platform: str) -> bool:
+def platform_enabled_by_config(platform: str, own_app: bool = False) -> bool:
+    """Operator flags gate the shared app; a live account connected through the user's own developer app is that
+    user's own authorization, so it isn't blocked by the operator's flag."""
     s = get_settings()
-    return {"linkedin": s.linkedin_enabled, "facebook": s.facebook_enabled, "x": s.x_enabled}.get(platform, False) \
-        or s.integrations_mode == "sandbox"
+    return own_app or {"linkedin": s.linkedin_enabled, "facebook": s.facebook_enabled, "x": s.x_enabled}.get(
+        platform, False) or s.integrations_mode == "sandbox"
 
 
 def pause_reason(db: Session, user: User, platform: str) -> str | None:

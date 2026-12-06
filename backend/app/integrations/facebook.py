@@ -35,16 +35,15 @@ class FacebookPagesAdapter(SocialAdapter):
 
     def authorize(self, state: str, code_challenge: str) -> str:
         s = get_settings()
-        params = {"client_id": s.meta_app_id or "sandbox-app", "redirect_uri": self.redirect_uri(), "state": state,
+        params = {"client_id": self.client_id, "redirect_uri": self.redirect_uri(), "state": state,
                   "scope": ",".join(self.required_scopes), "response_type": "code"}
         return f"https://www.facebook.com/{s.meta_graph_version}/dialog/oauth?{urlencode(params)}"
 
     def exchange_code(self, code: str, code_verifier: str) -> TokenBundle:
-        s = get_settings()
         with self.client() as c:
             r = c.get(f"{self.graph}/oauth/access_token", params={
-                "client_id": s.meta_app_id or "sandbox-app", "redirect_uri": self.redirect_uri(),
-                "client_secret": s.meta_app_secret.get_secret_value() if s.meta_app_secret else "", "code": code})
+                "client_id": self.client_id, "redirect_uri": self.redirect_uri(),
+                "client_secret": self.client_secret or "", "code": code})
         if r.status_code != 200:
             raise classify_response(r, sent=False)
         d = r.json()

@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rolepilot_mobile/core/network/api_client.dart';
 import 'package:rolepilot_mobile/core/network/api_models.g.dart';
+import 'package:rolepilot_mobile/core/offline/read_cache.dart';
 import 'package:rolepilot_mobile/core/push/push_service.dart';
 import 'package:rolepilot_mobile/core/status.dart';
 import 'package:rolepilot_mobile/core/theme/app_tokens.dart';
@@ -40,7 +41,12 @@ void main() {
       expect(mobileRouteFor('/jobs/abc'), '/jobs/abc');
       expect(mobileRouteFor('/applications/abc'), '/applications/abc');
       expect(mobileRouteFor('/studio/abc'), '/drafts/abc');
-      expect(mobileRouteFor('/jobs/sources'), '/notifications');
+      expect(mobileRouteFor('/jobs/sources'), '/jobs-sources');
+      expect(mobileRouteFor('/jobs/preferences'), '/jobs-preferences');
+      expect(mobileRouteFor('/knowledge'), '/knowledge');
+      expect(mobileRouteFor('/applications'), '/applications');
+      expect(mobileRouteFor('/approvals'), '/review');
+      expect(mobileRouteFor('/somewhere-else'), '/notifications');
     });
   });
 
@@ -70,5 +76,15 @@ void main() {
     });
     expect(n.deepLink, '/jobs/j');
     expect(n.readAt, isNull);
+  });
+
+  test('web read cache lives in memory: only cacheable lists, wiped on sign-out', () async {
+    final cache = ReadCache(inMemory: true, dir: () => throw StateError('no file system in a browser'));
+    await cache.put('/dashboard', {'a': 1});
+    await cache.put('/applications/x', {'secret': true}); // not cacheable
+    expect(await cache.get('/dashboard'), {'a': 1});
+    expect(await cache.get('/applications/x'), isNull);
+    await cache.clear();
+    expect(await cache.get('/dashboard'), isNull);
   });
 }

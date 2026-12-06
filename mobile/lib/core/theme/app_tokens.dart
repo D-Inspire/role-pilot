@@ -62,70 +62,79 @@ class AppColors {
   final Color focusRing;
 
   static const light = AppColors(
-    bg: Color(0xFFF7F8F6),
+    bg: Color(0xFFFFF8F3),
     surface: Color(0xFFFFFFFF),
-    surfaceMuted: Color(0xFFEEF2F0),
-    border: Color(0xFFDDE4E1),
-    borderStrong: Color(0xFF7A9589),
-    text: Color(0xFF2B3A42),
-    textMuted: Color(0xFF5B6B73),
-    primary: Color(0xFF3F7470),
-    primaryHover: Color(0xFF376662),
-    primarySoft: Color(0xFFDCEBE8),
+    surfaceMuted: Color(0xFFFBEFE7),
+    border: Color(0xFFF1E2D7),
+    borderStrong: Color(0xFFA88472),
+    text: Color(0xFF2A1F1A),
+    textMuted: Color(0xFF6B574D),
+    primary: Color(0xFFC4472A),
+    primaryHover: Color(0xFFA93C23),
+    primarySoft: Color(0xFFFDE7DD),
     onPrimary: Color(0xFFFFFFFF),
-    accent: Color(0xFF7C8FB5),
-    accentSoft: Color(0xFFE4E9F3),
-    accentText: Color(0xFF536994),
-    success: Color(0xFF5E9B7A),
-    successSoft: Color(0xFFE1F0E8),
-    successText: Color(0xFF46735B),
-    warning: Color(0xFFB98A3E),
-    warningSoft: Color(0xFFF6EDD9),
-    warningText: Color(0xFF89662E),
-    danger: Color(0xFFB5645C),
-    dangerSoft: Color(0xFFF4E2DF),
-    dangerText: Color(0xFF9E4F48),
-    info: Color(0xFF6F86A8),
-    infoSoft: Color(0xFFE3E9F1),
-    infoText: Color(0xFF546A8B),
-    focusRing: Color(0xFF599B95),
+    accent: Color(0xFFB87414),
+    accentSoft: Color(0xFFFDF0DC),
+    accentText: Color(0xFF87530C),
+    success: Color(0xFF2F8A5C),
+    successSoft: Color(0xFFE2F3E9),
+    successText: Color(0xFF256E49),
+    warning: Color(0xFFA86E0E),
+    warningSoft: Color(0xFFFBF0D6),
+    warningText: Color(0xFF7E5208),
+    danger: Color(0xFFC93A3A),
+    dangerSoft: Color(0xFFFBE4E2),
+    dangerText: Color(0xFFA12E2C),
+    info: Color(0xFF3F72B5),
+    infoSoft: Color(0xFFE4EDF9),
+    infoText: Color(0xFF2F5C96),
+    focusRing: Color(0xFFC4532F),
   );
 
   static const dark = AppColors(
-    bg: Color(0xFF1C2427),
-    surface: Color(0xFF243034),
-    surfaceMuted: Color(0xFF2C3A3F),
-    border: Color(0xFF3A4A50),
-    borderStrong: Color(0xFF617B85),
-    text: Color(0xFFE6ECEA),
-    textMuted: Color(0xFFA9B8B8),
-    primary: Color(0xFF7FB5B0),
-    primaryHover: Color(0xFF92C4BF),
-    primarySoft: Color(0xFF2D4644),
-    onPrimary: Color(0xFF16201F),
-    accent: Color(0xFF9BAAD0),
-    accentSoft: Color(0xFF37444D),
-    accentText: Color(0xFFA0AED2),
-    success: Color(0xFF7DB896),
-    successSoft: Color(0xFF324644),
-    successText: Color(0xFF82BB9A),
-    warning: Color(0xFFD4A95F),
-    warningSoft: Color(0xFF40433B),
-    warningText: Color(0xFFD4A95F),
-    danger: Color(0xFFD58D85),
-    dangerSoft: Color(0xFF403F41),
-    dangerText: Color(0xFFDA9B94),
-    info: Color(0xFF93A8C7),
-    infoSoft: Color(0xFF36434C),
-    infoText: Color(0xFF9BAFCB),
-    focusRing: Color(0xFF92C4BF),
+    bg: Color(0xFF1A1310),
+    surface: Color(0xFF251C18),
+    surfaceMuted: Color(0xFF30251F),
+    border: Color(0xFF43342C),
+    borderStrong: Color(0xFF957667),
+    text: Color(0xFFF8EEE8),
+    textMuted: Color(0xFFCDB9AD),
+    primary: Color(0xFFFF8F6B),
+    primaryHover: Color(0xFFFFA586),
+    primarySoft: Color(0xFF4A2A1F),
+    onPrimary: Color(0xFF2A140C),
+    accent: Color(0xFFF2B25C),
+    accentSoft: Color(0xFF45331A),
+    accentText: Color(0xFFF7C77F),
+    success: Color(0xFF6FCF97),
+    successSoft: Color(0xFF1E3A2A),
+    successText: Color(0xFF8FDDB0),
+    warning: Color(0xFFE9B44C),
+    warningSoft: Color(0xFF3F3117),
+    warningText: Color(0xFFF2C975),
+    danger: Color(0xFFF07C72),
+    dangerSoft: Color(0xFF45201D),
+    dangerText: Color(0xFFF59A92),
+    info: Color(0xFF80ABE8),
+    infoSoft: Color(0xFF1F2C42),
+    infoText: Color(0xFF9DBEF0),
+    focusRing: Color(0xFFFF9E7D),
   );
 }
 
+/// Brand gradient (logo, hero headers, primary call-to-action backgrounds).
+class AppBrand {
+  static const Color start = Color(0xFFEB6A47);
+  static const Color mid = Color(0xFFD94E3F);
+  static const Color end = Color(0xFFBC3452);
+  /// Text and icons drawn on the brand gradient (same in light and dark mode).
+  static const Color on = Color(0xFFFFFFFF);
+}
+
 class AppRadius {
-  static const double sm = 8;
-  static const double md = 12;
-  static const double lg = 16;
+  static const double sm = 10;
+  static const double md = 16;
+  static const double lg = 24;
   static const double pill = 999;
 }
 
@@ -153,4 +162,4 @@ class AppMotion {
   static const Duration base = Duration(milliseconds: 220);
 }
 
-const String appFontFamily = 'Inter';
+const String appFontFamily = 'Poppins';

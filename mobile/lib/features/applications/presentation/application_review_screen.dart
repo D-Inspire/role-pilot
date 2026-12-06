@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/network/api_client.dart';
 import '../../../core/network/api_models.g.dart';
 import '../../../core/providers.dart';
 import '../../../core/security/secure_screen.dart';
 import '../../../core/status.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/ui/form_helpers.dart';
 import '../../../core/ui/widgets.dart';
 import '../../jobs/presentation/job_detail_screen.dart';
 
@@ -28,6 +30,11 @@ class _ApplicationReviewScreenState extends ConsumerState<ApplicationReviewScree
   bool _ack = false;
   bool _busy = false;
   String? _error;
+  int? _loadedRevision;
+  final _resume = TextEditingController();
+  final _cover = TextEditingController();
+  final _reference = TextEditingController();
+  List<({Map<String, dynamic> map, TextEditingController ctrl})> _answers = [];
 
   Future<void> _requestConfirmation() async {
     setState(() { _busy = true; _error = null; });
@@ -82,13 +89,47 @@ class _ApplicationReviewScreenState extends ConsumerState<ApplicationReviewScree
     );
   }
 
+  void _load(PackageOut pkg) {
+    if (_loadedRevision == pkg.revision) return;
+    _loadedRevision = pkg.revision;
+    _resume.text = pkg.resumeText;
+    _cover.text = pkg.coverLetterText;
+    _answers = [
+      for (final a in pkg.answersJson.cast<Map>())
+        (map: Map<String, dynamic>.from(a), ctrl: TextEditingController(text: '${a['answer'] ?? ''}')),
+    ];
+  }
+
+  bool _dirty(PackageOut pkg) =>
+      _resume.text != pkg.resumeText ||
+      _cover.text != pkg.coverLetterText ||
+      _answers.any((a) => a.ctrl.text != '${a.map['answer'] ?? ''}');
+
+  Future<void> _act(Future<void> Function() fn, String? ok) async {
+    setState(() { _busy = true; _error = null; });
+    try {
+      await fn();
+      ref.invalidate(applicationProvider(widget.id));
+      ref.invalidate(reviewQueueProvider);
+      if (mounted && ok != null) showMessage(context, ok);
+    } catch (e) {
+      final items = e is ApiException ? (e.details['blocking_items'] as List?)?.cast<String>() : null;
+      setState(() => _error = errorText(e) + (items != null && items.isNotEmpty ? '\n• ${items.join('\n• ')}' : ''));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Widget _packageView(BuildContext context, ApplicationDetailOut app) {
     final pkg = app.package;
     final l = app.listing;
+    final api = ref.read(apiClientProvider);
+    if (pkg != null) _load(pkg);
+    final dirty = pkg != null && _dirty(pkg);
     // Distinct keys reset scroll so errors returned by the server are visible at the top.
     return ListView(key: const ValueKey('package-view'), padding: const EdgeInsets.all(AppSpacing.s4), children: [
       if (l != null) Text('J-${l.refNumber} · ${l.title}', style: Theme.of(context).textTheme.titleLarge),
-      Text('${l?.employerName ?? ''} · ${app.destinationDomain ?? ''}'),
+      Text('${l?.employerName ?? ''} · destination ${app.destinationDomain ?? 'unknown'}'),
       const SizedBox(height: 8),
       StatusChip(app.state),
       if (_error != null) ...[const SizedBox(height: 12), NoticeBox(text: _error!, tone: Tone.danger)],
@@ -97,35 +138,100 @@ class _ApplicationReviewScreenState extends ConsumerState<ApplicationReviewScree
         NoticeBox(text: app.requiredUserAction ?? 'Your action is needed.', tone: Tone.warning),
         if (app.submissionMode == 'manual_handoff' && app.destinationUrl != null) ...[
           const SizedBox(height: 8),
+          Text('Official page: ${app.destinationDomain}'),
           OutlinedButton(onPressed: () => openOfficialPage(context, app.destinationUrl!), child: const Text('Open official application page')),
+          TextField(controller: _reference, decoration: const InputDecoration(labelText: 'Confirmation reference (optional)')),
+          const SizedBox(height: 8),
           FilledButton(
-            onPressed: () async {
-              try {
-                await ref.read(apiClientProvider).post<Map<String, dynamic>>('/applications/${widget.id}/mark-submitted', data: {});
-                ref.invalidate(applicationProvider(widget.id));
-              } catch (e) {
-                if (context.mounted) showMessage(context, errorText(e));
-              }
-            },
+            onPressed: _busy
+                ? null
+                : () => _act(() => api.post<Map<String, dynamic>>('/applications/${widget.id}/mark-submitted',
+                    data: {'reference': _reference.text.trim().isEmpty ? null : _reference.text.trim()}), 'Recorded as submitted by you.'),
             child: const Text('I submitted it'),
           ),
         ],
       ],
+      if (app.state == 'outcome_unknown') ...[
+        const SizedBox(height: 12),
+        const NoticeBox(text: "We don't know yet whether this went through.", tone: Tone.warning),
+        OutlinedButton(
+          onPressed: _busy ? null : () => _act(() => api.post<Map<String, dynamic>>('/applications/${widget.id}/reconcile'), null),
+          child: const Text('Check status'),
+        ),
+      ],
       if (pkg != null) ...[
         const SizedBox(height: AppSpacing.s4),
-        SectionCard(title: 'CV variant (rev ${pkg.revision})', child: SelectableText(pkg.resumeText)),
-        const SizedBox(height: AppSpacing.s3),
-        SectionCard(title: 'Cover letter', child: SelectableText(pkg.coverLetterText)),
+        SectionCard(
+          title: 'Package · revision ${pkg.revision}',
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text('Anything marked [NEEDS YOUR INPUT: …] must be written by you. RolePilot never invents employers, dates, '
+                'credentials, years of experience or results.', style: Theme.of(context).textTheme.bodySmall),
+            const SizedBox(height: AppSpacing.s3),
+            TextField(controller: _resume, minLines: 6, maxLines: 20, onChanged: (_) => setState(() {}),
+                decoration: const InputDecoration(labelText: 'CV variant')),
+            const SizedBox(height: AppSpacing.s3),
+            TextField(controller: _cover, minLines: 6, maxLines: 20, onChanged: (_) => setState(() {}),
+                decoration: const InputDecoration(labelText: 'Cover letter')),
+            const SizedBox(height: AppSpacing.s3),
+            Text('Answers', style: Theme.of(context).textTheme.titleSmall),
+            for (final a in _answers)
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.s2),
+                child: TextField(
+                  controller: a.ctrl,
+                  minLines: 1,
+                  maxLines: 4,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    labelText: '${a.map['question']}${a.map['required'] == true ? ' (required)' : ''}',
+                    helperText: a.map['sensitive'] == true
+                        ? 'Declaration — never auto-answered. Answer only with what is true for you.'
+                        : a.map['note'] as String?,
+                    helperMaxLines: 3,
+                  ),
+                ),
+              ),
+            const SizedBox(height: AppSpacing.s3),
+            Wrap(spacing: 8, children: [
+              FilledButton.tonal(
+                onPressed: _busy || !dirty
+                    ? null
+                    : () => _act(() => api.patch<Map<String, dynamic>>('/applications/${widget.id}/package', data: {
+                          'cover_letter_text': _cover.text,
+                          'resume_text': _resume.text,
+                          'answers': [for (final a in _answers) {'question': a.map['question'], 'answer': a.ctrl.text}],
+                        }), 'Saved a new revision. Any earlier confirmation is no longer valid.'),
+                child: const Text('Save revision'),
+              ),
+              OutlinedButton(
+                onPressed: _busy
+                    ? null
+                    : () => _act(() => api.patch<Map<String, dynamic>>('/applications/${widget.id}/package',
+                        data: {'instruction': 'make the cover letter more concise'}), 'Cover letter shortened.'),
+                child: const Text('Make cover letter concise'),
+              ),
+            ]),
+          ]),
+        ),
         const SizedBox(height: AppSpacing.s3),
         SectionCard(
-          title: 'Answers',
+          title: 'Requirements vs. your evidence',
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            for (final a in pkg.answersJson.cast<Map>())
+            for (final r in pkg.requirementMatrixJson.cast<Map>())
               Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${a['question']}', style: const TextStyle(fontWeight: FontWeight.w600)),
-                  Text('${(a['answer'] as String?)?.isNotEmpty == true ? a['answer'] : '(blank — needs your answer)'}'),
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Wrap(spacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  ToneChip(
+                    tone: switch (r['status']) {
+                      'evidenced' || 'evidenced_needs_confirmation' => Tone.success,
+                      'adjacent' => Tone.accent,
+                      'needs_your_input' => Tone.warning,
+                      _ => Tone.neutral,
+                    },
+                    label: humanize('${r['status']}'),
+                  ),
+                  Text('${r['requirement']} (${r['type']})'),
+                  if (r['note'] != null) Text('${r['note']}', style: Theme.of(context).textTheme.bodySmall),
                 ]),
               ),
           ]),
@@ -136,16 +242,74 @@ class _ApplicationReviewScreenState extends ConsumerState<ApplicationReviewScree
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             if (pkg.unresolvedQuestions.isEmpty) const Text('Nothing outstanding.'),
             for (final q in pkg.unresolvedQuestions.cast<String>()) Text('• $q'),
-            const SizedBox(height: 8),
-            Text('Edit the package on the web app for long-form changes.', style: Theme.of(context).textTheme.bodySmall),
+          ]),
+        ),
+        const SizedBox(height: AppSpacing.s3),
+        SectionCard(
+          title: 'Claim checks',
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (pkg.claimValidation.isEmpty) const Text('Every claim traces to your CV, profile or verified facts.'),
+            for (final c in pkg.claimValidation.cast<Map>())
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Wrap(spacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  ToneChip(tone: c['severity'] == 'high' ? Tone.danger : Tone.warning, icon: Icons.warning_amber, label: '${c['issue']}'),
+                  Text('“${c['text']}”', style: Theme.of(context).textTheme.bodySmall),
+                ]),
+              ),
+          ]),
+        ),
+        const SizedBox(height: AppSpacing.s3),
+        SectionCard(
+          title: 'Checklist',
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            for (final c in pkg.checklist.cast<Map>())
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Row(children: [
+                  ToneChip(tone: c['done'] == true ? Tone.success : Tone.neutral,
+                      icon: c['done'] == true ? Icons.check : Icons.circle_outlined, label: c['done'] == true ? 'Done' : 'To do'),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text('${c['item']}')),
+                ]),
+              ),
+          ]),
+        ),
+        const SizedBox(height: AppSpacing.s3),
+        SectionCard(
+          title: 'History',
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            for (final e in app.events ?? const <ApplicationEventOut>[])
+              Text('${fmtDate(e.createdAt)} · ${humanize(e.eventType)} (${e.actorType})', style: Theme.of(context).textTheme.bodySmall),
           ]),
         ),
         const SizedBox(height: AppSpacing.s4),
+        Text("You'll see the complete final package before anything is sent.", style: Theme.of(context).textTheme.bodySmall),
         FilledButton(
-          onPressed: _busy || !['ready_for_review', 'confirmed_for_submission'].contains(app.state) ? null : _requestConfirmation,
+          onPressed: _busy || dirty || !['ready_for_review', 'confirmed_for_submission'].contains(app.state) ? null : _requestConfirmation,
           child: const Text('Review final package'),
         ),
+        if (dirty) Text('Save your edits first.', style: Theme.of(context).textTheme.bodySmall),
       ],
+      TextButton(
+        onPressed: _busy
+            ? null
+            : () async {
+                if (!await confirmSheet(context, title: 'Cancel this application?',
+                    body: "Pending confirmations are invalidated and the application is archived. Anything already submitted "
+                        "can't be withdrawn from here.",
+                    confirmLabel: 'Cancel application', destructive: true)) {
+                  return;
+                }
+                String? message;
+                await _act(() async {
+                  final r = await api.post<Map<String, dynamic>>('/applications/${widget.id}/cancel');
+                  message = r['message'] as String? ?? 'Cancelled.';
+                }, null);
+                if (context.mounted && message != null) showMessage(context, message!);
+              },
+        child: const Text('Cancel application'),
+      ),
     ]);
   }
 

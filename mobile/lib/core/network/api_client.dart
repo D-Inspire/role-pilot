@@ -4,8 +4,9 @@ import 'package:dio/dio.dart';
 
 import '../security/token_store.dart';
 
-/// Base URL from `--dart-define=API_BASE_URL=https://api.example.com` (HTTPS in production).
-const apiBaseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'http://10.0.2.2:8000');
+/// Defaults to the live API. Local development overrides it, e.g. `--dart-define=API_BASE_URL=http://localhost:8000`
+/// (USB phone with `adb reverse tcp:8000 tcp:8000`) or `http://10.0.2.2:8000` (Android emulator).
+const apiBaseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'https://api-rolepilot.duckdns.org');
 
 class ApiException implements Exception {
   ApiException(this.message, {this.code, this.status, this.details = const {}});
@@ -31,7 +32,8 @@ class ApiClient {
   ApiClient(this.tokens, {Dio? dio, void Function()? onSignedOut})
       : _onSignedOut = onSignedOut,
         dio = dio ?? Dio(BaseOptions(baseUrl: '$apiBaseUrl/api/v1', connectTimeout: const Duration(seconds: 15),
-            receiveTimeout: const Duration(seconds: 30))) {
+            // AI-backed actions (profile analysis, drafting) can take minutes — same budget as the web proxy.
+            receiveTimeout: const Duration(minutes: 5))) {
     this.dio.interceptors.add(InterceptorsWrapper(
           onRequest: (options, handler) async {
             final token = await tokens.accessToken();
@@ -82,16 +84,18 @@ class ApiClient {
   Future<T> get<T>(String path, {Map<String, dynamic>? query}) =>
       _wrap(() => dio.get<T>(path, queryParameters: query));
 
-  Future<T> post<T>(String path, {Object? data, bool idempotent = false, String? idempotencyKey}) => _wrap(() => dio.post<T>(
+  Future<T> post<T>(String path, {Object? data, Map<String, dynamic>? query, bool idempotent = false, String? idempotencyKey}) =>
+      _wrap(() => dio.post<T>(
       path,
       data: data,
+      queryParameters: query,
       options: idempotent || idempotencyKey != null
           ? Options(headers: {'Idempotency-Key': idempotencyKey ?? _hex(32)})
           : null));
 
   Future<T> patch<T>(String path, {Object? data}) => _wrap(() => dio.patch<T>(path, data: data));
   Future<T> put<T>(String path, {Object? data}) => _wrap(() => dio.put<T>(path, data: data));
-  Future<T> delete<T>(String path) => _wrap(() => dio.delete<T>(path));
+  Future<T> delete<T>(String path, {Map<String, dynamic>? query}) => _wrap(() => dio.delete<T>(path, queryParameters: query));
 
   Future<T> _wrap<T>(Future<Response<T>> Function() call) async {
     try {

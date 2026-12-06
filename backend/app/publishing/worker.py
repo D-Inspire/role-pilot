@@ -18,8 +18,9 @@ from sqlalchemy.orm import Session
 from app.core import audit
 from app.core.config import get_settings
 from app.core.logging import log_event
+from app.integrations.app_credentials import user_credentials
 from app.integrations.base import PublishError
-from app.integrations.registry import get_adapter, load_token
+from app.integrations.registry import adapter_for_account, load_token
 from app.integrations.x import MEDIA_SCOPE
 from app.media import images
 from app.models.content import Draft
@@ -107,7 +108,8 @@ def execute_job(db: Session, job_id: uuid.UUID, now: datetime | None = None) -> 
         job.last_error_code, job.last_error_message = "paused", paused
         db.commit()
         return job
-    if not platform_enabled_by_config(job.platform):
+    own_app = bool(acct and not acct.is_sandbox and user_credentials(db, acct.user_id, job.platform))
+    if not platform_enabled_by_config(job.platform, own_app):
         _block(db, job, draft, "integration_disabled", "Integration disabled by capability flag", None)
         db.commit()
         return job
@@ -156,7 +158,8 @@ def execute_job(db: Session, job_id: uuid.UUID, now: datetime | None = None) -> 
     attempt = PublishingAttempt(job_id=job.id, attempt_number=job.attempt_count, started_at=now)
     db.add(attempt)
     db.commit()
-    adapter = get_adapter(job.platform)
+    assert acct is not None
+    adapter = adapter_for_account(db, acct)
     text, thread = compose_text(draft)
     try:
         token = load_token(db, acct.token_reference)

@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from app.ai.base import month_to_date_cost
 from app.core.config import get_settings
 from app.integrations.base import PublishError
-from app.integrations.registry import get_adapter, load_token
+from app.integrations.registry import adapter_for_account, load_token
 from app.models.content import Approval, Draft
 from app.models.publishing import ConnectedAccount, PostMetric, PublishingJob
 from app.models.research import ResearchTopic
@@ -37,7 +37,7 @@ def collect_metrics(db: Session, now: datetime | None = None) -> int:
         acct = db.get(ConnectedAccount, job.connected_account_id)
         if acct is None or acct.authorization_status != "connected" or not job.external_post_id:
             continue
-        adapter = get_adapter(job.platform)
+        adapter = adapter_for_account(db, acct)
         if not adapter.capabilities.metrics:
             continue  # only collect what the authorized API supports
         try:

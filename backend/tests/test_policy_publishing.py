@@ -125,6 +125,20 @@ def test_oauth_state_cannot_be_replayed(client, auth):
     assert "invalid_oauth_state" in again.headers["location"]
 
 
+def test_mobile_connect_returns_to_the_app_and_marker_cannot_be_forged(client, auth):
+    r = client.post("/api/v1/integrations/linkedin/connect", headers=auth, params={"client": "mobile"})
+    state = parse_qs(urlparse(r.json()["authorization_url"]).query)["state"][0]
+    cb = client.get("/api/v1/integrations/linkedin/callback", params={"code": "c", "state": state}, follow_redirects=False)
+    assert cb.headers["location"].startswith("rolepilot://app/accounts?connected=linkedin")
+    # Stripping the marker from a mobile state (or adding it to a web one) no longer matches any stored state.
+    web = client.post("/api/v1/integrations/x/connect", headers=auth)
+    web_state = parse_qs(urlparse(web.json()["authorization_url"]).query)["state"][0]
+    forged = client.get("/api/v1/integrations/x/callback", params={"code": "c", "state": web_state + ".m"},
+                        follow_redirects=False)
+    assert "invalid_oauth_state" in forged.headers["location"]
+    assert client.post("/api/v1/integrations/x/connect", headers=auth, params={"client": "tv"}).status_code == 422
+
+
 def test_facebook_pages_and_x_connections_independent(client, auth):
     fb = connect(client, auth, "facebook")
     x = connect(client, auth, "x")
@@ -419,3 +433,63 @@ def test_audit_trail_records_policy_decisions(client, auth):
     assert {"draft.approved", "publishing.scheduled", "publishing.published", "integration.connected"} <= events
     blob = client.get("/api/v1/audit", headers=auth).text
     assert "li-sandbox" not in blob
+
+
+def test_users_bring_their_own_developer_app_credentials(client, auth, db, monkeypatch):
+    import httpx
+
+    from app.integrations import base
+    from app.integrations.sandbox import sandbox_transport
+    from tests.conftest import register_and_login
+
+    url = "/api/v1/integrations/linkedin/app-credentials"
+    weak = client.put(url, headers=auth, json={"client_id": "abc"})
+    assert weak.status_code == 422  # LinkedIn apps need their secret
+    assert client.put(url, headers=auth, json={"client_id": "86my-client-id", "client_secret": "s3cret-value-xyz"}).status_code == 200
+    stored = db.scalars(select(SecretRecord).where(SecretRecord.purpose == "app_credentials:linkedin")).one()
+    assert "86my-client-id" not in stored.ciphertext and "s3cret" not in stored.ciphertext  # encrypted at rest
+    listing = client.get("/api/v1/integrations", headers=auth)
+    li = next(p for p in listing.json()["platforms"] if p["platform"] == "linkedin")
+    assert li["own_app"] == {"configured": True, "client_id_hint": "86m…-id", "has_secret": True}
+    assert li["mode"] == "live" and li["redirect_uri"].endswith("/api/v1/integrations/linkedin/callback")
+    assert "s3cret" not in listing.text and "86my-client-id" not in listing.text  # never echoed back
+
+    # Connecting now goes to LinkedIn itself with the user's own app, even though the server runs in sandbox mode.
+    start = client.post("/api/v1/integrations/linkedin/connect", headers=auth).json()
+    assert start["own_app"] is True and start["sandbox"] is False
+    assert start["authorization_url"].startswith("https://www.linkedin.com/oauth/v2/authorization")
+    assert "client_id=86my-client-id" in start["authorization_url"]
+
+    sent: list[httpx.Request] = []
+    inner = sandbox_transport()
+
+    def recording(request: httpx.Request) -> httpx.Response:
+        sent.append(request)
+        return inner.handle_request(request)
+
+    original = base.SocialAdapter.__init__
+
+    def live_but_offline(self, transport=None, **kw):  # live code path, simulator network
+        original(self, transport or httpx.MockTransport(recording), **kw)
+
+    monkeypatch.setattr(base.SocialAdapter, "__init__", live_but_offline)
+    state = parse_qs(urlparse(start["authorization_url"]).query)["state"][0]
+    client.get("/api/v1/integrations/linkedin/callback", params={"code": "c0de", "state": state}, follow_redirects=False)
+    token_call = next(r for r in sent if r.url.path.endswith("/accessToken"))
+    assert b"client_id=86my-client-id" in token_call.content and b"client_secret=s3cret-value-xyz" in token_call.content
+    acct = db.scalars(select(ConnectedAccount).where(ConnectedAccount.platform == "linkedin")).one()
+    assert acct.is_sandbox is False  # a real connection, owned by this user
+
+    # Another user is unaffected: no credentials of their own, so they get the operator's mode (sandbox here).
+    other = register_and_login(client, email="other@example.com")
+    theirs = client.post("/api/v1/integrations/linkedin/connect", headers=other).json()
+    assert theirs["own_app"] is False and theirs["sandbox"] is True
+
+    assert client.delete(url, headers=auth).status_code == 200
+    assert client.delete(url, headers=auth).status_code == 404
+
+
+def test_own_app_accounts_are_not_blocked_by_operator_flags():
+    from app.policy.publishing_rules import platform_enabled_by_config
+
+    assert platform_enabled_by_config("linkedin", own_app=True)

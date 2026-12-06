@@ -14,6 +14,7 @@ class LocalBiometricGate implements BiometricGate {
 
   @override
   Future<bool> confirm(String reason) async {
+    if (kIsWeb) return true; // browsers have no device biometrics; server checks still apply
     try {
       if (!await _auth.isDeviceSupported()) return true; // no lock screen configured: server checks still apply
       return await _auth.authenticate(localizedReason: reason);

@@ -27,6 +27,7 @@ class ReviewScreen extends ConsumerWidget {
             return ListView(padding: const EdgeInsets.all(AppSpacing.s4), children: [
               SectionCard(
                 title: 'Drafts awaiting approval (${drafts.length})',
+                icon: Icons.edit_note_rounded,
                 child: drafts.isEmpty
                     ? const Text('All caught up.')
                     : Column(children: [
@@ -49,6 +50,7 @@ class ReviewScreen extends ConsumerWidget {
               const SizedBox(height: AppSpacing.s4),
               SectionCard(
                 title: 'Applications to review (${apps.length})',
+                icon: Icons.assignment_turned_in_rounded,
                 child: apps.isEmpty
                     ? const Text('Nothing to review.')
                     : Column(children: [

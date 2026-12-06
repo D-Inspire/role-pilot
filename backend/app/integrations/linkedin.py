@@ -44,18 +44,16 @@ class LinkedInAdapter(SocialAdapter):
         return {"LinkedIn-Version": get_settings().linkedin_api_version, "X-Restli-Protocol-Version": "2.0.0"}
 
     def authorize(self, state: str, code_challenge: str) -> str:
-        s = get_settings()
-        params = {"response_type": "code", "client_id": s.linkedin_client_id or "sandbox-client",
+        params = {"response_type": "code", "client_id": self.client_id,
                   "redirect_uri": self.redirect_uri(), "state": state, "scope": " ".join(self.required_scopes)}
         return f"{AUTH_URL}?{urlencode(params)}"
 
     def exchange_code(self, code: str, code_verifier: str) -> TokenBundle:
-        s = get_settings()
         with self.client() as c:
             r = c.post(TOKEN_URL, data={
                 "grant_type": "authorization_code", "code": code, "redirect_uri": self.redirect_uri(),
-                "client_id": s.linkedin_client_id or "sandbox-client",
-                "client_secret": s.linkedin_client_secret.get_secret_value() if s.linkedin_client_secret else "",
+                "client_id": self.client_id,
+                "client_secret": self.client_secret or "",
             })
         if r.status_code != 200:
             raise classify_response(r, sent=False)
@@ -137,8 +135,6 @@ class LinkedInAdapter(SocialAdapter):
         return None
 
     def revoke_connection(self, token: TokenBundle) -> None:
-        s = get_settings()
         with self.client() as c:
-            c.post(REVOKE_URL, data={"token": token.access_token, "client_id": s.linkedin_client_id or "sandbox-client",
-                                     "client_secret": s.linkedin_client_secret.get_secret_value()
-                                     if s.linkedin_client_secret else ""})
+            c.post(REVOKE_URL, data={"token": token.access_token, "client_id": self.client_id,
+                                     "client_secret": self.client_secret or ""})

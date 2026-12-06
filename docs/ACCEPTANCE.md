@@ -1,4 +1,4 @@
-# Release Acceptance Status (as of 2026-10-27)
+# Release Acceptance Status (as of 2026-12-06)
 
 Legend: ✅ met and tested · 🟡 implemented, needs real-world verification before production · ⏸ deferred (P2)
 
@@ -19,7 +19,7 @@ Legend: ✅ met and tested · 🟡 implemented, needs real-world verification be
 | 11 | Auto-publish off by default, instantly pausable | ✅ | `test_auto_publish_disabled_by_default`, `test_emergency_pause_blocks_queued_jobs_in_worker`, E2E |
 | 12 | No uncontrolled duplicates on retry/failure | ✅ | timeout, 5xx, lease-recovery and idempotency tests |
 | 13 | Sensitive information and credentials protected | ✅ | redaction, encryption-at-rest and secret-leak tests |
-| 14 | Acceptance, security, recovery tests pass | ✅ | 178 backend + 12 web + 44 E2E + 18 mobile tests |
+| 14 | Acceptance, security, recovery tests pass | ✅ | 231 backend + 21 web + 36 mobile tests (Playwright E2E suite runs against the live stack in CI) |
 | 15 | Deployment, configuration, recovery docs | ✅ | DEPLOYMENT.md, RUNBOOK.md, `.env.example` |
 
 ## §B.13 — Jobs release criteria
@@ -60,7 +60,8 @@ Legend: ✅ met and tested · 🟡 implemented, needs real-world verification be
   - FR-029 ✅ (re-analysis refreshes from new imports and respects user decisions)
   - FR-081 ✅ (recommendations)
   - JOB-027 ✅ (insights with a sample-size gate)
-  - ⏸ **FR-018** additional sources (project docs, notes): the ingestion layer is format-pluggable, but no importer is written
+  - ✅ **FR-018** (partial) Claude memory notes (`memories.json`) import as labelled memory entries that only ever yield
+    unverified hypotheses (`test_memory_notes_only_ever_produce_hypotheses`); project-document import remains ⏸
   - ✅ **FR-054** visuals, as **real, openly licensed photos** (Openverse/Pexels) with licence credit, approval binding and upload to LinkedIn, Facebook and X (`test_post_images.py`). AI-generated images are deliberately excluded.
   - ⏸ **MOB-011** share-intent import
 - [x] Auto-publish off by default; application submission requires fresh bound confirmation; both pausable instantly via the backend
@@ -76,5 +77,19 @@ Legend: ✅ met and tested · 🟡 implemented, needs real-world verification be
 ## Known gaps (not verifiable in the build environment)
 
 1. **PostgreSQL-specific behavior.** The pgvector HNSW index, the transition triggers and `<=>` retrieval are covered by the CI Postgres job. They were not run locally because the local Postgres requires credentials that weren't available.
-2. **Native mobile builds.** No JDK was installed, so the APK build was not executed locally (the CI mobile job builds an app bundle). iOS needs macOS.
+2. **Native mobile builds.** The Android release APK builds locally and runs on a physical device. iOS needs macOS.
 3. **Live platform APIs.** LinkedIn, Meta, X, Remotive, Greenhouse, Lever, Hacker News, arXiv and Brave have not been exercised live; their contracts are tested with mocks and the simulator.
+
+## Changes since 2026-10-27
+
+| Area | Status |
+|---|---|
+| Web ↔ mobile parity: every web operation (sign-up, onboarding, knowledge, studio, applications, jobs, sources, accounts, settings) is in the Flutter app | ✅ `parity_test.dart` |
+| Forgot / reset / change password on web and mobile; password show/hide on every auth form | ✅ `test_foundation_auth.py`, web + mobile tests |
+| Claude split exports (`conversations-000.zip`, numbered files, JSON Lines), clear errors for the manifest and companion files, delete imports | ✅ `test_ingestion.py` |
+| Large uploads: imports process in the background; dev proxy and nginx allow 200 MB and long requests | ✅ live-verified with a 16 MB export |
+| Per-user developer app credentials for LinkedIn / Meta / X (encrypted, write-only, take priority over the shared app) | ✅ `test_users_bring_their_own_developer_app_credentials`; 🟡 live posting needs a real developer app |
+| Mobile connections return to the app (`rolepilot://app/accounts`) | ✅ `test_mobile_connect_returns_to_the_app…` |
+| Brand: logo, app icon (Android/iOS adaptive), splash screen, web favicon | ✅ `packages/brand` |
+| Mobile redesign: warm palette (`tokens.json` → `mobile`, 120 contrast pairs + brand-gradient check in CI), Poppins, page and tab transitions, reduce-motion honoured | ✅ token `--check`, golden + widget tests |
+

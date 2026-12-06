@@ -102,8 +102,10 @@ def _make_engine(url: str) -> Engine:
     if url.startswith("sqlite"):
         from sqlalchemy.pool import StaticPool
 
-        kwargs: dict[str, Any] = {"connect_args": {"check_same_thread": False}}
-        if url in ("sqlite://", "sqlite:///:memory:"):
+        in_memory = url in ("sqlite://", "sqlite:///:memory:")
+        # Writers wait up to 30 s for each other instead of failing at once with "database is locked".
+        kwargs: dict[str, Any] = {"connect_args": {"check_same_thread": False, "timeout": 30}}
+        if in_memory:
             kwargs["poolclass"] = StaticPool
         engine = create_engine(url, **kwargs)
 
@@ -111,6 +113,9 @@ def _make_engine(url: str) -> Engine:
         def _fk_pragma(dbapi_conn: Any, _: Any) -> None:
             cur = dbapi_conn.cursor()
             cur.execute("PRAGMA foreign_keys=ON")
+            if not in_memory:
+                # WAL lets pages keep reading (e.g. polling import progress) while a background import writes.
+                cur.execute("PRAGMA journal_mode=WAL")
             cur.close()
 
         return engine

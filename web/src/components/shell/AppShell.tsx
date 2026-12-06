@@ -26,6 +26,7 @@ import {
 
 import { EmergencyPause } from "@/components/shell/EmergencyPause";
 import { ThemeToggle } from "@/components/shell/ThemeToggle";
+import { BrandMark } from "@/components/ui/BrandMark";
 import { api } from "@/lib/api/client";
 import { useApi } from "@/lib/api/hooks";
 import type { Notification } from "@/lib/api/types";
@@ -104,7 +105,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           lg:flex ${collapsed ? "w-[72px]" : "w-[260px]"}`}>
         <div className={`flex shrink-0 items-center gap-2 p-4 ${collapsed ? "justify-center" : "justify-between"}`}>
           {!collapsed && (
-            <Link href="/dashboard" className="truncate px-3 text-lg font-semibold text-text no-underline">RolePilot</Link>
+            <Link href="/dashboard" className="flex items-center gap-2 truncate px-3 text-lg font-semibold text-text no-underline"><BrandMark />RolePilot</Link>
           )}
           <button onClick={toggleCollapsed} aria-expanded={!collapsed} aria-controls="sidebar"
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
@@ -133,7 +134,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <button className="min-h-11 px-2 lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu">
               <FiMenu />
             </button>
-            <span className="font-semibold lg:hidden">RolePilot</span>
+            <span className="flex items-center gap-2 font-semibold lg:hidden"><BrandMark size={24} />RolePilot</span>
           </div>
           <div className="flex items-center gap-1">
             <EmergencyPause />

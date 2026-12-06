@@ -1,12 +1,14 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Golden images are generated on Linux (the CI platform, pinned Flutter version). Windows and macOS
-/// smooth text slightly differently (measured up to ~0.9% of pixels), so a small tolerance lets the same
-/// goldens pass on developer machines. Real regressions (colours, layout, missing widgets) change far more.
-const goldenTolerance = 0.015;
+/// Golden images are generated on Linux (the CI platform, pinned Flutter version; see
+/// .github/workflows/update-goldens.yml). Windows and macOS smooth text and curved edges slightly differently
+/// (measured ~2% of pixels on the gradient Home screen), so developer machines get a wider tolerance than CI.
+/// Real regressions (colours, layout, missing widgets) change far more.
+final goldenTolerance = Platform.isLinux ? 0.015 : 0.03;
 
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   final current = goldenFileComparator;
