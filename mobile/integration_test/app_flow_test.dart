@@ -65,6 +65,8 @@ void main() {
     await tester.enterText(find.byKey(const Key('password')), 'demo-password-123');
     await tester.tap(find.text('Sign in'));
     await tester.pumpAndSettle();
+    // The emergency pause sits below the greeting hero on Home.
+    await tester.scrollUntilVisible(find.text('Pause all automation'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.text('Pause all automation'), findsOneWidget);
 
     // Approve a draft (biometric-gated)
@@ -80,6 +82,8 @@ void main() {
 
     // Pause automation from Home
     container.read(routerProvider).go('/home');
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('emergency-pause')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('emergency-pause')));
     await tester.pumpAndSettle();

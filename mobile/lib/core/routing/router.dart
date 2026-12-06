@@ -84,6 +84,8 @@ final routerProvider = Provider<GoRouter>((ref) {
   );
 });
 
+/// Keeps every tab alive (scroll position, form state). Inactive tabs are offstage — not painted, not hit-testable,
+/// hidden from screen readers — and the newly selected tab fades and lifts in.
 class _FadingBranches extends StatelessWidget {
   const _FadingBranches({required this.index, required this.children});
   final int index;
@@ -93,23 +95,17 @@ class _FadingBranches extends StatelessWidget {
     final animate = !(MediaQuery.maybeDisableAnimationsOf(context) ?? false);
     return Stack(fit: StackFit.expand, children: [
       for (final (i, child) in children.indexed)
-        IgnorePointer(
-          ignoring: i != index,
-          child: TickerMode(
-            enabled: i == index,
-            child: AnimatedOpacity(
-              opacity: i == index ? 1 : 0,
-              duration: animate ? const Duration(milliseconds: 260) : Duration.zero,
-              curve: Curves.easeOutCubic,
-              child: AnimatedSlide(
-                offset: i == index ? Offset.zero : const Offset(0, 0.015),
-                duration: animate ? const Duration(milliseconds: 260) : Duration.zero,
-                curve: Curves.easeOutCubic,
-                child: ExcludeSemantics(excluding: i != index, child: child),
-              ),
-            ),
+        if (i != index)
+          Offstage(child: TickerMode(enabled: false, child: child))
+        else
+          TweenAnimationBuilder<double>(
+            key: ValueKey(i),
+            tween: Tween(begin: animate ? 0 : 1, end: 1),
+            duration: const Duration(milliseconds: 280),
+            curve: Curves.easeOutCubic,
+            builder: (_, t, c) => Opacity(opacity: t, child: Transform.translate(offset: Offset(0, 10 * (1 - t)), child: c)),
+            child: child,
           ),
-        ),
     ]);
   }
 }
