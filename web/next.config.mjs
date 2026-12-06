@@ -1,5 +1,8 @@
 /** @type {import('next').NextConfig} */
-const API_URL = process.env.ROLEPILOT_API_URL ?? "http://localhost:8000";
+// In docker/production, nginx routes /api/v1 to the API (nginx.conf, nginx.local.conf). For plain `npm run dev`
+// without nginx, set nothing: requests are proxied to this URL so the refresh cookie stays first-party (FR-004).
+const DEV_API_URL = process.env.ROLEPILOT_API_URL ?? "http://localhost:8000";
+const useDevProxy = process.env.NODE_ENV === "development" && process.env.ROLEPILOT_DEV_PROXY !== "off";
 
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -25,18 +28,17 @@ const securityHeaders = [
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
-  experimental: {
-    // Uploads (conversation exports, CVs) pass through the /api/v1 proxy below, which forwards only the first 10 MB
-    // by default — larger exports then hang until the browser gives up. Match the backend's MAX_UPLOAD_MB (200).
-    middlewareClientMaxBodySize: "200mb",
-    // The proxy otherwise hangs up after 30 s; AI-backed actions (profile analysis, drafting) can legitimately take longer.
-    proxyTimeout: 5 * 60_000,
-  },
-  // The browser only ever talks to this origin; the API is proxied so the refresh cookie is
-  // first-party (SameSite=Strict) and no API secrets are ever exposed to the browser (FR-004).
-  async rewrites() {
-    return [{ source: "/api/v1/:path*", destination: `${API_URL}/api/v1/:path*` }];
-  },
+  ...(useDevProxy && {
+    experimental: {
+      // The dev proxy forwards only the first 10 MB and hangs up after 30 s by default; large exports and AI-backed
+      // actions need more. nginx has the equivalent limits (client_max_body_size 200m, proxy_read_timeout).
+      middlewareClientMaxBodySize: "200mb",
+      proxyTimeout: 5 * 60_000,
+    },
+    async rewrites() {
+      return [{ source: "/api/v1/:path*", destination: `${DEV_API_URL}/api/v1/:path*` }];
+    },
+  }),
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

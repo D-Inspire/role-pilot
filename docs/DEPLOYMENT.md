@@ -4,12 +4,13 @@
 
 | Component | Recommendation |
 |---|---|
-| API | 2+ containers from `backend/Dockerfile` behind an HTTPS load balancer (TLS 1.2+, HSTS). Runs `alembic upgrade head` on start; for multiple replicas, run migrations as a one-off release job instead. |
+| API | 2+ containers from `backend/Dockerfile` behind HTTPS at `API_BASE_URL` (TLS 1.2+, HSTS). Runs `alembic upgrade head` on start; for multiple replicas, run migrations as a one-off release job instead. |
 | Worker | `celery -A app.workers.celery_app worker` — scale horizontally; `acks_late` + idempotent tasks make redelivery safe |
 | Scheduler | **Exactly one** `celery … beat` instance |
 | Database | Managed PostgreSQL 16 with `vector` extension, encryption at rest, PITR backups |
 | Queue | Managed Redis with persistence (AOF) |
-| Web | `web/Dockerfile` (Next.js) on the same site as the API (e.g. `app.example.com` → web, `app.example.com/api` proxied to the API) so the refresh cookie stays first-party |
+| Web | `web/Dockerfile` (Next.js); nginx routes `/api/v1/` on the web hostname directly to the API and other paths to Next.js, keeping browser API requests same-origin |
+| Reverse proxy | Dedicated nginx service in the production Compose stack, with separate web/API hostnames and TLS certificates managed by certbot |
 | Object storage | `STORAGE_DIR` on an encrypted persistent volume (blobs are additionally Fernet-encrypted); swap `EncryptedStorage` for S3/GCS with SSE if preferred |
 | Secrets | Cloud secret manager → env vars: `SECRET_KEY`, `TOKEN_ENCRYPTION_KEY`, `STORAGE_ENCRYPTION_KEY`, provider/OAuth secrets, `FCM_SERVICE_ACCOUNT_JSON` |
 

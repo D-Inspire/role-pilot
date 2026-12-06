@@ -2,7 +2,7 @@ import axios, { AxiosError, type AxiosRequestConfig } from "axios";
 
 import { useAuth } from "@/lib/auth/store";
 
-/** Same-origin base URL; Next.js proxies /api/v1 to the FastAPI backend. */
+/** Same-origin base URL; nginx routes /api/v1 to the FastAPI backend. */
 export const api = axios.create({ baseURL: "/api/v1", withCredentials: true, timeout: 30_000 });
 
 export type ApiErrorBody = { error?: { code?: string; message?: string; details?: Record<string, unknown> } };

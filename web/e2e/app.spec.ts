@@ -3,7 +3,8 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 
 // Requires a running stack with the sandbox integrations and seeded demo user:
 //   backend: INTEGRATIONS_MODE=sandbox alembic upgrade head && python scripts/seed_dev.py && uvicorn app.main:app
-//   web:     npm run build && npm start
+//   web:     npm run build && npm start -p 3001
+//   nginx:   route /api/v1 to the backend and other requests to the web server on port 3000
 //
 // Refresh tokens rotate on every use and replaying an old one revokes all sessions (theft detection),
 // so the signed-in specs share ONE browser context and run serially instead of re-using stored cookies.

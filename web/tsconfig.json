@@ -15,7 +15,7 @@
     "isolatedModules": true,
     "jsx": "preserve",
     "incremental": true,
-    "types": ["vitest/globals", "@testing-library/jest-dom"],
+    "types": [],
     "plugins": [{ "name": "next" }],
     "paths": { "@/*": ["./src/*"] }
   },

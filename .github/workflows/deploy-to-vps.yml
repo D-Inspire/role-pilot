@@ -1,0 +1,82 @@
+name: Deploy to VPS
+
+on:
+  workflow_run:
+    workflows: ["Build Container Images"]
+    branches: [main]
+    types: [completed]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to VPS
+    runs-on: ubuntu-latest
+    environment: production
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    env:
+      DEPLOY_PATH: ${{ vars.VPS_DEPLOY_PATH || '/opt/role-pilot' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Copy deploy files to VPS
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          source: deploy/deploy.sh,deploy/renew-certificate.sh,deploy/docker-compose.prod.yml,deploy/nginx-acme.conf,deploy/env.production.example
+          target: ${{ env.DEPLOY_PATH }}
+          strip_components: 1
+          overwrite: true
+
+      - name: Copy nginx config to VPS
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          source: nginx.conf
+          target: ${{ env.DEPLOY_PATH }}
+          strip_components: 0
+          overwrite: true
+
+      - name: Deploy over SSH
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REGISTRY_USER: ${{ github.actor }}
+          IMAGE_OWNER: ${{ github.repository_owner }}
+          IMAGE_TAG: ${{ github.event.workflow_run.head_sha || github.sha }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: REGISTRY_TOKEN,REGISTRY_USER,IMAGE_OWNER,IMAGE_TAG,DEPLOY_PATH
+          script_stop: true
+          script: |
+            : "${DEPLOY_PATH:?DEPLOY_PATH is not set}" "${IMAGE_OWNER:?IMAGE_OWNER is not set}" "${IMAGE_TAG:?IMAGE_TAG is not set}"
+            cd "$DEPLOY_PATH"
+            for file in deploy.sh renew-certificate.sh docker-compose.prod.yml nginx-acme.conf env.production.example nginx.conf; do
+              if [ ! -f "$file" ]; then
+                echo "Missing transferred deployment file: $DEPLOY_PATH/$file"
+                exit 1
+              fi
+            done
+            echo "$REGISTRY_TOKEN" | docker login ghcr.io -u "$REGISTRY_USER" --password-stdin
+            trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
+            chmod +x renew-certificate.sh
+            bash ./deploy.sh
