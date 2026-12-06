@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from app.core import audit
 from app.core.errors import PolicyViolation, ValidationFailed
 from app.integrations.base import PublishError
-from app.integrations.registry import get_adapter, load_token
+from app.integrations.registry import adapter_for_account, load_token
 from app.models.content import Draft
 from app.models.publishing import ConnectedAccount, PublishingAttempt, PublishingJob
 from app.notifications.service import notify
@@ -36,7 +36,7 @@ def reconcile_job(db: Session, job_id: uuid.UUID, now: datetime | None = None,
     since = (last.started_at if last else job.created_at) - timedelta(minutes=2)
     if acct is None:
         return {"status": job.status, "action": "needs_user"}
-    adapter = get_adapter(job.platform)
+    adapter = adapter_for_account(db, acct)
     text, _ = compose_text(draft)
     try:
         token = load_token(db, acct.token_reference)

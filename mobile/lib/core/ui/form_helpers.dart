@@ -122,6 +122,7 @@ class _PasswordFieldState extends State<PasswordField> {
         decoration: InputDecoration(
           labelText: widget.label,
           helperText: widget.helperText,
+          prefixIcon: const Icon(Icons.lock_outline_rounded),
           suffixIcon: IconButton(
             tooltip: _visible ? 'Hide ${widget.label.toLowerCase()}' : 'Show ${widget.label.toLowerCase()}',
             icon: Icon(_visible ? Icons.visibility_off_outlined : Icons.visibility_outlined),

@@ -7,6 +7,8 @@ import '../../../core/providers.dart';
 import '../../../core/status.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/ui/form_helpers.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/ui/motion.dart';
 import '../../../core/ui/widgets.dart';
 import 'command_box.dart';
 
@@ -109,7 +111,7 @@ class _JobsScreenState extends ConsumerState<JobsScreen> {
                     if (res.stale) const NoticeBox(text: 'Offline — showing saved data. Actions need a connection.', tone: Tone.warning),
                     if (list.items.isEmpty)
                       const Text('No matches yet. Set your preferences and run a search. Sources stay off until their terms are reviewed.'),
-                    for (final item in list.items) _JobCard(item: item),
+                    for (final (i, item) in list.items.indexed) FadeSlideIn(index: i, child: _JobCard(item: item)),
                     if (list.total > 0)
                       Row(children: [
                         Expanded(child: Text('${list.total} jobs')),
@@ -134,9 +136,16 @@ class _JobCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = item.listing;
     final m = item.match;
-    return Card(
+    final c = context.colors;
+    return Container(
       margin: const EdgeInsets.only(bottom: AppSpacing.s3),
-      child: InkWell(
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: Border.all(color: c.border.withValues(alpha: 0.6)),
+        boxShadow: softShadow(c),
+      ),
+      child: PressableScale(
         onTap: () => context.push('/jobs/${l.id}'),
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.s4),

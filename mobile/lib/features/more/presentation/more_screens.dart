@@ -1,5 +1,6 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -9,12 +10,13 @@ import '../../../core/status.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/ui/form_helpers.dart';
+import '../../../core/ui/motion.dart';
 import '../../../core/ui/widgets.dart';
 import '../../review/presentation/draft_detail_screen.dart';
 
 export 'settings_screen.dart';
 
-const webBaseUrl = String.fromEnvironment('WEB_BASE_URL', defaultValue: 'http://localhost:3000');
+const webBaseUrl = String.fromEnvironment('WEB_BASE_URL', defaultValue: 'https://rolepilot.duckdns.org');
 
 Future<void> confirmSignOut(BuildContext context, WidgetRef ref) async {
   if (await confirmSheet(context, title: 'Sign out?', body: 'Tokens and cached data are removed from this device.',
@@ -48,22 +50,64 @@ class MoreScreen extends ConsumerWidget {
         (Icons.settings_outlined, 'Settings & Privacy', '/settings'),
       ]),
     ];
+    final c = context.colors;
     return Scaffold(
       appBar: AppBar(title: const Text('More')),
-      body: ListView(children: [
-        for (final (title, items) in sections) ...[
+      body: ListView(padding: const EdgeInsets.fromLTRB(AppSpacing.s4, 0, AppSpacing.s4, AppSpacing.s6), children: [
+        const FadeSlideIn(child: GradientHero(
+          padding: EdgeInsets.all(AppSpacing.s5),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            BrandLockup(size: 34, onBrand: true),
+            SizedBox(height: AppSpacing.s3),
+            _HeroLine('Your co-pilot for content and career. Everything you can do on the web lives here too.'),
+          ]),
+        )),
+        for (final (si, (title, items)) in sections.indexed) ...[
           Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.s4, AppSpacing.s4, AppSpacing.s4, 0),
-            child: Text(title, style: Theme.of(context).textTheme.labelLarge),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.s2, AppSpacing.s5, AppSpacing.s2, AppSpacing.s2),
+            child: Text(title.toUpperCase(),
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(color: c.textMuted, letterSpacing: 1.1, fontSize: 12)),
           ),
-          for (final (icon, label, path) in items)
-            ListTile(leading: Icon(icon), title: Text(label), trailing: const Icon(Icons.chevron_right), onTap: () => context.push(path)),
+          FadeSlideIn(
+            index: si + 1,
+            child: Container(
+              decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(AppRadius.lg), boxShadow: softShadow(c)),
+              child: Column(children: [
+                for (final (i, (icon, label, path)) in items.indexed) ...[
+                  if (i > 0) Divider(indent: 68, endIndent: AppSpacing.s4, color: c.border.withValues(alpha: 0.7)),
+                  ListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4, vertical: 2),
+                    leading: IconBadge(icon),
+                    title: Text(label, style: const TextStyle(fontWeight: FontWeight.w500)),
+                    trailing: Icon(Icons.chevron_right_rounded, color: c.textMuted),
+                    onTap: () => context.push(path),
+                  ),
+                ],
+              ]),
+            ),
+          ),
         ],
-        const Divider(),
-        ListTile(leading: const Icon(Icons.logout), title: const Text('Sign out'), onTap: () => confirmSignOut(context, ref)),
+        const SizedBox(height: AppSpacing.s5),
+        FadeSlideIn(
+          index: sections.length + 1,
+          child: OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(foregroundColor: c.dangerText, side: BorderSide(color: c.dangerSoft)),
+            onPressed: () => confirmSignOut(context, ref),
+            icon: const Icon(Icons.logout_rounded),
+            label: const Text('Sign out'),
+          ),
+        ),
       ]),
     );
   }
+}
+
+class _HeroLine extends StatelessWidget {
+  const _HeroLine(this.text);
+  final String text;
+  @override
+  Widget build(BuildContext context) =>
+      Text(text, style: TextStyle(color: AppBrand.on.withValues(alpha: 0.94), height: 1.45));
 }
 
 /// Published posts (web parity: /published) — status filter and resolving unknown outcomes.
@@ -258,8 +302,12 @@ class AccountsScreen extends ConsumerWidget {
                                     query: {'client': 'mobile'});
                                 if (context.mounted) await openLink(context, r['authorization_url'] as String);
                               }),
-                      child: Text(p['available'] == true ? 'Connect' : 'Not enabled yet'),
+                      child: Text(p['available'] == true ? 'Connect' : 'Add your own app to connect'),
                     ),
+                    _OwnAppSection(platform: Map<String, dynamic>.from(p), onChanged: () {
+                      ref.invalidate(integrationsProvider);
+                      ref.invalidate(accountsProvider);
+                    }),
                   ]),
                 ),
                 const SizedBox(height: AppSpacing.s3),
@@ -310,6 +358,134 @@ class AccountsScreen extends ConsumerWidget {
           },
         ),
       ),
+    );
+  }
+}
+
+/// Bring-your-own developer app for one platform (web parity). Credentials are write-only: the API never returns them.
+class _OwnAppSection extends ConsumerStatefulWidget {
+  const _OwnAppSection({required this.platform, required this.onChanged});
+  final Map<String, dynamic> platform;
+  final VoidCallback onChanged;
+  @override
+  ConsumerState<_OwnAppSection> createState() => _OwnAppSectionState();
+}
+
+class _OwnAppSectionState extends ConsumerState<_OwnAppSection> {
+  bool _open = false;
+  bool _busy = false;
+  final _id = TextEditingController();
+  final _secret = TextEditingController();
+
+  Future<void> _run(Future<Map<String, dynamic>> Function() fn) async {
+    setState(() => _busy = true);
+    final ok = await runAction(context, () async {
+      final r = await fn();
+      if (mounted) showMessage(context, '${r['message']}');
+    });
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      if (ok) {
+        _open = false;
+        _id.clear();
+        _secret.clear();
+      }
+    });
+    if (ok) widget.onChanged();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.platform;
+    final own = Map<String, dynamic>.from((p['own_app'] as Map?) ?? const {});
+    final labels = Map<String, dynamic>.from((p['credential_labels'] as Map?) ?? const {});
+    final configured = own['configured'] == true;
+    final api = ref.read(apiClientProvider);
+    final c = context.colors;
+    return Container(
+      margin: const EdgeInsets.only(top: AppSpacing.s3),
+      padding: const EdgeInsets.all(AppSpacing.s3),
+      decoration: BoxDecoration(color: c.surfaceMuted, borderRadius: BorderRadius.circular(AppRadius.md)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Icon(configured ? Icons.verified_rounded : Icons.key_rounded, size: 18, color: configured ? c.successText : c.primary),
+          const SizedBox(width: AppSpacing.s2),
+          const Expanded(child: Text('Your own developer app', style: TextStyle(fontWeight: FontWeight.w600))),
+        ]),
+        const SizedBox(height: 4),
+        Text(
+          configured
+              ? 'Using your app (${own['client_id_hint']}). Connections go live through it, tied to your RolePilot account.'
+              : p['shared_app_configured'] == true
+                  ? "Using RolePilot's shared app. Optionally use your own instead."
+                  : 'Optional: register your own app to connect for real and post to your own accounts.',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        AnimatedSize(
+          duration: AppMotion.base,
+          curve: Curves.easeOutCubic,
+          child: !_open
+              ? Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.s2),
+                  child: Wrap(spacing: 8, children: [
+                    OutlinedButton(
+                        onPressed: () => setState(() => _open = true),
+                        child: Text(configured ? 'Replace credentials' : 'Use my own app')),
+                    if (configured)
+                      TextButton(
+                        onPressed: _busy
+                            ? null
+                            : () => _run(() => api.delete<Map<String, dynamic>>('/integrations/${p['platform']}/app-credentials')),
+                        child: const Text('Remove'),
+                      ),
+                  ]),
+                )
+              : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  const SizedBox(height: AppSpacing.s3),
+                  Text('1. Create an app in the developer portal. 2. Add this redirect URL to it:',
+                      style: Theme.of(context).textTheme.bodySmall),
+                  const SizedBox(height: 6),
+                  Row(children: [
+                    Expanded(child: SelectableText('${p['redirect_uri']}', style: const TextStyle(fontSize: 12))),
+                    IconButton(
+                      tooltip: 'Copy redirect URL',
+                      icon: const Icon(Icons.copy_rounded, size: 18),
+                      onPressed: () async {
+                        await Clipboard.setData(ClipboardData(text: '${p['redirect_uri']}'));
+                        if (context.mounted) showMessage(context, 'Redirect URL copied.');
+                      },
+                    ),
+                  ]),
+                  TextButton(onPressed: () => openLink(context, '${p['developer_portal']}'), child: const Text('Open developer portal')),
+                  TextField(
+                      controller: _id,
+                      autocorrect: false,
+                      onChanged: (_) => setState(() {}),
+                      decoration: InputDecoration(labelText: '${labels['client_id'] ?? 'Client ID'}')),
+                  const SizedBox(height: AppSpacing.s3),
+                  PasswordField(
+                      controller: _secret, label: '${labels['client_secret'] ?? 'Client secret'}', autofillHints: const <String>[]),
+                  const SizedBox(height: AppSpacing.s3),
+                  Row(children: [
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: _busy || _id.text.trim().isEmpty
+                            ? null
+                            : () => _run(() => api.put<Map<String, dynamic>>('/integrations/${p['platform']}/app-credentials', data: {
+                                  'client_id': _id.text.trim(),
+                                  'client_secret': _secret.text.trim().isEmpty ? null : _secret.text.trim(),
+                                })),
+                        child: Text(_busy ? 'Saving…' : 'Save credentials'),
+                      ),
+                    ),
+                    TextButton(onPressed: () => setState(() => _open = false), child: const Text('Cancel')),
+                  ]),
+                  Text('Stored encrypted and never shown again. Only your account uses them.',
+                      style: Theme.of(context).textTheme.bodySmall),
+                ]),
+        ),
+      ]),
     );
   }
 }

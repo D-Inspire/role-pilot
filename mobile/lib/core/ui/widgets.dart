@@ -19,9 +19,9 @@ class ToneChip extends StatelessWidget {
       label: label,
       excludeSemantics: true,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s2, vertical: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(AppRadius.pill),
-            border: Border.all(color: fg.withValues(alpha: 0.35))),
+            border: Border.all(color: fg.withValues(alpha: 0.18))),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (icon != null) ...[Icon(icon, size: 14, color: fg), const SizedBox(width: 4)],
           Flexible(child: Text(label, style: TextStyle(color: fg, fontSize: AppFontSize.xs, fontWeight: FontWeight.w600))),
@@ -64,26 +64,54 @@ class ScoreChip extends StatelessWidget {
   }
 }
 
+/// Rounded, softly elevated card used for every section. [icon] adds a tinted icon badge before the title.
 class SectionCard extends StatelessWidget {
-  const SectionCard({super.key, required this.title, required this.child, this.trailing});
+  const SectionCard({super.key, required this.title, required this.child, this.trailing, this.icon});
   final String title;
   final Widget child;
   final Widget? trailing;
+  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.s4),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Expanded(child: Semantics(header: true, child: Text(title, style: Theme.of(context).textTheme.titleMedium))),
-            ?trailing,
-          ]),
-          const SizedBox(height: AppSpacing.s3),
-          child,
-        ]),
+    final c = context.colors;
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: Border.all(color: c.border.withValues(alpha: 0.6)),
+        boxShadow: softShadow(c),
       ),
+      padding: const EdgeInsets.all(AppSpacing.s4 + 2),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          if (icon != null) ...[IconBadge(icon!), const SizedBox(width: AppSpacing.s3)],
+          Expanded(child: Semantics(header: true, child: Text(title, style: Theme.of(context).textTheme.titleMedium))),
+          ?trailing,
+        ]),
+        const SizedBox(height: AppSpacing.s3),
+        child,
+      ]),
+    );
+  }
+}
+
+/// A small rounded square with a tinted icon — used in cards, menus and list rows.
+class IconBadge extends StatelessWidget {
+  const IconBadge(this.icon, {super.key, this.tone = Tone.accent, this.size = 38});
+  final IconData icon;
+  final Tone tone;
+  final double size;
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final (bg, fg) = tone == Tone.accent ? (c.primarySoft, c.primary) : toneColors(c, tone);
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(size * 0.32)),
+      child: Icon(icon, size: size * 0.52, color: fg),
     );
   }
 }
@@ -95,14 +123,20 @@ class NoticeBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg) = toneColors(context.colors, tone);
+    final icon = switch (tone) {
+      Tone.success => Icons.check_circle_outline_rounded,
+      Tone.danger => Icons.error_outline_rounded,
+      Tone.warning => Icons.warning_amber_rounded,
+      _ => Icons.info_outline_rounded,
+    };
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.s3),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(AppRadius.sm)),
+      padding: const EdgeInsets.all(AppSpacing.s3 + 2),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(AppRadius.md)),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(tone == Tone.info || tone == Tone.success ? Icons.info_outline : Icons.warning_amber, size: 18, color: fg),
-        const SizedBox(width: AppSpacing.s2),
-        Expanded(child: Text(text, style: TextStyle(color: fg))),
+        Icon(icon, size: 20, color: fg),
+        const SizedBox(width: AppSpacing.s3),
+        Expanded(child: Text(text, style: TextStyle(color: fg, height: 1.45))),
       ]),
     );
   }
@@ -119,14 +153,16 @@ class AsyncBody<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return value.when(
-      loading: () => const Center(child: Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator())),
+      loading: () => const Center(child: Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator(strokeWidth: 3))),
       error: (e, _) => Center(
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.s5),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const IconBadge(Icons.cloud_off_rounded, tone: Tone.danger, size: 56),
+            const SizedBox(height: AppSpacing.s4),
             NoticeBox(text: e is ApiException ? e.message : 'We couldn’t load this.', tone: Tone.danger),
             const SizedBox(height: AppSpacing.s3),
-            OutlinedButton(onPressed: onRetry, child: const Text('Try again')),
+            OutlinedButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh_rounded), label: const Text('Try again')),
           ]),
         ),
       ),

@@ -13,11 +13,14 @@ import secrets
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import httpx
 
 from app.core.config import get_settings
+
+if TYPE_CHECKING:
+    from app.integrations.app_credentials import AppCredentials
 
 ERROR_CATEGORIES = ("auth", "permission", "rate_limited", "validation", "transient", "uncertain",
                     "not_supported", "unknown")
@@ -113,14 +116,33 @@ class SocialAdapter(ABC):
     required_scopes: tuple[str, ...] = ()
     capabilities = Capabilities()
 
-    def __init__(self, transport: httpx.BaseTransport | None = None) -> None:
+    def __init__(self, transport: httpx.BaseTransport | None = None, *, sandbox: bool | None = None,
+                 credentials: AppCredentials | None = None) -> None:
+        """``sandbox`` defaults to the global INTEGRATIONS_MODE; an account connected with the user's own developer
+        app is always live. ``credentials`` are that user's app (else the operator's shared app is used)."""
         s = get_settings()
-        if transport is None and s.integrations_mode == "sandbox":
+        self.sandbox = (s.integrations_mode == "sandbox") if sandbox is None else sandbox
+        if transport is None and self.sandbox:
             from app.integrations.sandbox import sandbox_transport
 
             transport = sandbox_transport()
         self._transport = transport
-        self.sandbox = s.integrations_mode == "sandbox"
+        self.credentials = credentials
+
+    def _app(self) -> AppCredentials | None:
+        from app.integrations.app_credentials import shared_credentials
+
+        return self.credentials or shared_credentials(self.platform)
+
+    @property
+    def client_id(self) -> str:
+        app = self._app()
+        return app.client_id if app else ("sandbox-app" if self.platform == "facebook" else "sandbox-client")
+
+    @property
+    def client_secret(self) -> str | None:
+        app = self._app()
+        return app.client_secret if app else None
 
     def client(self, token: str | None = None, **kw: Any) -> httpx.Client:
         headers = dict(kw.pop("headers", {}))

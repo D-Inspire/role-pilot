@@ -4,8 +4,9 @@ import 'package:dio/dio.dart';
 
 import '../security/token_store.dart';
 
-/// Base URL from `--dart-define=API_BASE_URL=https://api.example.com` (HTTPS in production).
-const apiBaseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'http://10.0.2.2:8000');
+/// Defaults to the live API. Local development overrides it, e.g. `--dart-define=API_BASE_URL=http://localhost:8000`
+/// (USB phone with `adb reverse tcp:8000 tcp:8000`) or `http://10.0.2.2:8000` (Android emulator).
+const apiBaseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'https://api-rolepilot.duckdns.org');
 
 class ApiException implements Exception {
   ApiException(this.message, {this.code, this.status, this.details = const {}});

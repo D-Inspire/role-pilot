@@ -6,6 +6,7 @@ import '../../../core/providers.dart';
 import '../../../core/status.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/ui/form_helpers.dart';
+import '../../../core/ui/motion.dart';
 import '../../../core/ui/widgets.dart';
 
 const _componentLabels = {'relevance': 'Relevance', 'usefulness': 'Usefulness', 'timeliness': 'Timeliness',
@@ -61,7 +62,7 @@ class _TopicsScreenState extends ConsumerState<TopicsScreen> {
                   return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     if (res.stale) const NoticeBox(text: 'Offline — showing saved data. Actions need a connection.', tone: Tone.warning),
                     if (topics.isEmpty) const Text('No topics yet. Approve at least one content pillar in My Knowledge, then discover topics.'),
-                    for (final t in topics) _TopicCard(t: t),
+                    for (final (i, t) in topics.indexed) FadeSlideIn(index: i, child: _TopicCard(t: t)),
                   ]);
                 },
               ),
@@ -103,6 +104,7 @@ class _TopicCardState extends ConsumerState<_TopicCard> {
       padding: const EdgeInsets.only(bottom: AppSpacing.s3),
       child: SectionCard(
         title: '${t['title']}',
+        icon: Icons.lightbulb_outline_rounded,
         trailing: ToneChip(tone: Tone.info, label: 'Score ${(t['score'] as num).round()}'),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           StatusChip(t['research_status'] == 'candidate' ? 'needs_review' : t['research_status'] as String?),

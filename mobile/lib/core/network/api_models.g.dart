@@ -63,6 +63,23 @@ class AccountStatusIn {
       };
 }
 
+class AppCredentialsIn {
+  const AppCredentialsIn({required this.clientId, this.clientSecret});
+
+  final String clientId;
+  final String? clientSecret;
+
+  factory AppCredentialsIn.fromJson(Map<String, dynamic> json) => AppCredentialsIn(
+        clientId: (json['client_id']) as String,
+        clientSecret: json['client_secret'] == null ? null : (json['client_secret']) as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'client_id': clientId,
+        'client_secret': clientSecret,
+      };
+}
+
 class ApplicationDetailOut {
   const ApplicationDetailOut({required this.createdAt, this.destinationDomain, this.destinationUrl, this.events, this.externalApplicationId, this.followUpAt, required this.id, required this.jobListingId, this.lastErrorCode, this.lastErrorMessage, this.listing, required this.outcomeStatus, this.package, this.packageId, this.requiredUserAction, required this.state, required this.submissionMode, this.submittedAt, required this.updatedAt});
 

@@ -370,3 +370,10 @@ class AccountOut(ORM):
 
 class AccountStatusIn(BaseModel):
     status: str = Field(pattern="^(enabled|paused|disabled)$")
+
+
+class AppCredentialsIn(BaseModel):
+    """A user's own developer app for one platform. Stored encrypted; never returned by the API."""
+
+    client_id: str = Field(min_length=1, max_length=255)
+    client_secret: str | None = Field(default=None, max_length=1024)

@@ -303,6 +303,7 @@ void main() {
   });
 
   testWidgets('reset password checks the repeat and sends the token from the link', (tester) async {
+    await tallPhone(tester);
     final adapter = FakeAdapter({'POST /auth/password/reset': (_) => (200, {'message': 'Password updated.'})});
     await tester.pumpWidget(wrap(const ResetPasswordScreen(token: 'tok'), fakeOverrides(adapter)));
     expect(find.byKey(const Key('reset-token')), findsNothing); // token came from the link

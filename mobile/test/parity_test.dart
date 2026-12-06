@@ -34,6 +34,7 @@ void main() {
   onboardingTests();
 
   testWidgets('create account validates, then registers with the device timezone', (tester) async {
+    await tall(tester);
     final adapter = FakeAdapter({
       'POST /auth/register': (_) => (201, {'id': 'u1'}),
       'POST /auth/login': (_) => (200, {'access_token': 'a', 'refresh_token': 'r', 'token_type': 'bearer', 'expires_in': 900}),
@@ -81,6 +82,36 @@ void main() {
     await tester.pumpAndSettle();
     final connect = adapter.calls.firstWhere((c) => c.path == '/integrations/linkedin/connect');
     expect(connect.queryParameters, {'client': 'mobile'});
+  });
+
+  testWidgets('a user can save their own developer app credentials (web parity)', (tester) async {
+    await tall(tester);
+    final adapter = FakeAdapter({
+      'GET /integrations': (_) => (200, {
+            'platforms': [
+              {'platform': 'linkedin', 'available': true, 'mode': 'sandbox', 'capability_flag_enabled': false,
+                'required_permissions': ['w_member_social'], 'notes': 'Member posting',
+                'own_app': {'configured': false, 'client_id_hint': null, 'has_secret': false},
+                'shared_app_configured': false, 'redirect_uri': 'https://api.example/api/v1/integrations/linkedin/callback',
+                'developer_portal': 'https://www.linkedin.com/developers/apps',
+                'credential_labels': {'client_id': 'Client ID', 'client_secret': 'Client secret'}},
+            ],
+            'accounts': [],
+          }),
+      'PUT /integrations/linkedin/app-credentials': (_) => (200, {'message': 'Saved.'}),
+    });
+    await tester.pumpWidget(wrap(const AccountsScreen(), fakeOverrides(adapter)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Use my own app'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('/integrations/linkedin/callback'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextField, 'Client ID'), 'my-client');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Client secret'), 'my-secret');
+    await tester.pump();
+    await tester.ensureVisible(find.text('Save credentials'));
+    await tester.tap(find.text('Save credentials'));
+    await tester.pumpAndSettle();
+    expect(adapter.calls.firstWhere((c) => c.method == 'PUT').data, {'client_id': 'my-client', 'client_secret': 'my-secret'});
   });
 
   testWidgets('published posts can resolve an unknown outcome (web parity)', (tester) async {

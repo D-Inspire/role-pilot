@@ -12,7 +12,6 @@ from urllib.parse import urlencode
 
 import httpx
 
-from app.core.config import get_settings
 from app.integrations.base import (
     AccountIdentity,
     Capabilities,
@@ -33,8 +32,7 @@ class XAdapter(SocialAdapter):
     capabilities = Capabilities(publish_text=True, threads=True, media=True, metrics=True, reconcile=True)
 
     def authorize(self, state: str, code_challenge: str) -> str:
-        s = get_settings()
-        params = {"response_type": "code", "client_id": s.x_client_id or "sandbox-client",
+        params = {"response_type": "code", "client_id": self.client_id,
                   "redirect_uri": self.redirect_uri(), "scope": " ".join((*self.required_scopes, MEDIA_SCOPE)),
                   "state": state,
                   "code_challenge": code_challenge, "code_challenge_method": "S256"}
@@ -42,17 +40,15 @@ class XAdapter(SocialAdapter):
 
     def _basic_auth(self) -> httpx.BasicAuth | None:
         """Confidential clients authenticate with HTTP Basic; public (PKCE-only) clients send client_id."""
-        s = get_settings()
-        if s.x_client_secret:
-            return httpx.BasicAuth(s.x_client_id or "", s.x_client_secret.get_secret_value())
+        if self.client_secret:
+            return httpx.BasicAuth(self.client_id, self.client_secret)
         return None
 
     def exchange_code(self, code: str, code_verifier: str) -> TokenBundle:
-        s = get_settings()
         with self.client(auth=self._basic_auth()) as c:
             r = c.post(f"{API}/oauth2/token", data={
                 "grant_type": "authorization_code", "code": code, "redirect_uri": self.redirect_uri(),
-                "client_id": s.x_client_id or "sandbox-client", "code_verifier": code_verifier})
+                "client_id": self.client_id, "code_verifier": code_verifier})
         if r.status_code != 200:
             raise classify_response(r, sent=False)
         d = r.json()
@@ -146,8 +142,7 @@ class XAdapter(SocialAdapter):
         return {k: float(v) for k, v in m.items()}
 
     def revoke_connection(self, token: TokenBundle) -> None:
-        s = get_settings()
         with self.client(auth=self._basic_auth()) as c:
             c.post(f"{API}/oauth2/revoke",
-                   data={"token": token.access_token, "client_id": s.x_client_id or "sandbox-client",
+                   data={"token": token.access_token, "client_id": self.client_id,
                          "token_type_hint": "access_token"})

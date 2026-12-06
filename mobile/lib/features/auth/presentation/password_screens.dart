@@ -8,6 +8,7 @@ import '../../../core/status.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/ui/form_helpers.dart';
 import '../../../core/ui/widgets.dart';
+import 'auth_scaffold.dart';
 
 String? _newPasswordRule(String? v) => (v == null || v.length < 12) ? 'Use at least 12 characters' : null;
 
@@ -42,11 +43,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     final result = _result;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Reset password')),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.s5),
+    return AuthScaffold(
+      title: 'Reset password',
+      subtitle: "We'll email you a link to choose a new one.",
           child: result != null
               ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   NoticeBox(text: result.message, tone: Tone.success),
@@ -83,8 +82,6 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                     FilledButton(onPressed: _busy ? null : _submit, child: Text(_busy ? 'Sending…' : 'Send reset link')),
                   ]),
                 ),
-        ),
-      ),
     );
   }
 }
@@ -122,11 +119,9 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Choose a new password')),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.s5),
+    return AuthScaffold(
+      title: 'Choose a new password',
+      subtitle: 'Use at least 12 characters.',
           child: _done != null
               ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   NoticeBox(text: _done!, tone: Tone.success),
@@ -167,8 +162,6 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
                     FilledButton(onPressed: _busy ? null : _submit, child: Text(_busy ? 'Saving…' : 'Set new password')),
                   ]),
                 ),
-        ),
-      ),
     );
   }
 }

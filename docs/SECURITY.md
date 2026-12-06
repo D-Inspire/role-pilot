@@ -52,3 +52,10 @@ Deleted rows disappear from new backups at once and from old backups when those 
 ## Reporting
 
 Report vulnerabilities privately to the maintainer. Don't open public issues for security problems.
+
+## Per-user developer app credentials
+
+Users may save their own LinkedIn / Meta / X developer app credentials (Connected accounts → *Use my own app*).
+They are encrypted with the token key (`SecretRecord`, purpose `app_credentials:<platform>`), are write-only (the API
+returns only whether they're set and a masked ID hint), are used solely for that user's connections, and are audited by
+platform without values (`integration.app_credentials_saved` / `_removed`).

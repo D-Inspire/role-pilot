@@ -26,15 +26,24 @@ export function contrast(a, b) {
 }
 const failures = [];
 const report = [];
-for (const mode of ["light", "dark"]) {
+// Web uses light/dark; the Flutter app uses the warm mobile.light/mobile.dark palettes. All must pass.
+const palettes = { light: tokens.light, dark: tokens.dark, "mobile.light": tokens.mobile.light, "mobile.dark": tokens.mobile.dark };
+for (const [mode, palette] of Object.entries(palettes)) {
   for (const [fg, bg, min] of tokens.contrastPairs) {
-    const ratio = contrast(tokens[mode][fg], tokens[mode][bg]);
-    report.push(`${mode.padEnd(5)} ${fg.padEnd(13)} on ${bg.padEnd(13)} ${ratio.toFixed(2)} (min ${min})`);
+    const ratio = contrast(palette[fg], palette[bg]);
+    report.push(`${mode.padEnd(12)} ${fg.padEnd(13)} on ${bg.padEnd(13)} ${ratio.toFixed(2)} (min ${min})`);
     if (ratio < min) failures.push(`${mode}: ${fg} on ${bg} = ${ratio.toFixed(2)} < ${min}`);
   }
-  for (const [k, v] of Object.entries(tokens[mode])) {
+  for (const [k, v] of Object.entries(palette)) {
     if (/^#(000000|FFFFFF)$/i.test(v) && ["bg"].includes(k)) failures.push(`${mode}.${k} uses pure black/white`);
   }
+}
+
+// Text on the mobile hero gradient (brand.on) must stay readable as large text at every gradient stop.
+for (const stop of ["start", "mid", "end"]) {
+  const ratio = contrast(tokens.mobile.brand.on, tokens.mobile.brand[stop]);
+  report.push(`mobile.brand on ${stop.padEnd(13)} ${ratio.toFixed(2)} (min 3)`);
+  if (ratio < 3) failures.push(`mobile.brand: on over ${stop} = ${ratio.toFixed(2)} < 3`);
 }
 
 // ---------------------------------------------------------------- outputs
@@ -83,7 +92,7 @@ ${colorKeys.map((k) => `  "${kebab(k)}": "rgb(var(--color-${kebab(k)}) / <alpha-
 `;
 
 const dartColor = (hex) => `Color(0xFF${hex.replace("#", "").toUpperCase()})`;
-const dartClass = (mode) => colorKeys.map((k) => `    ${k}: ${dartColor(tokens[mode][k])},`).join("\n");
+const dartClass = (mode) => colorKeys.map((k) => `    ${k}: ${dartColor(tokens.mobile[mode][k])},`).join("\n");
 const dart = `// ${BANNER}
 // ignore_for_file: public_member_api_docs
 import 'package:flutter/painting.dart';
@@ -104,11 +113,20 @@ ${dartClass("dark")}
   );
 }
 
+/// Brand gradient (logo, hero headers, primary call-to-action backgrounds).
+class AppBrand {
+  static const Color start = ${dartColor(tokens.mobile.brand.start)};
+  static const Color mid = ${dartColor(tokens.mobile.brand.mid)};
+  static const Color end = ${dartColor(tokens.mobile.brand.end)};
+  /// Text and icons drawn on the brand gradient (same in light and dark mode).
+  static const Color on = ${dartColor(tokens.mobile.brand.on)};
+}
+
 class AppRadius {
-  static const double sm = ${tokens.radius.sm};
-  static const double md = ${tokens.radius.md};
-  static const double lg = ${tokens.radius.lg};
-  static const double pill = ${tokens.radius.pill};
+  static const double sm = ${tokens.mobile.radius.sm};
+  static const double md = ${tokens.mobile.radius.md};
+  static const double lg = ${tokens.mobile.radius.lg};
+  static const double pill = ${tokens.mobile.radius.pill};
 }
 
 class AppSpacing {
@@ -124,7 +142,7 @@ class AppMotion {
   static const Duration base = Duration(milliseconds: ${tokens.motion.baseMs});
 }
 
-const String appFontFamily = '${tokens.font.family}';
+const String appFontFamily = '${tokens.mobile.font?.family ?? tokens.font.family}';
 `;
 
 const outputs = {
@@ -154,4 +172,4 @@ if (drift.length) {
   console.error(`\nToken outputs drifted from tokens.json: ${drift.join(", ")}. Run the generator.`);
   process.exit(1);
 }
-console.log(`\nAll ${tokens.contrastPairs.length * 2} contrast pairs pass.`);
+console.log(`\nAll ${tokens.contrastPairs.length * Object.keys(palettes).length} contrast pairs pass.`);

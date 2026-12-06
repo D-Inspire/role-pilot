@@ -1,3 +1,5 @@
+<p><img src="packages/brand/rolepilot-logo.svg" alt="RolePilot" height="64"></p>
+
 # RolePilot
 
 RolePilot is a personal AI agent with two jobs, and you stay in control of both:
@@ -35,7 +37,9 @@ uvicorn app.main:app --port 8000
 # Web (new terminal)
 cd web && npm install && npm run dev  # http://localhost:3000
 
-# Mobile (new terminal; Android emulator reaches the host at 10.0.2.2)
+# Mobile (new terminal). Without --dart-define the app uses the live API (https://api-rolepilot.duckdns.org).
+# Local backend: Android emulator → http://10.0.2.2:8000; USB phone → run `adb reverse tcp:8000 tcp:8000`, then
+# use http://localhost:8000.
 cd mobile && flutter pub get && flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000
 ```
 
@@ -48,14 +52,44 @@ To run the full stack (PostgreSQL + pgvector, Redis, worker and beat): copy `.en
 | Drafting and profile analysis | Deterministic, evidence-only templates | OpenAI or Claude (`AI_PROVIDER`), with output still passing the same risk checks |
 | Embeddings | Local feature-hashing | OpenAI embeddings |
 | Research | Labeled sample sources | Hacker News (Algolia), arXiv, Brave Search |
-| Social publishing | **Sandbox simulator** exercising the real adapter code | LinkedIn / Meta Pages / X **after** verifying API access and terms (capability flags default off) |
+| Social publishing | **Sandbox simulator** exercising the real adapter code | LinkedIn / Meta Pages / X through the operator's shared developer app (capability flags default off), **or each user's own developer app** saved in Connected accounts |
 | Job sources | Labeled sample listings and manual URL import | Remotive, Greenhouse/Lever employer boards, RSS — each enabled only after a recorded terms review |
 | Application submission | **Manual handoff** to the official page | Only via a permitted partner connector (none confirmed; see `docs/JOB_SOURCE_COMPLIANCE.md`) |
+
+## Connecting social accounts (every user, their own accounts)
+
+Anyone can create an account, connect **their own** LinkedIn, Facebook Pages or X accounts, post, and search for work.
+Each user authorizes RolePilot with OAuth; their access tokens are encrypted and stored against their RolePilot
+account, so posts always go to the accounts *they* connected.
+
+The *developer app* those users authorize can be either:
+
+- **The operator's shared app** — `LINKEDIN_CLIENT_ID`/`SECRET`, `META_APP_ID`/`SECRET`, `X_CLIENT_ID`/`SECRET` in the
+  environment, enabled with the `*_ENABLED` capability flags. One app, many users.
+- **A user's own app** — in Connected accounts (web or mobile) → *Use my own app*, the user pastes their app's ID and
+  secret and registers the redirect URL shown there with the platform. Their credentials are encrypted, never returned
+  by the API, used only for their account, and take priority over the shared app. Connections made this way are always
+  live, even while the server runs `INTEGRATIONS_MODE=sandbox` for everyone else.
+
+## Mobile app
+
+The Flutter app (`mobile/`) has every feature of the web app, with its own warm palette (`tokens.json` → `mobile`),
+Poppins type and motion that respects the system "reduce motion" setting. Builds talk to the live API
+(`https://api-rolepilot.duckdns.org`) unless `--dart-define=API_BASE_URL=…` says otherwise.
+
+```bash
+cd mobile
+flutter build apk --release                      # → build/app/outputs/flutter-apk/app-release.apk (live API)
+dart run flutter_launcher_icons                  # regenerate the launcher icon from assets/branding/
+dart run flutter_native_splash:create            # regenerate the launch screen
+```
+
+Brand assets (logo, app icon sources, favicon) live in [packages/brand](packages/brand).
 
 ## Tests
 
 ```bash
-cd backend && .venv/Scripts/python -m pytest          # 178 tests: unit, integration, security, E2E acceptance (§16.5, §B.11.3)
+cd backend && .venv/Scripts/python -m pytest          # 231 tests: unit, integration, security, E2E acceptance (§16.5, §B.11.3)
 cd web && npm test && npx playwright test             # component tests; Playwright + axe on desktop & mobile viewports
 cd mobile && flutter test && flutter test integration_test/app_flow_test.dart -d flutter-tester
 node packages/design-tokens/scripts/build.mjs --check # WCAG contrast for every token pair + drift

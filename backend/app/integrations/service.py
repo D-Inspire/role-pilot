@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import secrets
+import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from urllib.parse import urlencode
@@ -15,8 +16,9 @@ from app.core import audit
 from app.core.config import get_settings
 from app.core.errors import PolicyViolation, ValidationFailed
 from app.core.security import hash_token, token_encryptor
-from app.integrations.base import PublishError, TokenBundle, pkce_pair
-from app.integrations.registry import delete_token, get_adapter, load_token, store_token
+from app.integrations.app_credentials import user_credentials
+from app.integrations.base import PublishError, SocialAdapter, TokenBundle, pkce_pair
+from app.integrations.registry import adapter_for_account, delete_token, get_adapter, load_token, store_token
 from app.models.publishing import ConnectedAccount, OAuthState, PublishingJob
 from app.models.user import User
 
@@ -35,7 +37,8 @@ def start_connect(db: Session, user: User, platform: str, client: str = "web") -
     if platform not in ("linkedin", "facebook", "x"):
         raise ValidationFailed("Unsupported platform")
     s = get_settings()
-    if s.integrations_mode == "live" and not _live_enabled(platform):
+    own = user_credentials(db, user.id, platform)
+    if own is None and s.integrations_mode == "live" and not _live_enabled(platform):
         raise PolicyViolation(f"{platform} publishing is disabled by capability flag until its API access and "
                               "terms are verified (see SOURCE_VALIDATION.md)", code="integration_disabled")
     state = secrets.token_urlsafe(32) + (MOBILE_STATE_SUFFIX if client == "mobile" else "")
@@ -44,14 +47,20 @@ def start_connect(db: Session, user: User, platform: str, client: str = "web") -
                       code_verifier_enc=token_encryptor().encrypt_str(verifier),
                       expires_at=datetime.now(UTC) + timedelta(minutes=10)))
     db.commit()
-    adapter = get_adapter(platform)
-    if s.integrations_mode == "sandbox":
+    adapter = _connect_adapter(db, user.id, platform)
+    if adapter.sandbox:
         url = f"{s.api_base_url}{s.api_prefix}/integrations/sandbox/authorize?" + urlencode(
             {"platform": platform, "state": state})
     else:
         url = adapter.authorize(state, challenge)
-    return {"authorization_url": url, "platform": platform, "sandbox": s.integrations_mode == "sandbox",
-            "required_permissions": list(adapter.required_scopes)}
+    return {"authorization_url": url, "platform": platform, "sandbox": adapter.sandbox,
+            "own_app": own is not None, "required_permissions": list(adapter.required_scopes)}
+
+
+def _connect_adapter(db: Session, user_id: uuid.UUID, platform: str) -> SocialAdapter:
+    """A user's own developer app always connects live; otherwise the global mode and the shared app apply."""
+    own = user_credentials(db, user_id, platform)
+    return get_adapter(platform, sandbox=False, credentials=own) if own else get_adapter(platform)
 
 
 def complete_connect(db: Session, platform: str, state: str, code: str) -> list[ConnectedAccount]:
@@ -61,7 +70,7 @@ def complete_connect(db: Session, platform: str, state: str, code: str) -> list[
     rec.used_at = datetime.now(UTC)
     user = db.get(User, rec.user_id)
     assert user is not None
-    adapter = get_adapter(platform)
+    adapter = _connect_adapter(db, user.id, platform)
     verifier = token_encryptor().decrypt_str(rec.code_verifier_enc or "")
     try:
         bundle = adapter.exchange_code(code, verifier)
@@ -96,7 +105,7 @@ def complete_connect(db: Session, platform: str, state: str, code: str) -> list[
         acct.last_error = f"Missing permissions: {', '.join(missing)}" if missing else None
         acct.token_expires_at = datetime.now(UTC) + timedelta(seconds=bundle.expires_in) if bundle.expires_in else None
         acct.last_verified_at = datetime.now(UTC)
-        acct.is_sandbox = get_settings().integrations_mode == "sandbox"
+        acct.is_sandbox = adapter.sandbox
         accounts.append(acct)
     db.flush()
     for acct in accounts:
@@ -109,7 +118,7 @@ def complete_connect(db: Session, platform: str, state: str, code: str) -> list[
 
 
 def verify_account(db: Session, user: User, acct: ConnectedAccount) -> ConnectedAccount:
-    adapter = get_adapter(acct.platform)
+    adapter = adapter_for_account(db, acct)
     try:
         bundle = load_token(db, acct.token_reference)
         ids = adapter.verify_connection(bundle) if acct.account_type != "page" else [None]
@@ -148,7 +157,7 @@ def disconnect(db: Session, user: User, acct: ConnectedAccount) -> dict[str, Any
     revoked_remote = False
     try:
         bundle = load_token(db, acct.token_reference)
-        get_adapter(acct.platform).revoke_connection(bundle)
+        adapter_for_account(db, acct).revoke_connection(bundle)
         revoked_remote = True
     except Exception:
         revoked_remote = False

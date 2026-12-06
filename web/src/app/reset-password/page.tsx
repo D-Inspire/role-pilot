@@ -7,6 +7,7 @@ import { Suspense, useState } from "react";
 import { useForm } from "react-hook-form";
 import * as yup from "yup";
 
+import { BrandMark } from "@/components/ui/BrandMark";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Feedback";
 import { PasswordInput } from "@/components/ui/Field";
@@ -69,6 +70,7 @@ export default function ResetPasswordPage() {
   return (
     <main id="main" className="flex min-h-screen items-center justify-center p-4">
       <div className="w-full max-w-sm rounded-lg border border-border bg-surface p-6 shadow-soft">
+        <BrandMark size={44} className="mb-4" />
         <h1 className="text-xl font-semibold">Choose a new password</h1>
         <p className="mb-6 mt-1 text-sm text-text-muted">You&apos;ll be signed out everywhere and can sign in with the new password.</p>
         <Suspense><ResetForm /></Suspense>

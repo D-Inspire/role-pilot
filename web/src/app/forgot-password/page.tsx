@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import * as yup from "yup";
 
+import { BrandMark } from "@/components/ui/BrandMark";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Feedback";
 import { Input } from "@/components/ui/Field";
@@ -32,6 +33,7 @@ export default function ForgotPasswordPage() {
   return (
     <main id="main" className="flex min-h-screen items-center justify-center p-4">
       <div className="w-full max-w-sm rounded-lg border border-border bg-surface p-6 shadow-soft">
+        <BrandMark size={44} className="mb-4" />
         <h1 className="text-xl font-semibold">Reset your password</h1>
         <p className="mb-6 mt-1 text-sm text-text-muted">Enter your account email and we&apos;ll send you a link to choose a new password.</p>
         {result ? (
