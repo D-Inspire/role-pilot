@@ -9,6 +9,7 @@ import '../../../core/providers.dart';
 import '../../../core/status.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/ui/app_bar.dart';
 import '../../../core/ui/form_helpers.dart';
 import '../../../core/ui/motion.dart';
 import '../../../core/ui/widgets.dart';
@@ -52,7 +53,7 @@ class MoreScreen extends ConsumerWidget {
     ];
     final c = context.colors;
     return Scaffold(
-      appBar: AppBar(title: const Text('More')),
+      appBar: RpAppBar(title: const Text('More')),
       body: ListView(padding: const EdgeInsets.fromLTRB(AppSpacing.s4, 0, AppSpacing.s4, AppSpacing.s6), children: [
         const FadeSlideIn(child: GradientHero(
           padding: EdgeInsets.all(AppSpacing.s5),
@@ -129,7 +130,7 @@ class _PublishedScreenState extends ConsumerState<PublishedScreen> {
   Widget build(BuildContext context) {
     final api = ref.read(apiClientProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Published posts')),
+      appBar: RpAppBar(title: const Text('Published posts')),
       body: RefreshIndicator(
         onRefresh: () async => ref.invalidate(publishingJobsProvider),
         child: ListView(padding: const EdgeInsets.all(AppSpacing.s4), children: [
@@ -205,7 +206,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final days = [for (var i = 0; i < 7; i++) start.add(Duration(days: i))];
     const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     return Scaffold(
-      appBar: AppBar(title: const Text('Calendar')),
+      appBar: RpAppBar(title: const Text('Calendar')),
       body: AsyncBody(
         value: ref.watch(publishingJobsProvider('')),
         isStale: (d) => d.stale,
@@ -271,7 +272,7 @@ class AccountsScreen extends ConsumerWidget {
           ref.invalidate(accountsProvider);
         }, ok: ok);
     return Scaffold(
-      appBar: AppBar(title: const Text('Connected accounts')),
+      appBar: RpAppBar(title: const Text('Connected accounts')),
       body: RefreshIndicator(
         onRefresh: () async => ref.invalidate(integrationsProvider),
         child: AsyncBody(
@@ -495,7 +496,7 @@ class NotificationsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Notifications'), actions: [
+      appBar: RpAppBar(title: const Text('Notifications'), actions: [
         TextButton(
           onPressed: () async {
             await ref.read(apiClientProvider).post<Map<String, dynamic>>('/notifications/read-all');
@@ -564,7 +565,7 @@ class AnalyticsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     String pct(Object? v) => v == null ? '—' : '${((v as num) * 100).round()}%';
     return Scaffold(
-      appBar: AppBar(title: const Text('Analytics')),
+      appBar: RpAppBar(title: const Text('Analytics')),
       body: AsyncBody(
         value: ref.watch(analyticsProvider),
         onRetry: () => ref.invalidate(analyticsProvider),

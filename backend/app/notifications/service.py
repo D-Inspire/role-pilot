@@ -212,5 +212,6 @@ def send_email(to: str, subject: str, body: str) -> str:
                 smtp.login(s.smtp_username, s.smtp_password.get_secret_value())
             smtp.send_message(msg)
         return "sent"
-    except (OSError, smtplib.SMTPException):
+    except (OSError, smtplib.SMTPException) as exc:
+        log_event(logger, "email send failed", logging.WARNING, error=type(exc).__name__, smtp_host=s.smtp_host)
         return "failed"

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/network/api_client.dart';
 import '../../../core/providers.dart';
 import '../../../core/status.dart';
 import '../../../core/theme/app_tokens.dart';
@@ -30,6 +31,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     });
     try {
       await ref.read(authProvider.notifier).signIn(_email.text.trim(), _password.text);
+    } on ApiException catch (e) {
+      if (e.code == 'email_not_verified') {
+        // The server has just emailed a fresh code — continue on the verification page.
+        final email = e.details['email'] as String? ?? _email.text.trim();
+        final dev = e.details['dev_verification_code'] as String?;
+        if (mounted) context.push(Uri(path: '/verify-email', queryParameters: {'email': email, 'dev': ?dev}).toString());
+      } else {
+        setState(() => _error = errorText(e));
+      }
     } catch (e) {
       setState(() => _error = errorText(e));
     } finally {

@@ -6,6 +6,7 @@ import '../../../core/network/api_models.g.dart';
 import '../../../core/providers.dart';
 import '../../../core/status.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/ui/app_bar.dart';
 import '../../../core/ui/form_helpers.dart';
 import '../../../core/ui/widgets.dart';
 import 'auth_scaffold.dart';
@@ -200,7 +201,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Change password')),
+      appBar: RpAppBar(title: const Text('Change password')),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(AppSpacing.s5),

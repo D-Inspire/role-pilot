@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/providers.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/ui/app_bar.dart';
 import '../../../core/ui/widgets.dart';
 
 /// Unified review queue: drafts awaiting approval + application packages ready for review (D.2.1).
@@ -14,7 +15,7 @@ class ReviewScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final value = ref.watch(reviewQueueProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Review')),
+      appBar: RpAppBar(title: const Text('Review')),
       body: RefreshIndicator(
         onRefresh: () async => ref.invalidate(reviewQueueProvider),
         child: AsyncBody(

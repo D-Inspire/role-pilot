@@ -6,6 +6,7 @@ import '../../../core/network/api_models.g.dart';
 import '../../../core/providers.dart';
 import '../../../core/status.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/ui/app_bar.dart';
 import '../../../core/ui/form_helpers.dart';
 import '../../../core/ui/widgets.dart';
 
@@ -107,7 +108,7 @@ class _JobPreferencesScreenState extends ConsumerState<JobPreferencesScreen> {
   Widget build(BuildContext context) {
     final api = ref.read(apiClientProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Job preferences')),
+      appBar: RpAppBar(title: const Text('Job preferences')),
       body: AsyncBody(
         value: ref.watch(jobPreferencesProvider),
         onRetry: _refresh,
@@ -247,7 +248,7 @@ class _JobSourcesScreenState extends ConsumerState<JobSourcesScreen> {
   Widget build(BuildContext context) {
     final api = ref.read(apiClientProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Job sources')),
+      appBar: RpAppBar(title: const Text('Job sources')),
       body: AsyncBody(
         value: ref.watch(jobSourcesProvider),
         onRetry: () => ref.invalidate(jobSourcesProvider),

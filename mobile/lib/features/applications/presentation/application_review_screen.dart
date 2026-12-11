@@ -7,6 +7,7 @@ import '../../../core/providers.dart';
 import '../../../core/security/secure_screen.dart';
 import '../../../core/status.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/ui/app_bar.dart';
 import '../../../core/ui/form_helpers.dart';
 import '../../../core/ui/widgets.dart';
 import '../../jobs/presentation/job_detail_screen.dart';
@@ -79,7 +80,7 @@ class _ApplicationReviewScreenState extends ConsumerState<ApplicationReviewScree
   Widget build(BuildContext context) {
     return SecureScreen(
       child: Scaffold(
-        appBar: AppBar(title: Text(_summary == null ? 'Application' : 'Final review')),
+        appBar: RpAppBar(title: Text(_summary == null ? 'Application' : 'Final review')),
         body: AsyncBody(
           value: ref.watch(applicationProvider(widget.id)),
           onRetry: () => ref.invalidate(applicationProvider(widget.id)),

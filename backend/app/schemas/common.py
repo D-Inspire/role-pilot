@@ -99,7 +99,29 @@ class UserOut(ORM):
     onboarding_state: dict[str, Any]
     theme_preference: str
     is_admin: bool
+    email_verified: bool
     created_at: datetime
+
+
+class RegisterOut(UserOut):
+    # Development only, when no SMTP server is configured: lets sign-up be exercised locally.
+    dev_verification_code: str | None = None
+
+
+class VerifyEmailIn(BaseModel):
+    email: EmailStr
+    code: str = Field(pattern=r"^\d{6}$")
+    client: str = Field(default="web", pattern="^(web|mobile)$")
+
+
+class ResendCodeIn(BaseModel):
+    email: EmailStr
+
+
+class ResendCodeOut(BaseModel):
+    message: str
+    retry_after_seconds: int = 0
+    dev_verification_code: str | None = None
 
 
 class SettingsIn(BaseModel):

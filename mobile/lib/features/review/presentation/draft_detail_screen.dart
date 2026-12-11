@@ -7,6 +7,7 @@ import '../../../core/network/api_models.g.dart';
 import '../../../core/providers.dart';
 import '../../../core/status.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/ui/app_bar.dart';
 import '../../../core/ui/form_helpers.dart';
 import '../../../core/ui/widgets.dart';
 import 'post_photo.dart';
@@ -95,7 +96,7 @@ class _DraftDetailScreenState extends ConsumerState<DraftDetailScreen> {
     final value = ref.watch(draftProvider(widget.id));
     final api = ref.read(apiClientProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Draft')),
+      appBar: RpAppBar(title: const Text('Draft')),
       body: AsyncBody(
         value: value,
         onRetry: () => ref.invalidate(draftProvider(widget.id)),

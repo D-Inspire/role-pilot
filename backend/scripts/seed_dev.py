@@ -17,6 +17,21 @@ sys.path.insert(0, str(ROOT))
 from app.core.config import get_settings  # noqa: E402
 
 
+def _mark_verified(email: str) -> None:
+    from datetime import UTC, datetime
+
+    from sqlalchemy import func, select
+
+    from app.core.db import session_factory
+    from app.models.user import User
+
+    with session_factory()() as db:
+        user = db.scalar(select(User).where(func.lower(User.email) == email))
+        if user is not None and user.email_verified_at is None:
+            user.email_verified_at = datetime.now(UTC)
+            db.commit()
+
+
 def main() -> None:
     if get_settings().is_production:
         raise SystemExit("Refusing to seed a production database")
@@ -28,6 +43,7 @@ def main() -> None:
     with TestClient(app) as c:
         c.post("/api/v1/auth/register", json={"email": email, "password": password, "display_name": "Demo User",
                                               "timezone": "Africa/Lagos"})
+        _mark_verified(email)
         r = c.post("/api/v1/auth/login", json={"email": email, "password": password, "client": "mobile"})
         if r.status_code != 200:
             raise SystemExit(f"login failed: {r.text}")

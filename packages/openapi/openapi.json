@@ -4576,6 +4576,178 @@
         "title": "RegisterIn",
         "type": "object"
       },
+      "RegisterOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "default_length": {
+            "title": "Default Length",
+            "type": "string"
+          },
+          "dev_verification_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dev Verification Code"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "email_verified": {
+            "title": "Email Verified",
+            "type": "boolean"
+          },
+          "excluded_categories": {
+            "items": {},
+            "title": "Excluded Categories",
+            "type": "array"
+          },
+          "excluded_days": {
+            "items": {},
+            "title": "Excluded Days",
+            "type": "array"
+          },
+          "excluded_keywords": {
+            "items": {},
+            "title": "Excluded Keywords",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "integration_settings": {
+            "additionalProperties": true,
+            "title": "Integration Settings",
+            "type": "object"
+          },
+          "is_admin": {
+            "title": "Is Admin",
+            "type": "boolean"
+          },
+          "notification_preferences": {
+            "additionalProperties": true,
+            "title": "Notification Preferences",
+            "type": "object"
+          },
+          "onboarding_state": {
+            "additionalProperties": true,
+            "title": "Onboarding State",
+            "type": "object"
+          },
+          "posting_frequency_per_week": {
+            "title": "Posting Frequency Per Week",
+            "type": "integer"
+          },
+          "preferred_tone": {
+            "title": "Preferred Tone",
+            "type": "string"
+          },
+          "professional_description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Professional Description"
+          },
+          "publishing_preferences": {
+            "additionalProperties": true,
+            "title": "Publishing Preferences",
+            "type": "object"
+          },
+          "publishing_windows": {
+            "items": {},
+            "title": "Publishing Windows",
+            "type": "array"
+          },
+          "reading_level": {
+            "title": "Reading Level",
+            "type": "string"
+          },
+          "research_exclusions": {
+            "items": {},
+            "title": "Research Exclusions",
+            "type": "array"
+          },
+          "target_audience": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Audience"
+          },
+          "theme_preference": {
+            "title": "Theme Preference",
+            "type": "string"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          },
+          "topic_score_weights": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic Score Weights"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "display_name",
+          "professional_description",
+          "preferred_tone",
+          "target_audience",
+          "timezone",
+          "reading_level",
+          "default_length",
+          "publishing_preferences",
+          "posting_frequency_per_week",
+          "publishing_windows",
+          "excluded_days",
+          "integration_settings",
+          "topic_score_weights",
+          "research_exclusions",
+          "excluded_categories",
+          "excluded_keywords",
+          "notification_preferences",
+          "onboarding_state",
+          "theme_preference",
+          "is_admin",
+          "email_verified",
+          "created_at"
+        ],
+        "title": "RegisterOut",
+        "type": "object"
+      },
       "RejectIn": {
         "properties": {
           "reason": {
@@ -4592,6 +4764,49 @@
           }
         },
         "title": "RejectIn",
+        "type": "object"
+      },
+      "ResendCodeIn": {
+        "properties": {
+          "email": {
+            "format": "email",
+            "title": "Email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "title": "ResendCodeIn",
+        "type": "object"
+      },
+      "ResendCodeOut": {
+        "properties": {
+          "dev_verification_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dev Verification Code"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "retry_after_seconds": {
+            "default": 0,
+            "title": "Retry After Seconds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "title": "ResendCodeOut",
         "type": "object"
       },
       "ResetPasswordIn": {
@@ -5430,6 +5645,10 @@
             "title": "Email",
             "type": "string"
           },
+          "email_verified": {
+            "title": "Email Verified",
+            "type": "boolean"
+          },
           "excluded_categories": {
             "items": {},
             "title": "Excluded Categories",
@@ -5562,6 +5781,7 @@
           "onboarding_state",
           "theme_preference",
           "is_admin",
+          "email_verified",
           "created_at"
         ],
         "title": "UserOut",
@@ -5605,6 +5825,32 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "VerifyEmailIn": {
+        "properties": {
+          "client": {
+            "default": "web",
+            "pattern": "^(web|mobile)$",
+            "title": "Client",
+            "type": "string"
+          },
+          "code": {
+            "pattern": "^\\d{6}$",
+            "title": "Code",
+            "type": "string"
+          },
+          "email": {
+            "format": "email",
+            "title": "Email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "code"
+        ],
+        "title": "VerifyEmailIn",
         "type": "object"
       }
     }
@@ -6783,6 +7029,90 @@
         ]
       }
     },
+    "/api/v1/auth/email/resend": {
+      "post": {
+        "description": "Send a new code. Same reply whether or not the account exists (no email enumeration).",
+        "operationId": "resend_verification_api_v1_auth_email_resend_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResendCodeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResendCodeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Resend Verification",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/email/verify": {
+      "post": {
+        "description": "Confirm the email with the 6-digit code; on success the user is signed in.",
+        "operationId": "verify_email_api_v1_auth_email_verify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyEmailIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Verify Email",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/v1/auth/login": {
       "post": {
         "operationId": "login_api_v1_auth_login_post",
@@ -7147,7 +7477,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UserOut"
+                  "$ref": "#/components/schemas/RegisterOut"
                 }
               }
             },

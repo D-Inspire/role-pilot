@@ -8,6 +8,7 @@ import '../../../core/network/api_models.g.dart';
 import '../../../core/providers.dart';
 import '../../../core/status.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/ui/app_bar.dart';
 import '../../../core/ui/form_helpers.dart';
 import '../../../core/ui/widgets.dart';
 import 'knowledge_widgets.dart';
@@ -64,7 +65,7 @@ class _KnowledgeScreenState extends ConsumerState<KnowledgeScreen> with _ImportP
   Widget build(BuildContext context) {
     final profile = ref.watch(profileProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('My Knowledge')),
+      appBar: RpAppBar(title: const Text('My Knowledge')),
       body: RefreshIndicator(
         onRefresh: () async { ref.invalidate(profileProvider); ref.invalidate(importsProvider); },
         child: ListView(padding: const EdgeInsets.all(AppSpacing.s4), children: [
@@ -179,7 +180,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> with _Impor
     final activeClaims = (profile?.claims ?? const <ClaimOut>[]).where((c) => c.isActive).toList();
     final generated = profile != null && (profile.summary.isNotEmpty || activeClaims.isNotEmpty);
     return Scaffold(
-      appBar: AppBar(title: const Text('Set up RolePilot')),
+      appBar: RpAppBar(title: const Text('Set up RolePilot')),
       body: ListView(padding: const EdgeInsets.all(AppSpacing.s4), children: [
         const Text('A few steps to teach RolePilot about your work. You can change everything later.'),
         const SizedBox(height: AppSpacing.s3),

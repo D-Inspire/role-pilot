@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hmac
+import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
 from urllib.parse import quote
@@ -39,10 +40,14 @@ from app.schemas.common import (
     Message,
     RefreshIn,
     RegisterIn,
+    RegisterOut,
+    ResendCodeIn,
+    ResendCodeOut,
     ResetPasswordIn,
     SettingsIn,
     TokenOut,
     UserOut,
+    VerifyEmailIn,
 )
 
 router = APIRouter(tags=["auth"])
@@ -72,8 +77,8 @@ def _issue(db: DB, user: User, response: Response, client: str, user_agent: str 
                     expires_in=s.access_token_ttl_minutes * 60)
 
 
-@router.post("/auth/register", response_model=UserOut, status_code=201)
-def register(body: RegisterIn, db: DB, request: Request) -> User:
+@router.post("/auth/register", response_model=RegisterOut, status_code=201)
+def register(body: RegisterIn, db: DB, request: Request) -> RegisterOut:
     ratelimit.check(f"register:{request.client.host if request.client else 'x'}", 5, 3600)
     s = get_settings()
     existing_users = db.scalar(select(func.count()).select_from(User)) or 0
@@ -93,9 +98,14 @@ def register(body: RegisterIn, db: DB, request: Request) -> User:
     from app.policy.publishing_rules import get_policy
 
     get_policy(db, user)  # auto-publish disabled by default
+    dev_code = None
+    if s.require_email_verification:
+        dev_code = _send_verification_code(db, user)
+    else:
+        user.email_verified_at = datetime.now(UTC)
     audit.record(db, user_id=user.id, event_type="auth.registered", resource_type="user", resource_id=user.id)
     db.commit()
-    return user
+    return RegisterOut.model_validate(user).model_copy(update={"dev_verification_code": dev_code})
 
 
 @router.post("/auth/login", response_model=TokenOut)
@@ -108,9 +118,98 @@ def login(body: LoginIn, db: DB, request: Request, response: Response) -> TokenO
                      metadata={"ip": ip})
         db.commit()
         raise AuthError("Invalid email or password")
+    if get_settings().require_email_verification and not user.email_verified:
+        # Only after the password matched: emailing a code here can't be used to probe which emails exist.
+        dev_code = _send_verification_code(db, user)
+        db.commit()
+        raise PermissionDeniedError(
+            "Please verify your email first. We've sent a 6-digit code to your inbox.", code="email_not_verified",
+            details={"email": user.email, **({"dev_verification_code": dev_code} if dev_code else {})})
     audit.record(db, user_id=user.id, event_type="auth.login", resource_type="user", resource_id=user.id,
                  metadata={"client": body.client})
     return _issue(db, user, response, body.client, request.headers.get("user-agent"))
+
+
+def _code_hash(user: User, code: str) -> str:
+    return hash_token(f"emailcode:{user.id}:{code}")
+
+
+def _dev_mode(status: str) -> bool:
+    return status == "not_configured" and get_settings().environment in ("development", "test")
+
+
+def _send_verification_code(db: DB, user: User, *, respect_cooldown: bool = True) -> str | None:
+    """Issue and email a new 6-digit code. Within the resend cooldown the current code stays valid and nothing is
+    sent. Returns the code only in development without SMTP (so the flow can be exercised locally)."""
+    from app.notifications.service import send_email
+
+    s = get_settings()
+    now = datetime.now(UTC)
+    if (respect_cooldown and user.email_code_sent_at and user.email_code_expires_at and user.email_code_expires_at > now
+            and (now - user.email_code_sent_at).total_seconds() < s.email_code_resend_seconds):
+        return None
+    code = f"{secrets.randbelow(1_000_000):06d}"
+    user.email_code_hash = _code_hash(user, code)
+    user.email_code_expires_at = now + timedelta(minutes=s.email_code_ttl_minutes)
+    user.email_code_sent_at = now
+    user.email_code_attempts = 0
+    status = send_email(
+        user.email, f"{code} is your RolePilot verification code",
+        f"Hi {user.display_name},\n\nYour RolePilot verification code is:\n\n    {code}\n\n"
+        f"Enter it in the app or on the website to confirm your email. It expires in {s.email_code_ttl_minutes} "
+        "minutes.\n\nIf you didn't create a RolePilot account, you can ignore this email.\n")
+    audit.record(db, user_id=user.id, event_type="auth.verification_code_sent", resource_type="user",
+                 resource_id=user.id, metadata={"email_status": status})
+    return code if _dev_mode(status) else None
+
+
+@router.post("/auth/email/verify", response_model=TokenOut)
+def verify_email(body: VerifyEmailIn, db: DB, request: Request, response: Response) -> TokenOut:
+    """Confirm the email with the 6-digit code; on success the user is signed in."""
+    ip = request.client.host if request.client else "x"
+    ratelimit.check(f"verify:{ip}:{body.email.lower()}", 10, 600)
+    s = get_settings()
+    user = db.scalar(select(User).where(func.lower(User.email) == body.email.lower()))
+    invalid = ValidationFailed("That code isn't right. Check the latest email from RolePilot or request a new code.",
+                               code="invalid_code")
+    if user is None or not user.is_active:
+        raise invalid
+    if user.email_verified:
+        raise ValidationFailed("This email is already verified. Please sign in.", code="already_verified")
+    now = datetime.now(UTC)
+    if not user.email_code_hash or not user.email_code_expires_at or user.email_code_expires_at < now:
+        raise ValidationFailed("This code has expired. Request a new one.", code="code_expired")
+    if user.email_code_attempts >= s.email_code_max_attempts:
+        raise ValidationFailed("Too many wrong attempts. Request a new code.", code="code_locked")
+    if not hmac.compare_digest(user.email_code_hash, _code_hash(user, body.code)):
+        user.email_code_attempts += 1
+        db.commit()
+        raise invalid
+    user.email_verified_at = now
+    user.email_code_hash = user.email_code_expires_at = user.email_code_sent_at = None
+    user.email_code_attempts = 0
+    audit.record(db, user_id=user.id, event_type="auth.email_verified", resource_type="user", resource_id=user.id)
+    return _issue(db, user, response, body.client, request.headers.get("user-agent"))
+
+
+@router.post("/auth/email/resend", response_model=ResendCodeOut)
+def resend_verification(body: ResendCodeIn, db: DB, request: Request) -> ResendCodeOut:
+    """Send a new code. Same reply whether or not the account exists (no email enumeration)."""
+    ip = request.client.host if request.client else "x"
+    ratelimit.check(f"resend:{ip}", 10, 3600)
+    ratelimit.check(f"resend:{body.email.lower()}", 5, 3600)
+    s = get_settings()
+    reply = "If that account still needs verifying, a new code is on its way."
+    user = db.scalar(select(User).where(func.lower(User.email) == body.email.lower()))
+    if user is None or not user.is_active or user.email_verified:
+        return ResendCodeOut(message=reply)
+    now = datetime.now(UTC)
+    if user.email_code_sent_at and (now - user.email_code_sent_at).total_seconds() < s.email_code_resend_seconds:
+        wait = int(s.email_code_resend_seconds - (now - user.email_code_sent_at).total_seconds()) + 1
+        return ResendCodeOut(message=f"Please wait {wait} seconds before requesting another code.", retry_after_seconds=wait)
+    dev_code = _send_verification_code(db, user, respect_cooldown=False)
+    db.commit()
+    return ResendCodeOut(message=reply, retry_after_seconds=s.email_code_resend_seconds, dev_verification_code=dev_code)
 
 
 @router.post("/auth/refresh", response_model=TokenOut)

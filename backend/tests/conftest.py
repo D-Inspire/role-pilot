@@ -25,6 +25,7 @@ os.environ.update({
     "JOB_MANUAL_RUN_COOLDOWN_SECONDS": "0",
     "JOB_SCHEDULER_JITTER_SECONDS": "0",
     "LOG_LEVEL": "WARNING",
+    "REQUIRE_EMAIL_VERIFICATION": "false",
     "SECRET_KEY": "test-secret-key-test-secret-key-test-secret-key",
 })
 

@@ -11,7 +11,7 @@ import { BrandMark } from "@/components/ui/BrandMark";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Feedback";
 import { Input, PasswordInput } from "@/components/ui/Field";
-import { api, errorMessage } from "@/lib/api/client";
+import { api, errorCode, errorDetails, errorMessage } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth/store";
 
 const schema = yup.object({
@@ -34,6 +34,14 @@ function LoginForm() {
       const next = params.get("next");
       router.replace(next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard");
     } catch (e) {
+      if (errorCode(e) === "email_not_verified") {
+        // The server has just emailed a fresh code — continue on the verification page.
+        const details = errorDetails(e) ?? {};
+        const q = new URLSearchParams({ email: String(details.email ?? values.email) });
+        if (typeof details.dev_verification_code === "string") q.set("dev", details.dev_verification_code);
+        router.replace(`/verify-email?${q.toString()}`);
+        return;
+      }
       setError(errorMessage(e, "Sign-in failed"));
     }
   };

@@ -297,6 +297,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/email/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resend Verification
+         * @description Send a new code. Same reply whether or not the account exists (no email enumeration).
+         */
+        post: operations["resend_verification_api_v1_auth_email_resend_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/email/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify Email
+         * @description Confirm the email with the 6-digit code; on success the user is signed in.
+         */
+        post: operations["verify_email_api_v1_auth_email_verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -3353,10 +3393,99 @@ export interface components {
              */
             timezone: string;
         };
+        /** RegisterOut */
+        RegisterOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Default Length */
+            default_length: string;
+            /** Dev Verification Code */
+            dev_verification_code?: string | null;
+            /** Display Name */
+            display_name: string;
+            /** Email */
+            email: string;
+            /** Email Verified */
+            email_verified: boolean;
+            /** Excluded Categories */
+            excluded_categories: unknown[];
+            /** Excluded Days */
+            excluded_days: unknown[];
+            /** Excluded Keywords */
+            excluded_keywords: unknown[];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Integration Settings */
+            integration_settings: {
+                [key: string]: unknown;
+            };
+            /** Is Admin */
+            is_admin: boolean;
+            /** Notification Preferences */
+            notification_preferences: {
+                [key: string]: unknown;
+            };
+            /** Onboarding State */
+            onboarding_state: {
+                [key: string]: unknown;
+            };
+            /** Posting Frequency Per Week */
+            posting_frequency_per_week: number;
+            /** Preferred Tone */
+            preferred_tone: string;
+            /** Professional Description */
+            professional_description: string | null;
+            /** Publishing Preferences */
+            publishing_preferences: {
+                [key: string]: unknown;
+            };
+            /** Publishing Windows */
+            publishing_windows: unknown[];
+            /** Reading Level */
+            reading_level: string;
+            /** Research Exclusions */
+            research_exclusions: unknown[];
+            /** Target Audience */
+            target_audience: string | null;
+            /** Theme Preference */
+            theme_preference: string;
+            /** Timezone */
+            timezone: string;
+            /** Topic Score Weights */
+            topic_score_weights: {
+                [key: string]: unknown;
+            } | null;
+        };
         /** RejectIn */
         RejectIn: {
             /** Reason */
             reason?: string | null;
+        };
+        /** ResendCodeIn */
+        ResendCodeIn: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+        };
+        /** ResendCodeOut */
+        ResendCodeOut: {
+            /** Dev Verification Code */
+            dev_verification_code?: string | null;
+            /** Message */
+            message: string;
+            /**
+             * Retry After Seconds
+             * @default 0
+             */
+            retry_after_seconds: number;
         };
         /** ResetPasswordIn */
         ResetPasswordIn: {
@@ -3644,6 +3773,8 @@ export interface components {
             display_name: string;
             /** Email */
             email: string;
+            /** Email Verified */
+            email_verified: boolean;
             /** Excluded Categories */
             excluded_categories: unknown[];
             /** Excluded Days */
@@ -3708,6 +3839,21 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** VerifyEmailIn */
+        VerifyEmailIn: {
+            /**
+             * Client
+             * @default web
+             */
+            client: string;
+            /** Code */
+            code: string;
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
         };
     };
     responses: never;
@@ -4344,6 +4490,72 @@ export interface operations {
             };
         };
     };
+    resend_verification_api_v1_auth_email_resend_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResendCodeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResendCodeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_email_api_v1_auth_email_verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyEmailIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     login_api_v1_auth_login_post: {
         parameters: {
             query?: never;
@@ -4594,7 +4806,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserOut"];
+                    "application/json": components["schemas"]["RegisterOut"];
                 };
             };
             /** @description Validation Error */

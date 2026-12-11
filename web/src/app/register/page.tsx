@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Feedback";
 import { Input, PasswordInput } from "@/components/ui/Field";
 import { api, errorMessage } from "@/lib/api/client";
+import type { RegisterResult } from "@/lib/api/types";
 import { useAuth } from "@/lib/auth/store";
 
 const schema = yup.object({
@@ -30,7 +31,14 @@ export default function RegisterPage() {
     setError(null);
     try {
       const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-      await api.post("/auth/register", { ...values, timezone });
+      const user = (await api.post<RegisterResult>("/auth/register", { ...values, timezone })).data;
+      if (!user.email_verified) {
+        // A 6-digit code is on its way; the account is usable once the email is confirmed.
+        const q = new URLSearchParams({ email: user.email });
+        if (user.dev_verification_code) q.set("dev", user.dev_verification_code);
+        router.replace(`/verify-email?${q.toString()}`);
+        return;
+      }
       const r = await api.post<{ access_token: string }>("/auth/login", { email: values.email,
         password: values.password, client: "web" });
       useAuth.getState().setToken(r.data.access_token);

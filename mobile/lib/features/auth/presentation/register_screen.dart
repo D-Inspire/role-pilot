@@ -19,7 +19,7 @@ Future<String> deviceTimezone() async {
   }
 }
 
-/// Account creation (web parity: /register). Signs in on success and continues to onboarding.
+/// Account creation (web parity: /register). Continues to email verification, then onboarding.
 class RegisterScreen extends ConsumerStatefulWidget {
   const RegisterScreen({super.key});
   @override
@@ -42,7 +42,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     });
     try {
       final email = _email.text.trim();
-      await ref
+      final user = await ref
           .read(apiClientProvider)
           .post<Map<String, dynamic>>(
             '/auth/register',
@@ -53,6 +53,15 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               'timezone': await deviceTimezone(),
             },
           );
+      if (user['email_verified'] == false) {
+        // A 6-digit code is on its way; the account is usable once the email is confirmed.
+        final dev = user['dev_verification_code'] as String?;
+        if (mounted) {
+          context.pushReplacement(
+              Uri(path: '/verify-email', queryParameters: {'email': email, 'dev': ?dev}).toString());
+        }
+        return;
+      }
       await ref.read(authProvider.notifier).signIn(email, _password.text);
       if (mounted) context.go('/onboarding');
     } catch (e) {
