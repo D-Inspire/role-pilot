@@ -38,6 +38,16 @@ class User(UUIDPk, Timestamps, Base):
     theme_preference: Mapped[str] = mapped_column(String(10), default="system")
     is_admin: Mapped[bool] = mapped_column(Boolean, default=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Email verification: a short-lived 6-digit code, stored only as a keyed hash.
+    email_verified_at: Mapped[datetime | None] = mapped_column(default=None)
+    email_code_hash: Mapped[str | None] = mapped_column(String(128), default=None)
+    email_code_expires_at: Mapped[datetime | None] = mapped_column(default=None)
+    email_code_sent_at: Mapped[datetime | None] = mapped_column(default=None)
+    email_code_attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+
+    @property
+    def email_verified(self) -> bool:
+        return self.email_verified_at is not None
 
 
 class AuthSession(UUIDPk, Base):

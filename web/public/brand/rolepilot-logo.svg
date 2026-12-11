@@ -1,28 +1,27 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2030 640" role="img" aria-labelledby="t">
   <title id="t">RolePilot</title>
-  <g transform="translate(0 0) scale(0.625)">
+  <g transform="scale(0.625)">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#FF8A5C"/>
-      <stop offset="0.55" stop-color="#F46A4E"/>
-      <stop offset="1" stop-color="#D9485F"/>
+      <stop offset="0" stop-color="#1B8F66"/>
+      <stop offset="0.55" stop-color="#0E5E46"/>
+      <stop offset="1" stop-color="#073A2B"/>
     </linearGradient>
-    <radialGradient id="glow" cx="0.28" cy="0.18" r="0.75">
-      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.28"/>
+    <radialGradient id="glow" cx="0.25" cy="0.16" r="0.8">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.22"/>
       <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
     </radialGradient>
   </defs>
   <!-- Squircle tile -->
   <rect width="1024" height="1024" rx="236" fill="url(#bg)"/>
   <rect width="1024" height="1024" rx="236" fill="url(#glow)"/>
-  <!-- Flight trail: forward motion, the career "path" -->
-  <path d="M190 842 C 262 780, 316 742, 392 700" fill="none" stroke="#FFFFFF" stroke-opacity="0.72"
-        stroke-width="38" stroke-linecap="round" stroke-dasharray="1 76"/>
-  <!-- Paper plane (the co-pilot) -->
-  <path d="M786 238 L232 470 L436 556 Z" fill="#FFFFFF"/>
-  <path d="M786 238 L436 556 L520 782 Z" fill="#FFF4EC"/>
-  <path d="M436 556 L520 782 L482 610 Z" fill="#FBD3BF"/>
+  <!-- Orbit: the career journey -->
+  <path d="M807.4 459.9 A300 300 0 1 1 564.1 216.6" fill="none" stroke="#7FE3B5" stroke-width="34" stroke-linecap="round"/>
+  <!-- Destination: the next role -->
+  <circle cx="724.1" cy="299.9" r="34" fill="#F5C451"/>
+  <!-- North star: guidance -->
+  <path d="M512 250 Q540 484 724 512 Q540 540 512 774 Q484 540 300 512 Q484 484 512 250 Z" fill="#FFFFFF"/>
 </g>
   <text x="720" y="418" font-family="Poppins, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="300" font-weight="700"
-        letter-spacing="-6" fill="#2B2420">Role<tspan fill="#F0603F">Pilot</tspan></text>
+        letter-spacing="-6" fill="#12261D">Role<tspan fill="#0F6B4F">Pilot</tspan></text>
 </svg>

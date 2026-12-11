@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/network/api_models.g.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/ui/app_bar.dart';
 import '../../../core/ui/emergency_pause.dart';
 import '../../../core/ui/form_helpers.dart';
 import '../../../core/ui/widgets.dart';
@@ -46,7 +47,7 @@ class SettingsScreen extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings & Privacy')),
+      appBar: RpAppBar(title: const Text('Settings & Privacy')),
       body: AsyncBody(
         value: ref.watch(settingsProvider),
         onRetry: () => ref.invalidate(settingsProvider),

@@ -6,6 +6,7 @@ import '../../../core/network/api_models.g.dart';
 import '../../../core/providers.dart';
 import '../../../core/status.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/ui/app_bar.dart';
 import '../../../core/ui/form_helpers.dart';
 import '../../../core/ui/widgets.dart';
 
@@ -55,7 +56,7 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
   Widget build(BuildContext context) {
     final filter = (status: _status, platform: _platform);
     return Scaffold(
-      appBar: AppBar(title: const Text('Content Studio')),
+      appBar: RpAppBar(title: const Text('Content Studio')),
       body: RefreshIndicator(
         onRefresh: () async => ref.invalidate(draftsProvider(filter)),
         child: ListView(padding: const EdgeInsets.all(AppSpacing.s4), children: [

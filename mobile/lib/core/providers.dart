@@ -28,7 +28,18 @@ class AuthController extends StateNotifier<AuthStatus> {
     final api = ref.read(apiClientProvider);
     final r = await api.post<Map<String, dynamic>>('/auth/login',
         data: {'email': email, 'password': password, 'client': 'mobile'});
-    await ref.read(tokenStoreProvider).save(access: r['access_token'] as String, refresh: r['refresh_token'] as String);
+    await _signedIn(r);
+  }
+
+  /// Confirms the emailed 6-digit code; the server signs the user in on success.
+  Future<void> verifyEmail(String email, String code) async {
+    final r = await ref.read(apiClientProvider).post<Map<String, dynamic>>('/auth/email/verify',
+        data: {'email': email, 'code': code, 'client': 'mobile'});
+    await _signedIn(r);
+  }
+
+  Future<void> _signedIn(Map<String, dynamic> tokens) async {
+    await ref.read(tokenStoreProvider).save(access: tokens['access_token'] as String, refresh: tokens['refresh_token'] as String);
     state = AuthStatus.signedIn;
   }
 

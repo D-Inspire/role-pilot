@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/providers.dart';
 import '../../../core/status.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/ui/app_bar.dart';
 import '../../../core/ui/form_helpers.dart';
 import '../../../core/ui/motion.dart';
 import '../../../core/ui/widgets.dart';
@@ -35,7 +36,7 @@ class _TopicsScreenState extends ConsumerState<TopicsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Topics'), actions: [
+      appBar: RpAppBar(title: const Text('Topics'), actions: [
         IconButton(
           tooltip: 'Discover topics',
           icon: _discovering

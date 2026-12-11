@@ -83,6 +83,8 @@ ThemeData buildTheme(Brightness brightness) {
     scaffoldBackgroundColor: c.bg,
     extensions: [AppPalette(c)],
     splashFactory: InkSparkle.splashFactory,
+    // One consistent, rounded back arrow on every screen (standard and "back to Home" buttons alike).
+    actionIconTheme: ActionIconThemeData(backButtonIconBuilder: (_) => const Icon(Icons.arrow_back_rounded)),
     pageTransitionsTheme: const PageTransitionsTheme(builders: {
       TargetPlatform.android: transitions,
       TargetPlatform.iOS: transitions,

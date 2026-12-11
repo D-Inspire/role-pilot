@@ -6,6 +6,7 @@ import '../../../core/network/api_models.g.dart';
 import '../../../core/providers.dart';
 import '../../../core/status.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/ui/app_bar.dart';
 import '../../../core/ui/form_helpers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/motion.dart';
@@ -48,7 +49,7 @@ class _JobsScreenState extends ConsumerState<JobsScreen> {
   Widget build(BuildContext context) {
     final query = _query;
     return Scaffold(
-      appBar: AppBar(title: const Text('Jobs'), actions: [
+      appBar: RpAppBar(title: const Text('Jobs'), actions: [
         PopupMenuButton<String>(
           tooltip: 'More',
           onSelected: (path) => context.push(path),

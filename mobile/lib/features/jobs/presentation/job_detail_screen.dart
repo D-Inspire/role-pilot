@@ -8,6 +8,7 @@ import '../../../core/network/api_models.g.dart';
 import '../../../core/providers.dart';
 import '../../../core/status.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/ui/app_bar.dart';
 import '../../../core/ui/form_helpers.dart';
 import '../../../core/ui/widgets.dart';
 import 'jobs_screen.dart';
@@ -70,7 +71,7 @@ class JobDetailScreen extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Job')),
+      appBar: RpAppBar(title: const Text('Job')),
       body: AsyncBody(
         value: ref.watch(jobDetailProvider(id)),
         onRetry: () => ref.invalidate(jobDetailProvider(id)),

@@ -1,11 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-  <g transform="translate(512 512) scale(0.62) translate(-509 -510)">
-  <!-- Flight trail: forward motion, the career "path" -->
-  <path d="M190 842 C 262 780, 316 742, 392 700" fill="none" stroke="#FFFFFF" stroke-opacity="0.72"
-        stroke-width="38" stroke-linecap="round" stroke-dasharray="1 76"/>
-  <!-- Paper plane (the co-pilot) -->
-  <path d="M786 238 L232 470 L436 556 Z" fill="#FFFFFF"/>
-  <path d="M786 238 L436 556 L520 782 Z" fill="#FFF4EC"/>
-  <path d="M436 556 L520 782 L482 610 Z" fill="#FBD3BF"/>
+  <g transform="translate(512 512) scale(0.64) translate(-554 -495)">
+  <!-- Orbit: the career journey -->
+  <path d="M807.4 459.9 A300 300 0 1 1 564.1 216.6" fill="none" stroke="#7FE3B5" stroke-width="34" stroke-linecap="round"/>
+  <!-- Destination: the next role -->
+  <circle cx="724.1" cy="299.9" r="34" fill="#F5C451"/>
+  <!-- North star: guidance -->
+  <path d="M512 250 Q540 484 724 512 Q540 540 512 774 Q484 540 300 512 Q484 484 512 250 Z" fill="#FFFFFF"/>
 </g>
 </svg>

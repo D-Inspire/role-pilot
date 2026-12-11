@@ -6,6 +6,7 @@ import '../../../core/network/api_models.g.dart';
 import '../../../core/providers.dart';
 import '../../../core/status.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/ui/app_bar.dart';
 import '../../../core/ui/form_helpers.dart';
 import '../../../core/ui/widgets.dart';
 
@@ -20,7 +21,7 @@ class ApplicationsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Applications')),
+      appBar: RpAppBar(title: const Text('Applications')),
       body: RefreshIndicator(
         onRefresh: () async => ref.invalidate(applicationsProvider),
         child: AsyncBody(

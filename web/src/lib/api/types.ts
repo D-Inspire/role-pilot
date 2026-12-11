@@ -101,3 +101,5 @@ export type PolicySummary = {
   policy_version: number;
 };
 export type ForgotPasswordResult = S["ForgotPasswordOut"];
+export type RegisterResult = S["RegisterOut"];
+export type ResendCodeResult = S["ResendCodeOut"];

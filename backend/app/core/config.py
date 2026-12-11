@@ -40,6 +40,11 @@ class Settings(BaseSettings):
     access_token_ttl_minutes: int = 15
     refresh_token_ttl_days: int = 14
     allow_registration: bool = True  # only the first user may register unless enabled
+    # New accounts confirm their email with a 6-digit code before they can sign in (needs SMTP_* in production).
+    require_email_verification: bool = True
+    email_code_ttl_minutes: int = 15
+    email_code_resend_seconds: int = 60
+    email_code_max_attempts: int = 5
     cookie_secure: bool = False
 
     # --- encryption (token vault + document storage). Keys are kept separate from DB.

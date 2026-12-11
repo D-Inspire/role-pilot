@@ -36,7 +36,7 @@ void main() {
   testWidgets('create account validates, then registers with the device timezone', (tester) async {
     await tall(tester);
     final adapter = FakeAdapter({
-      'POST /auth/register': (_) => (201, {'id': 'u1'}),
+      'POST /auth/register': (_) => (201, {'id': 'u1', 'email': 'ada@example.com', 'email_verified': true}),
       'POST /auth/login': (_) => (200, {'access_token': 'a', 'refresh_token': 'r', 'token_type': 'bearer', 'expires_in': 900}),
     });
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
@@ -283,6 +283,6 @@ Map<String, dynamic> userJson() => {
       'default_length': 'medium', 'preferred_tone': 'thoughtful', 'reading_level': 'professional', 'professional_description': null,
       'target_audience': null, 'posting_frequency_per_week': 3, 'publishing_windows': [], 'excluded_days': [],
       'excluded_categories': [], 'excluded_keywords': [], 'research_exclusions': [], 'integration_settings': {},
-      'notification_preferences': {}, 'onboarding_state': {'completed': true}, 'publishing_preferences': {}, 'is_admin': true,
+      'notification_preferences': {}, 'onboarding_state': {'completed': true}, 'publishing_preferences': {}, 'is_admin': true, 'email_verified': true,
       'theme_preference': 'system', 'topic_score_weights': null,
     };

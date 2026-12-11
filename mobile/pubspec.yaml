@@ -63,18 +63,18 @@ flutter_launcher_icons:
   web:
     generate: true
     image_path: assets/branding/icon.png
-    background_color: "#F46A4E"
-    theme_color: "#F46A4E"
+    background_color: "#0E5E46"
+    theme_color: "#0E5E46"
 
 # Launch screen shown while the app starts. Regenerate: dart run flutter_native_splash:create
 flutter_native_splash:
-  color: "#FFF7F0"
+  color: "#F3FAF6"
   image: assets/branding/splash.png
-  color_dark: "#1E1714"
+  color_dark: "#0B2A20"
   image_dark: assets/branding/splash.png
   android_12:
-    color: "#FFF7F0"
+    color: "#F3FAF6"
     image: assets/branding/splash.png
-    color_dark: "#1E1714"
+    color_dark: "#0B2A20"
     image_dark: assets/branding/splash.png
   web: false

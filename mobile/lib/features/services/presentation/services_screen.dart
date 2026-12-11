@@ -5,6 +5,7 @@ import '../../../core/providers.dart';
 import '../../../core/status.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/ui/app_bar.dart';
 import '../../../core/ui/widgets.dart';
 
 /// Mobile twin of the web "API & Services" page: which outside services RolePilot uses, whether
@@ -58,7 +59,7 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('API & Services')),
+      appBar: RpAppBar(title: const Text('API & Services')),
       body: AsyncBody(
         value: ref.watch(servicesProvider),
         onRetry: () => ref.invalidate(servicesProvider),

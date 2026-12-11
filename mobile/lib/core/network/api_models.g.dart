@@ -2338,6 +2338,92 @@ class RegisterIn {
       };
 }
 
+class RegisterOut {
+  const RegisterOut({required this.createdAt, required this.defaultLength, this.devVerificationCode, required this.displayName, required this.email, required this.emailVerified, required this.excludedCategories, required this.excludedDays, required this.excludedKeywords, required this.id, required this.integrationSettings, required this.isAdmin, required this.notificationPreferences, required this.onboardingState, required this.postingFrequencyPerWeek, required this.preferredTone, this.professionalDescription, required this.publishingPreferences, required this.publishingWindows, required this.readingLevel, required this.researchExclusions, this.targetAudience, required this.themePreference, required this.timezone, this.topicScoreWeights});
+
+  final String createdAt;
+  final String defaultLength;
+  final String? devVerificationCode;
+  final String displayName;
+  final String email;
+  final bool emailVerified;
+  final List<dynamic> excludedCategories;
+  final List<dynamic> excludedDays;
+  final List<dynamic> excludedKeywords;
+  final String id;
+  final Map<String, dynamic> integrationSettings;
+  final bool isAdmin;
+  final Map<String, dynamic> notificationPreferences;
+  final Map<String, dynamic> onboardingState;
+  final int postingFrequencyPerWeek;
+  final String preferredTone;
+  final String? professionalDescription;
+  final Map<String, dynamic> publishingPreferences;
+  final List<dynamic> publishingWindows;
+  final String readingLevel;
+  final List<dynamic> researchExclusions;
+  final String? targetAudience;
+  final String themePreference;
+  final String timezone;
+  final Map<String, dynamic>? topicScoreWeights;
+
+  factory RegisterOut.fromJson(Map<String, dynamic> json) => RegisterOut(
+        createdAt: (json['created_at']) as String,
+        defaultLength: (json['default_length']) as String,
+        devVerificationCode: json['dev_verification_code'] == null ? null : (json['dev_verification_code']) as String,
+        displayName: (json['display_name']) as String,
+        email: (json['email']) as String,
+        emailVerified: (json['email_verified']) as bool,
+        excludedCategories: ((json['excluded_categories']) as List<dynamic>).map((e) => e).toList(),
+        excludedDays: ((json['excluded_days']) as List<dynamic>).map((e) => e).toList(),
+        excludedKeywords: ((json['excluded_keywords']) as List<dynamic>).map((e) => e).toList(),
+        id: (json['id']) as String,
+        integrationSettings: Map<String, dynamic>.from((json['integration_settings']) as Map),
+        isAdmin: (json['is_admin']) as bool,
+        notificationPreferences: Map<String, dynamic>.from((json['notification_preferences']) as Map),
+        onboardingState: Map<String, dynamic>.from((json['onboarding_state']) as Map),
+        postingFrequencyPerWeek: ((json['posting_frequency_per_week']) as num).toInt(),
+        preferredTone: (json['preferred_tone']) as String,
+        professionalDescription: json['professional_description'] == null ? null : (json['professional_description']) as String,
+        publishingPreferences: Map<String, dynamic>.from((json['publishing_preferences']) as Map),
+        publishingWindows: ((json['publishing_windows']) as List<dynamic>).map((e) => e).toList(),
+        readingLevel: (json['reading_level']) as String,
+        researchExclusions: ((json['research_exclusions']) as List<dynamic>).map((e) => e).toList(),
+        targetAudience: json['target_audience'] == null ? null : (json['target_audience']) as String,
+        themePreference: (json['theme_preference']) as String,
+        timezone: (json['timezone']) as String,
+        topicScoreWeights: json['topic_score_weights'] == null ? null : Map<String, dynamic>.from((json['topic_score_weights']) as Map),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'created_at': createdAt,
+        'default_length': defaultLength,
+        'dev_verification_code': devVerificationCode,
+        'display_name': displayName,
+        'email': email,
+        'email_verified': emailVerified,
+        'excluded_categories': excludedCategories,
+        'excluded_days': excludedDays,
+        'excluded_keywords': excludedKeywords,
+        'id': id,
+        'integration_settings': integrationSettings,
+        'is_admin': isAdmin,
+        'notification_preferences': notificationPreferences,
+        'onboarding_state': onboardingState,
+        'posting_frequency_per_week': postingFrequencyPerWeek,
+        'preferred_tone': preferredTone,
+        'professional_description': professionalDescription,
+        'publishing_preferences': publishingPreferences,
+        'publishing_windows': publishingWindows,
+        'reading_level': readingLevel,
+        'research_exclusions': researchExclusions,
+        'target_audience': targetAudience,
+        'theme_preference': themePreference,
+        'timezone': timezone,
+        'topic_score_weights': topicScoreWeights,
+      };
+}
+
 class RejectIn {
   const RejectIn({this.reason});
 
@@ -2349,6 +2435,40 @@ class RejectIn {
 
   Map<String, dynamic> toJson() => {
         'reason': reason,
+      };
+}
+
+class ResendCodeIn {
+  const ResendCodeIn({required this.email});
+
+  final String email;
+
+  factory ResendCodeIn.fromJson(Map<String, dynamic> json) => ResendCodeIn(
+        email: (json['email']) as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'email': email,
+      };
+}
+
+class ResendCodeOut {
+  const ResendCodeOut({this.devVerificationCode, required this.message, this.retryAfterSeconds});
+
+  final String? devVerificationCode;
+  final String message;
+  final int? retryAfterSeconds;
+
+  factory ResendCodeOut.fromJson(Map<String, dynamic> json) => ResendCodeOut(
+        devVerificationCode: json['dev_verification_code'] == null ? null : (json['dev_verification_code']) as String,
+        message: (json['message']) as String,
+        retryAfterSeconds: json['retry_after_seconds'] == null ? null : ((json['retry_after_seconds']) as num).toInt(),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'dev_verification_code': devVerificationCode,
+        'message': message,
+        'retry_after_seconds': retryAfterSeconds,
       };
 }
 
@@ -2790,12 +2910,13 @@ class TopicOut {
 }
 
 class UserOut {
-  const UserOut({required this.createdAt, required this.defaultLength, required this.displayName, required this.email, required this.excludedCategories, required this.excludedDays, required this.excludedKeywords, required this.id, required this.integrationSettings, required this.isAdmin, required this.notificationPreferences, required this.onboardingState, required this.postingFrequencyPerWeek, required this.preferredTone, this.professionalDescription, required this.publishingPreferences, required this.publishingWindows, required this.readingLevel, required this.researchExclusions, this.targetAudience, required this.themePreference, required this.timezone, this.topicScoreWeights});
+  const UserOut({required this.createdAt, required this.defaultLength, required this.displayName, required this.email, required this.emailVerified, required this.excludedCategories, required this.excludedDays, required this.excludedKeywords, required this.id, required this.integrationSettings, required this.isAdmin, required this.notificationPreferences, required this.onboardingState, required this.postingFrequencyPerWeek, required this.preferredTone, this.professionalDescription, required this.publishingPreferences, required this.publishingWindows, required this.readingLevel, required this.researchExclusions, this.targetAudience, required this.themePreference, required this.timezone, this.topicScoreWeights});
 
   final String createdAt;
   final String defaultLength;
   final String displayName;
   final String email;
+  final bool emailVerified;
   final List<dynamic> excludedCategories;
   final List<dynamic> excludedDays;
   final List<dynamic> excludedKeywords;
@@ -2821,6 +2942,7 @@ class UserOut {
         defaultLength: (json['default_length']) as String,
         displayName: (json['display_name']) as String,
         email: (json['email']) as String,
+        emailVerified: (json['email_verified']) as bool,
         excludedCategories: ((json['excluded_categories']) as List<dynamic>).map((e) => e).toList(),
         excludedDays: ((json['excluded_days']) as List<dynamic>).map((e) => e).toList(),
         excludedKeywords: ((json['excluded_keywords']) as List<dynamic>).map((e) => e).toList(),
@@ -2847,6 +2969,7 @@ class UserOut {
         'default_length': defaultLength,
         'display_name': displayName,
         'email': email,
+        'email_verified': emailVerified,
         'excluded_categories': excludedCategories,
         'excluded_days': excludedDays,
         'excluded_keywords': excludedKeywords,
@@ -2892,5 +3015,25 @@ class ValidationError {
         'loc': loc,
         'msg': msg,
         'type': type_,
+      };
+}
+
+class VerifyEmailIn {
+  const VerifyEmailIn({this.client, required this.code, required this.email});
+
+  final String? client;
+  final String code;
+  final String email;
+
+  factory VerifyEmailIn.fromJson(Map<String, dynamic> json) => VerifyEmailIn(
+        client: json['client'] == null ? null : (json['client']) as String,
+        code: (json['code']) as String,
+        email: (json['email']) as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'client': client,
+        'code': code,
+        'email': email,
       };
 }

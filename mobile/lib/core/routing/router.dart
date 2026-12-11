@@ -7,6 +7,7 @@ import '../../features/applications/presentation/applications_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/password_screens.dart';
 import '../../features/auth/presentation/register_screen.dart';
+import '../../features/auth/presentation/verify_email_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/jobs/presentation/job_detail_screen.dart';
 import '../../features/jobs/presentation/job_settings_screens.dart';
@@ -23,8 +24,8 @@ import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
 
 final rootNavigatorKey = GlobalKey<NavigatorState>();
-/// Reachable while signed out (account creation and the password-reset flow).
-const _publicPaths = {'/register', '/forgot-password', '/reset-password'};
+/// Reachable while signed out (account creation, email verification and the password-reset flow).
+const _publicPaths = {'/register', '/verify-email', '/forgot-password', '/reset-password'};
 
 /// Routes double as deep links (`rolepilot://app/jobs/<id>`, notification taps).
 final routerProvider = Provider<GoRouter>((ref) {
@@ -47,6 +48,8 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
       GoRoute(path: '/register', builder: (_, _) => const RegisterScreen()),
+      GoRoute(path: '/verify-email', builder: (_, s) => VerifyEmailScreen(
+          email: s.uri.queryParameters['email'] ?? '', devCode: s.uri.queryParameters['dev'])),
       GoRoute(path: '/forgot-password', builder: (_, _) => const ForgotPasswordScreen()),
       GoRoute(path: '/reset-password', builder: (_, s) => ResetPasswordScreen(token: s.uri.queryParameters['token'])),
       GoRoute(path: '/change-password', builder: (_, _) => const ChangePasswordScreen()),
@@ -119,7 +122,14 @@ class _Shell extends StatelessWidget {
     final c = context.colors;
     return Scaffold(
       extendBody: false,
-      body: shell,
+      // Android back on Review / Topics / Jobs / More returns to Home instead of closing the app.
+      body: PopScope(
+        canPop: shell.currentIndex == 0,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) shell.goBranch(0);
+        },
+        child: shell,
+      ),
       bottomNavigationBar: DecoratedBox(
         decoration: BoxDecoration(
           color: c.surface,
