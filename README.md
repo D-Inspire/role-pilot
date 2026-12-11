@@ -73,7 +73,7 @@ The *developer app* those users authorize can be either:
 
 ## Mobile app
 
-The Flutter app (`mobile/`) has every feature of the web app, with its own warm palette (`tokens.json` → `mobile`),
+The Flutter app (`mobile/`) has every feature of the web app, with its own emerald palette (`tokens.json` → `mobile`; dark mode is deep green, never black),
 Poppins type and motion that respects the system "reduce motion" setting. Builds talk to the live API
 (`https://api-rolepilot.duckdns.org`) unless `--dart-define=API_BASE_URL=…` says otherwise.
 

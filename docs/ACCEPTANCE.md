@@ -91,5 +91,5 @@ Legend: ✅ met and tested · 🟡 implemented, needs real-world verification be
 | Per-user developer app credentials for LinkedIn / Meta / X (encrypted, write-only, take priority over the shared app) | ✅ `test_users_bring_their_own_developer_app_credentials`; 🟡 live posting needs a real developer app |
 | Mobile connections return to the app (`rolepilot://app/accounts`) | ✅ `test_mobile_connect_returns_to_the_app…` |
 | Brand: logo, app icon (Android/iOS adaptive), splash screen, web favicon | ✅ `packages/brand` |
-| Mobile redesign: warm palette (`tokens.json` → `mobile`, 120 contrast pairs + brand-gradient check in CI), Poppins, page and tab transitions, reduce-motion honoured | ✅ token `--check`, golden + widget tests |
+| Mobile redesign: emerald palette with a deep-green dark mode (`tokens.json` → `mobile`, 120 contrast pairs + brand-gradient check in CI), Poppins, page and tab transitions, reduce-motion honoured | ✅ token `--check`, golden + widget tests |
 
