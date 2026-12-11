@@ -16,7 +16,8 @@ from pathlib import Path
 
 os.environ.update({"DATABASE_URL": "sqlite://", "CELERY_TASK_ALWAYS_EAGER": "true", "INTEGRATIONS_MODE": "sandbox",
                    "RESEARCH_PROVIDERS": "fixture", "AI_PROVIDER": os.environ.get("AI_PROVIDER", "local"),
-                   "STORAGE_DIR": tempfile.mkdtemp(), "LOG_LEVEL": "WARNING", "ENVIRONMENT": "test"})
+                   "STORAGE_DIR": tempfile.mkdtemp(), "LOG_LEVEL": "WARNING", "ENVIRONMENT": "test",
+                   "REQUIRE_EMAIL_VERIFICATION": "false"})
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
