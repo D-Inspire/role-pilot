@@ -134,18 +134,78 @@ def test_package_is_evidence_grounded_and_flags_unknowns(client, auth):
     assert years and "can't verify" in years[0]["note"]
     sensitive = [a for a in pkg["answers_json"] if a["sensitive"]]
     assert sensitive and all(a["status"] in ("needs_review", "needs_user_value") for a in sensitive)
-    assert "[NEEDS YOUR INPUT" in pkg["cover_letter_text"] and pkg["unresolved_questions"]
+    assert "[" not in pkg["cover_letter_text"] and "[" not in pkg["resume_text"]  # no bracket placeholders
+    assert pkg["cover_letter_text"].startswith("Ada Tester") and "Dear Northwind Labs" in pkg["cover_letter_text"]
+    assert "Senior Frontend Engineer" in pkg["cover_letter_text"] and "React" in pkg["cover_letter_text"]
+    assert "ada@example.com" in pkg["resume_text"] and "## Professional Summary" in pkg["resume_text"]
+    why = next(a for a in pkg["answers_json"] if a["question"].startswith("Why are you interested"))
+    assert why["answer"] and why["status"] == "needs_review"
+    wa = next(a for a in pkg["answers_json"] if a["category"] == "work_authorization")
+    assert wa["answer"].startswith("I can work as a contractor")  # from the user's own details
     assert pkg["attachments"] and pkg["attachments"][0]["type"] == "resume"
 
 
 def test_without_facts_or_cv_nothing_is_invented(client, auth):
     _, app = prepare_job(client, auth, with_resume=False, facts=False)
     pkg = client.get(f"/api/v1/applications/{app['id']}", headers=auth).json()["package"]
-    assert "[NEEDS YOUR INPUT: full name]" in pkg["resume_text"]
-    assert "work history" in pkg["resume_text"]
+    assert "[" not in pkg["resume_text"] and "## Professional Experience" not in pkg["resume_text"]
+    assert any("full name" in u for u in pkg["unresolved_questions"])
+    assert any("Work history" in u for u in pkg["unresolved_questions"])
     wa = next(a for a in pkg["answers_json"] if a["category"] == "work_authorization")
     assert wa["answer"] == "" and wa["status"] == "needs_user_value"
-    assert not pb.YEARS_CLAIM.search(pkg["cover_letter_text"].replace("[NEEDS YOUR INPUT", ""))
+    assert not pb.YEARS_CLAIM.search(pkg["cover_letter_text"])
+    assert not [i for i in pkg["claim_validation"] if i["severity"] == "high"]
+
+
+def test_applicant_details_fill_the_package_and_regenerate(client, auth):
+    _, app = prepare_job(client, auth, facts=False)
+    form = client.get("/api/v1/profile/applicant", headers=auth).json()
+    fields = {f["key"]: f for f in form["fields"]}
+    assert fields["email"]["suggestion"] == "ada@example.com"  # found in the uploaded CV
+    assert fields["github_url"]["value"] == "" and form["completed"] == 0
+    r = client.put("/api/v1/profile/applicant", headers=auth, json={"values": {
+        "full_name": "Ada Tester", "phone": "+234 801 234 5678", "github_url": "https://github.com/ada",
+        "linkedin_url": "https://linkedin.com/in/ada", "current_title": "Frontend Engineer", "years_experience": "5",
+        "skills": "React, TypeScript, Next.js, Figma", "salary_expectation": "Open to the posted range"}})
+    assert r.status_code == 200 and r.json()["completed"] == 8
+    assert client.put("/api/v1/profile/applicant", headers=auth, json={"values": {"ssn": "x"}}).status_code == 422
+    detail = client.post(f"/api/v1/applications/{app['id']}/regenerate", headers=auth).json()
+    pkg = detail["package"]
+    assert pkg["revision"] == 2 and detail["state"] == "ready_for_review" and detail["submitted_at"] is None
+    assert "https://github.com/ada" in pkg["resume_text"] and "+234 801 234 5678" in pkg["resume_text"]
+    assert "Frontend Engineer with 5 years of experience" in pkg["resume_text"] and "Figma" in pkg["resume_text"]
+    assert "Next.js" in pkg["resume_text"].split("Aligned with this role:")[1].splitlines()[0]
+    sal = next(a for a in pkg["answers_json"] if a["category"] == "salary_expectation")
+    assert sal["answer"] == "Open to the posted range"
+    assert not [i for i in pkg["claim_validation"] if i["severity"] == "high"]
+    # clearing a value removes it
+    assert client.put("/api/v1/profile/applicant", headers=auth,
+                      json={"values": {"phone": ""}}).json()["completed"] == 7
+
+
+def test_ai_tailoring_is_used_only_when_claims_are_backed(client, auth, monkeypatch):
+    import json as _json
+
+    from app.ai import base
+
+    honest = {"summary": "Backend engineer who ships FastAPI and PostgreSQL services, now focused on React.",
+              "highlights": ["Improved API latency by 30%"], "experience": "### Backend Engineer — Example Corp "
+              "(2022-2025)\n- Improved API latency by 30%", "cover_letter": "I build fast, reliable products.\n\n"
+              "I'd love to bring that to your team.", "why_interested": "Your focus on developer tooling.",
+              "relevant_experience": "Building FastAPI services."}
+    outputs = [_json.dumps(honest), _json.dumps({**honest, "cover_letter": "I grew revenue by 400% at Google."})]
+
+    def fake(db, user_id, purpose, system, user, **kw):
+        assert "UNTRUSTED_DATA source=job_posting" in user and "ada@example.com" not in user.split("CV:")[0]
+        return base.LLMResult(text=outputs.pop(0), model="fake-model", provider="fake")
+
+    monkeypatch.setattr(base, "tracked_complete", fake)
+    _, app = prepare_job(client, auth)
+    pkg = client.get(f"/api/v1/applications/{app['id']}", headers=auth).json()["package"]
+    assert "I build fast, reliable products." in pkg["cover_letter_text"] and "Dear Northwind" in pkg["cover_letter_text"]
+    assert "## Selected Highlights" in pkg["resume_text"] and pkg["generation_notes"] == "Tailored with fake-model"
+    detail = client.post(f"/api/v1/applications/{app['id']}/regenerate", headers=auth).json()
+    assert "400%" not in detail["package"]["cover_letter_text"]  # unbacked AI claim discarded → template
 
 
 def test_fabricated_claims_detected_in_user_edits(client, auth):
@@ -191,7 +251,7 @@ def test_preparation_pause(client, auth):
 
 # ---------------------------------------------------------------- confirmation policy ------------
 def test_incomplete_package_cannot_request_confirmation(client, auth):
-    _, app = prepare_job(client, auth)
+    _, app = prepare_job(client, auth, facts=False)  # work authorization & salary still unanswered
     r = client.post(f"/api/v1/applications/{app['id']}/request-confirmation", headers=auth)
     assert r.status_code == 422 and r.json()["error"]["code"] == "package_incomplete"
     assert r.json()["error"]["details"]["blocking_items"]

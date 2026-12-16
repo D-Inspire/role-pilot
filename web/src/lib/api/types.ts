@@ -32,6 +32,8 @@ export type Package = S["PackageOut"];
 export type Asset = S["AssetOut"];
 export type CommandResult = S["CommandOut"];
 export type Fact = S["FactOut"];
+export type Applicant = S["ApplicantOut"];
+export type ApplicantField = S["ApplicantFieldOut"];
 export type SavedSearch = S["SavedSearchOut"];
 
 /** Shape of /applications/{id}/request-confirmation (free-form dict in the API). */

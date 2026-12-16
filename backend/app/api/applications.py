@@ -62,6 +62,15 @@ def patch_package(application_id: uuid.UUID, body: PackagePatchIn, db: DB, user:
     return _detail(db, app)
 
 
+@router.post("/applications/{application_id}/regenerate", response_model=ApplicationDetailOut)
+def regenerate_package(application_id: uuid.UUID, db: DB, user: CurrentUser) -> ApplicationDetailOut:
+    """Rebuild the package from the latest Applicant details and CV (never submits)."""
+    ratelimit.check(f"regenerate:{user.id}", 30, 3600)
+    app = get_owned(db, Application, application_id, user)
+    policy.regenerate(db, user, app)
+    return _detail(db, app)
+
+
 @router.post("/applications/{application_id}/request-confirmation")
 def request_confirmation(application_id: uuid.UUID, db: DB, user: CurrentUser) -> dict[str, Any]:
     ratelimit.check(f"confirm_req:{user.id}", 30, 3600)

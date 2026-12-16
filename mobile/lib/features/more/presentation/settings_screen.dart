@@ -17,18 +17,11 @@ final jobPrefsProvider = FutureProvider.autoDispose<JobPreferencesOut>(
 final settingsProvider = FutureProvider.autoDispose<UserOut>(
     (ref) async => UserOut.fromJson(await ref.read(apiClientProvider).get<Map<String, dynamic>>('/settings')));
 
-final factsProvider = FutureProvider.autoDispose<List<FactOut>>((ref) async {
-  final r = await ref.read(apiClientProvider).get<List<dynamic>>('/profile/facts');
-  return r.map((f) => FactOut.fromJson(Map<String, dynamic>.from(f as Map))).toList();
-});
-
 final privacySummaryProvider = FutureProvider.autoDispose<Map<String, dynamic>>(
     (ref) => ref.read(apiClientProvider).get<Map<String, dynamic>>('/privacy/summary'));
 
 const _days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
 const _categories = ['contact_info', 'financial', 'government_id', 'health', 'relationships'];
-const _factKeys = ['full_name', 'email', 'phone', 'location', 'portfolio_url', 'github_url', 'linkedin_url', 'current_title',
-  'years_experience', 'work_authorization', 'sponsorship_needed', 'salary_expectation', 'notice_period'];
 
 /// Settings & Privacy (web parity: /settings).
 class SettingsScreen extends ConsumerWidget {
@@ -304,61 +297,19 @@ class _IntegrationAndNotifications extends ConsumerWidget {
   }
 }
 
-class _Facts extends ConsumerStatefulWidget {
+class _Facts extends StatelessWidget {
   const _Facts();
-  @override
-  ConsumerState<_Facts> createState() => _FactsState();
-}
-
-class _FactsState extends ConsumerState<_Facts> {
-  String _key = _factKeys.first;
-  final _value = TextEditingController();
 
   @override
-  Widget build(BuildContext context) {
-    final api = ref.read(apiClientProvider);
-    return SectionCard(
-      title: 'Verified application facts',
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('Facts you provide are the only personal details RolePilot puts in applications. Stored encrypted. Sensitive answers '
-            '(work authorization, sponsorship, salary) are still shown for review before any submission.',
-            style: Theme.of(context).textTheme.bodySmall),
-        ref.watch(factsProvider).when(
-              loading: () => const LinearProgressIndicator(),
-              error: (e, _) => Text(errorText(e)),
-              data: (facts) => Column(children: [
-                for (final f in facts)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(f.label),
-                    subtitle: Text(f.value),
-                    trailing: TextButton(
-                      onPressed: () => runAction(context, () async {
-                        await api.delete<Map<String, dynamic>>('/profile/facts/${f.factKey}');
-                        ref.invalidate(factsProvider);
-                      }, ok: 'Removed.'),
-                      child: const Text('Remove'),
-                    ),
-                  ),
-              ]),
-            ),
-        LabeledDropdown(label: 'Fact', value: _key, options: {for (final k in _factKeys) k: humanize(k)},
-            onChanged: (v) => setState(() => _key = v)),
-        TextField(controller: _value, onChanged: (_) => setState(() {}), decoration: const InputDecoration(labelText: 'Value')),
-        const SizedBox(height: AppSpacing.s2),
-        OutlinedButton(
-          onPressed: _value.text.trim().isEmpty
-              ? null
-              : () => runAction(context, () async {
-                    await api.put<Map<String, dynamic>>('/profile/facts', data: {'fact_key': _key, 'value': _value.text.trim()});
-                    _value.clear();
-                    ref.invalidate(factsProvider);
-                  }, ok: 'Saved.'),
-          child: const Text('Save fact'),
-        ),
-      ]),
-    );
-  }
+  Widget build(BuildContext context) => SectionCard(
+        title: 'Applicant details',
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('Your name, contact details, profiles, skills and common application answers live on one page and fill every '
+              'application package automatically. Stored encrypted.', style: Theme.of(context).textTheme.bodySmall),
+          const SizedBox(height: AppSpacing.s2),
+          OutlinedButton(onPressed: () => context.push('/applicant'), child: const Text('Edit applicant details')),
+        ]),
+      );
 }
 
 class _Privacy extends ConsumerStatefulWidget {

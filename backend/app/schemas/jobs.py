@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app.schemas.common import ORM
 
@@ -231,11 +231,18 @@ class SavedSearchOut(ORM):
 
 
 class FactIn(BaseModel):
-    fact_key: str = Field(pattern="^(full_name|email|phone|location|portfolio_url|github_url|linkedin_url|"
-                                  "current_title|years_experience|work_authorization|sponsorship_needed|"
-                                  "salary_expectation|notice_period)$")
-    value: str = Field(min_length=1, max_length=2000)
+    fact_key: str = Field(max_length=80)
+    value: str = Field(min_length=1, max_length=4000)
     label: str | None = Field(default=None, max_length=160)
+
+    @field_validator("fact_key")
+    @classmethod
+    def _known_key(cls, v: str) -> str:
+        from app.applications.applicant import FIELD_KEYS
+
+        if v not in FIELD_KEYS:
+            raise ValueError("unknown fact_key")
+        return v
 
 
 class FactOut(BaseModel):
@@ -244,6 +251,49 @@ class FactOut(BaseModel):
     value: str
     is_sensitive: bool
     verified_at: datetime
+
+
+class ApplicantFieldOut(BaseModel):
+    key: str
+    label: str
+    group: str
+    multiline: bool
+    hint: str
+    sensitive: bool
+    value: str
+    suggestion: str | None = None
+
+
+class ApplicantGroupOut(BaseModel):
+    key: str
+    label: str
+
+
+class ApplicantOut(BaseModel):
+    """Applicant details form: every field, its saved value and any suggestion found in the user's CV."""
+
+    groups: list[ApplicantGroupOut]
+    fields: list[ApplicantFieldOut]
+    completed: int
+    total: int
+
+
+class ApplicantIn(BaseModel):
+    """Bulk save. An empty value removes that detail."""
+
+    values: dict[str, str] = Field(max_length=60)
+
+    @field_validator("values")
+    @classmethod
+    def _known_keys(cls, v: dict[str, str]) -> dict[str, str]:
+        from app.applications.applicant import FIELD_KEYS
+
+        unknown = sorted(set(v) - FIELD_KEYS)
+        if unknown:
+            raise ValueError(f"unknown fields: {', '.join(unknown)}")
+        if any(len(x) > 4000 for x in v.values()):
+            raise ValueError("each value must be 4000 characters or fewer")
+        return {k: x.strip() for k, x in v.items()}
 
 
 # ---------------------------------------------------------------- applications --------------------
@@ -261,6 +311,7 @@ class PackageOut(ORM):
     risk_flags: list[Any]
     claim_validation: list[Any]
     package_hash: str
+    generation_notes: str | None = None
     status: str
     created_at: datetime
 

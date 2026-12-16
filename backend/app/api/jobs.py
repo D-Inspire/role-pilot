@@ -10,6 +10,7 @@ from sqlalchemy import func, select
 
 from app.applications import policy as app_policy
 from app.core import audit
+from app.core.config import get_settings
 from app.core.deps import DB, CurrentUser, get_owned
 from app.jobs import scheduler, service
 from app.models.applications import Application
@@ -188,6 +189,9 @@ def list_jobs(db: DB, user: CurrentUser, status: str | None = None, include_excl
         .where(JobMatch.user_id == user.id)
     if not include_excluded:
         stmt = stmt.where(JobMatch.hard_excluded.is_(False))
+    if get_settings().environment != "test":
+        # Sample listings point at reserved *.example domains that never resolve; keep them out of real results.
+        stmt = stmt.where(~JobListing.canonical_url.like("%.example/%"))
     if status:
         stmt = stmt.where(JobMatch.status == status)
     else:

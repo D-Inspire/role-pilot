@@ -80,6 +80,95 @@ class AppCredentialsIn {
       };
 }
 
+class ApplicantFieldOut {
+  const ApplicantFieldOut({required this.group, required this.hint, required this.key, required this.label, required this.multiline, required this.sensitive, this.suggestion, required this.value});
+
+  final String group;
+  final String hint;
+  final String key;
+  final String label;
+  final bool multiline;
+  final bool sensitive;
+  final String? suggestion;
+  final String value;
+
+  factory ApplicantFieldOut.fromJson(Map<String, dynamic> json) => ApplicantFieldOut(
+        group: (json['group']) as String,
+        hint: (json['hint']) as String,
+        key: (json['key']) as String,
+        label: (json['label']) as String,
+        multiline: (json['multiline']) as bool,
+        sensitive: (json['sensitive']) as bool,
+        suggestion: json['suggestion'] == null ? null : (json['suggestion']) as String,
+        value: (json['value']) as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'group': group,
+        'hint': hint,
+        'key': key,
+        'label': label,
+        'multiline': multiline,
+        'sensitive': sensitive,
+        'suggestion': suggestion,
+        'value': value,
+      };
+}
+
+class ApplicantGroupOut {
+  const ApplicantGroupOut({required this.key, required this.label});
+
+  final String key;
+  final String label;
+
+  factory ApplicantGroupOut.fromJson(Map<String, dynamic> json) => ApplicantGroupOut(
+        key: (json['key']) as String,
+        label: (json['label']) as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'key': key,
+        'label': label,
+      };
+}
+
+class ApplicantIn {
+  const ApplicantIn({required this.values});
+
+  final Map<String, dynamic> values;
+
+  factory ApplicantIn.fromJson(Map<String, dynamic> json) => ApplicantIn(
+        values: Map<String, dynamic>.from((json['values']) as Map),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'values': values,
+      };
+}
+
+class ApplicantOut {
+  const ApplicantOut({required this.completed, required this.fields, required this.groups, required this.total});
+
+  final int completed;
+  final List<ApplicantFieldOut> fields;
+  final List<ApplicantGroupOut> groups;
+  final int total;
+
+  factory ApplicantOut.fromJson(Map<String, dynamic> json) => ApplicantOut(
+        completed: ((json['completed']) as num).toInt(),
+        fields: ((json['fields']) as List<dynamic>).map((e) => ApplicantFieldOut.fromJson((e) as Map<String, dynamic>)).toList(),
+        groups: ((json['groups']) as List<dynamic>).map((e) => ApplicantGroupOut.fromJson((e) as Map<String, dynamic>)).toList(),
+        total: ((json['total']) as num).toInt(),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'completed': completed,
+        'fields': fields.map((e) => e.toJson()).toList(),
+        'groups': groups.map((e) => e.toJson()).toList(),
+        'total': total,
+      };
+}
+
 class ApplicationDetailOut {
   const ApplicationDetailOut({required this.createdAt, this.destinationDomain, this.destinationUrl, this.events, this.externalApplicationId, this.followUpAt, required this.id, required this.jobListingId, this.lastErrorCode, this.lastErrorMessage, this.listing, required this.outcomeStatus, this.package, this.packageId, this.requiredUserAction, required this.state, required this.submissionMode, this.submittedAt, required this.updatedAt});
 
@@ -1937,7 +2026,7 @@ class NotificationOut {
 }
 
 class PackageOut {
-  const PackageOut({required this.answersJson, required this.attachments, required this.checklist, required this.claimValidation, required this.coverLetterText, required this.createdAt, required this.id, required this.packageHash, required this.requirementMatrixJson, this.resumeAssetId, required this.resumeText, required this.revision, required this.riskFlags, required this.status, required this.unresolvedQuestions});
+  const PackageOut({required this.answersJson, required this.attachments, required this.checklist, required this.claimValidation, required this.coverLetterText, required this.createdAt, this.generationNotes, required this.id, required this.packageHash, required this.requirementMatrixJson, this.resumeAssetId, required this.resumeText, required this.revision, required this.riskFlags, required this.status, required this.unresolvedQuestions});
 
   final List<dynamic> answersJson;
   final List<dynamic> attachments;
@@ -1945,6 +2034,7 @@ class PackageOut {
   final List<dynamic> claimValidation;
   final String coverLetterText;
   final String createdAt;
+  final String? generationNotes;
   final String id;
   final String packageHash;
   final List<dynamic> requirementMatrixJson;
@@ -1962,6 +2052,7 @@ class PackageOut {
         claimValidation: ((json['claim_validation']) as List<dynamic>).map((e) => e).toList(),
         coverLetterText: (json['cover_letter_text']) as String,
         createdAt: (json['created_at']) as String,
+        generationNotes: json['generation_notes'] == null ? null : (json['generation_notes']) as String,
         id: (json['id']) as String,
         packageHash: (json['package_hash']) as String,
         requirementMatrixJson: ((json['requirement_matrix_json']) as List<dynamic>).map((e) => e).toList(),
@@ -1980,6 +2071,7 @@ class PackageOut {
         'claim_validation': claimValidation,
         'cover_letter_text': coverLetterText,
         'created_at': createdAt,
+        'generation_notes': generationNotes,
         'id': id,
         'package_hash': packageHash,
         'requirement_matrix_json': requirementMatrixJson,

@@ -34,7 +34,9 @@ export default function JobsPage() {
     setBusy(true); setMsg(null);
     try {
       const r = (await api.post<{ sources: number }>("/jobs/search-runs", {})).data;
-      setMsg({ tone: "success", text: `Searching ${r.sources} enabled source(s). Results appear as they arrive.` });
+      setMsg(r.sources > 0
+        ? { tone: "success", text: `Searching ${r.sources} enabled source(s). Results appear as they arrive.` }
+        : { tone: "danger", text: "No job sources are enabled yet. Open Sources, approve the terms for a source such as Remotive, then enable it." });
       setTimeout(() => mutate(), 1500);
     } catch (e) { setMsg({ tone: "danger", text: errorMessage(e) }); } finally { setBusy(false); }
   };

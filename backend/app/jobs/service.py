@@ -168,10 +168,13 @@ def ensure_sources(db: Session) -> list[JobSource]:
                 src.terms_review_status = "approved"
                 src.terms_review_notes = "Internal source; no third-party terms apply"
                 src.terms_reviewed_at = datetime.now(UTC)
-                src.enabled = key == "manual" or s.environment in ("development", "test")
+                # Sample listings use unreachable *.example links, so they only run in automated tests.
+                src.enabled = key == "manual" or s.environment == "test"
             db.add(src)
         else:
             src.capabilities_json = conn.capabilities()
+            if key == "fixture" and src.enabled and s.environment != "test":
+                src.enabled = False  # retire sample data that older versions enabled in development
             if key in configs:
                 src.config_json = {**(src.config_json or {}), **{k: v for k, v in configs[key].items() if v}}
     db.commit()

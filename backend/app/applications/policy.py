@@ -160,13 +160,33 @@ def _build_package(db: Session, user: User, listing: JobListing, app: Applicatio
     resume = _default_resume(db, user, resume_asset_id)
     ev = pb.gather_evidence(db, user, resume)
     matrix = pb.requirement_matrix(listing, ev)
-    resume_text, _ = pb.build_resume_variant(listing, ev, matrix)
-    cover, _ = pb.build_cover_letter(listing, ev, matrix, concise)
-    answers, _ = pb.build_answers(listing, ev, matrix)
+    resume_text, cover, answers, unresolved, model = pb.build_tailored(db, user, listing, ev, matrix, concise)
     attachments = [{"asset_id": str(resume.id), "filename": resume.filename, "content_hash": resume.content_hash,
                     "type": "resume"}] if resume else []
     return _save_revision(db, user, listing, app, resume, resume_text, cover, answers, matrix, attachments,
-                          [], ev)
+                          unresolved, ev, note=f"Tailored with {model}" if model else None)
+
+
+def regenerate(db: Session, user: User, app: Application) -> ApplicationPackage:
+    """Rebuild the package from the latest Applicant details and CV. Like any edit it invalidates earlier
+    confirmations and never submits."""
+    if app.state in ("submitting", "submitted", "outcome_unknown", "archived"):
+        raise PolicyViolation(f"Cannot regenerate an application that is {app.state}", code="invalid_state")
+    if _prefs(db, user).preparation_paused:
+        raise PolicyViolation("Application preparation is paused", code="preparation_paused")
+    listing = db.get(JobListing, app.job_listing_id)
+    if listing is None:
+        raise NotFoundError("Job listing not found")
+    prev = current_package(db, app)
+    invalidated = invalidate_confirmations(db, app, "package regenerated")
+    if app.state != "preparing":
+        transition(app, "preparing")
+    pkg = _build_package(db, user, listing, app, resume_asset_id=prev.resume_asset_id if prev else None,
+                         concise=False)
+    transition(app, "ready_for_review")
+    event(db, app, "package_regenerated", revision=pkg.revision, confirmations_invalidated=invalidated)
+    db.commit()
+    return pkg
 
 
 def _save_revision(db: Session, user: User, listing: JobListing, app: Application, resume: ApplicationAsset | None,
