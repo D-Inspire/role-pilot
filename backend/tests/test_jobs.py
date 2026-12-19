@@ -412,3 +412,18 @@ def test_listing_db_uniqueness(db):
         db.commit()
     db.rollback()
     assert db.scalars(select(JobMatch)).all() == []
+
+
+def test_sample_listings_stay_out_of_real_environments(client, auth, db, monkeypatch):
+    """Bundled sample jobs use unreachable *.example links: never enabled or shown outside tests."""
+    from app.core.config import get_settings
+    from app.jobs.service import ensure_sources
+
+    setup_jobs(client, auth)
+    run_search(client, auth)
+    assert any(".example/" in j["listing"]["canonical_url"] for j in jobs_by_title(client, auth).values())
+    monkeypatch.setattr(get_settings(), "environment", "development")
+    r = client.get("/api/v1/jobs", headers=auth, params={"include_excluded": True}).json()
+    assert r["items"] == [] or not any(".example/" in i["listing"]["canonical_url"] for i in r["items"])
+    fixture = next(s for s in ensure_sources(db) if s.provider_key == "fixture")
+    assert fixture.enabled is False

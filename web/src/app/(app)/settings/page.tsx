@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
@@ -9,12 +10,10 @@ import { Notice, Skeleton } from "@/components/ui/Feedback";
 import { Checkbox, Input, PasswordInput, Select, Textarea } from "@/components/ui/Field";
 import { api, errorMessage } from "@/lib/api/client";
 import { useApi } from "@/lib/api/hooks";
-import type { Fact, PolicySummary, User } from "@/lib/api/types";
+import type { PolicySummary, User } from "@/lib/api/types";
 
 const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 const CATEGORIES = ["contact_info", "financial", "government_id", "health", "relationships"];
-const FACT_KEYS = ["full_name", "email", "phone", "location", "portfolio_url", "github_url", "linkedin_url", "current_title",
-  "years_experience", "work_authorization", "sponsorship_needed", "salary_expectation", "notice_period"];
 const csv = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
 
 function useStatus() {
@@ -176,24 +175,11 @@ function IntegrationAndNotifications({ user, refresh }: { user: User; refresh: (
 }
 
 function Facts() {
-  const { data, mutate } = useApi<Fact[]>("/profile/facts");
-  const [key, setKey] = useState(FACT_KEYS[0]!);
-  const [value, setValue] = useState("");
-  const s = useStatus();
   return (
-    <Card title="Verified application facts">
-      <p className="text-sm text-text-muted">Facts you provide are the only personal details RolePilot puts in applications. Stored encrypted.
-        Sensitive answers (work authorization, sponsorship, salary) are still shown for review before any submission.</p>
-      <ul className="mt-3 divide-y divide-border text-sm">{(data ?? []).map((f) => (
-        <li key={f.fact_key} className="flex items-center justify-between gap-2 py-2"><span><strong>{f.label}:</strong> {f.value}</span>
-          <Button size="sm" variant="quiet" onClick={() => s.run(async () => { await api.delete(`/profile/facts/${f.fact_key}`); await mutate(); }, "Removed.")}>Remove</Button></li>))}</ul>
-      <div className="mt-3 grid gap-2 sm:grid-cols-[200px_1fr_auto] sm:items-end">
-        <Select label="Fact" value={key} onChange={(e) => setKey(e.target.value)} options={FACT_KEYS.map((k) => ({ value: k, label: k.replace(/_/g, " ") }))} />
-        <Input label="Value" value={value} onChange={(e) => setValue(e.target.value)} />
-        <Button onClick={() => s.run(async () => { await api.put("/profile/facts", { fact_key: key, value }); setValue(""); await mutate(); })}
-          disabled={!value.trim()}>Save fact</Button>
-      </div>
-      <div className="mt-2">{s.node}</div>
+    <Card title="Applicant details">
+      <p className="text-sm text-text-muted">Your name, contact details, profiles, skills and common application answers live on one page and
+        fill every application package automatically. Stored encrypted.</p>
+      <Link href="/applicant" className="mt-3 inline-block text-sm font-medium">Edit applicant details</Link>
     </Card>
   );
 }

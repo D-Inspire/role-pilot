@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_models.g.dart';
@@ -11,6 +12,7 @@ import '../../../core/ui/app_bar.dart';
 import '../../../core/ui/form_helpers.dart';
 import '../../../core/ui/widgets.dart';
 import '../../jobs/presentation/job_detail_screen.dart';
+import 'document_preview.dart';
 
 final applicationProvider = FutureProvider.autoDispose.family<ApplicationDetailOut, String>((ref, id) async =>
     ApplicationDetailOut.fromJson(await ref.read(apiClientProvider).get<Map<String, dynamic>>('/applications/$id')));
@@ -32,6 +34,7 @@ class _ApplicationReviewScreenState extends ConsumerState<ApplicationReviewScree
   bool _busy = false;
   String? _error;
   int? _loadedRevision;
+  bool _editing = false;
   final _resume = TextEditingController();
   final _cover = TextEditingController();
   final _reference = TextEditingController();
@@ -165,14 +168,35 @@ class _ApplicationReviewScreenState extends ConsumerState<ApplicationReviewScree
         SectionCard(
           title: 'Package · revision ${pkg.revision}',
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('Anything marked [NEEDS YOUR INPUT: …] must be written by you. RolePilot never invents employers, dates, '
-                'credentials, years of experience or results.', style: Theme.of(context).textTheme.bodySmall),
+            Text('Tailored to this job from your CV and applicant details'
+                '${pkg.generationNotes?.startsWith('Tailored with') == true ? ' with AI assistance' : ''}. RolePilot never invents '
+                'employers, dates, credentials, years of experience or results — review everything and edit freely before you submit.',
+                style: Theme.of(context).textTheme.bodySmall),
+            const SizedBox(height: AppSpacing.s2),
+            SegmentedButton<bool>(
+              segments: const [
+                ButtonSegment(value: false, label: Text('Preview'), icon: Icon(Icons.visibility_outlined)),
+                ButtonSegment(value: true, label: Text('Edit'), icon: Icon(Icons.edit_outlined)),
+              ],
+              selected: {_editing},
+              onSelectionChanged: (v) => setState(() => _editing = v.first),
+            ),
             const SizedBox(height: AppSpacing.s3),
-            TextField(controller: _resume, minLines: 6, maxLines: 20, onChanged: (_) => setState(() {}),
-                decoration: const InputDecoration(labelText: 'CV variant')),
-            const SizedBox(height: AppSpacing.s3),
-            TextField(controller: _cover, minLines: 6, maxLines: 20, onChanged: (_) => setState(() {}),
-                decoration: const InputDecoration(labelText: 'Cover letter')),
+            if (_editing) ...[
+              TextField(controller: _resume, minLines: 6, maxLines: 20, onChanged: (_) => setState(() {}),
+                  decoration: const InputDecoration(labelText: 'CV variant')),
+              const SizedBox(height: AppSpacing.s3),
+              TextField(controller: _cover, minLines: 6, maxLines: 20, onChanged: (_) => setState(() {}),
+                  decoration: const InputDecoration(labelText: 'Cover letter')),
+            ] else ...[
+              Text('CV variant', style: Theme.of(context).textTheme.titleSmall),
+              const SizedBox(height: AppSpacing.s2),
+              DocumentPreview(text: _resume.text),
+              const SizedBox(height: AppSpacing.s3),
+              Text('Cover letter', style: Theme.of(context).textTheme.titleSmall),
+              const SizedBox(height: AppSpacing.s2),
+              DocumentPreview(text: _cover.text),
+            ],
             const SizedBox(height: AppSpacing.s3),
             Text('Answers', style: Theme.of(context).textTheme.titleSmall),
             for (final a in _answers)
@@ -211,6 +235,13 @@ class _ApplicationReviewScreenState extends ConsumerState<ApplicationReviewScree
                         data: {'instruction': 'make the cover letter more concise'}), 'Cover letter shortened.'),
                 child: const Text('Make cover letter concise'),
               ),
+              OutlinedButton(
+                onPressed: _busy || const ['submitting', 'submitted', 'outcome_unknown', 'archived'].contains(app.state)
+                    ? null
+                    : () => _act(() => api.post<Map<String, dynamic>>('/applications/${widget.id}/regenerate'),
+                        'Regenerated from your latest CV and applicant details. Any earlier confirmation is no longer valid.'),
+                child: const Text('Regenerate with my latest details'),
+              ),
             ]),
           ]),
         ),
@@ -243,6 +274,8 @@ class _ApplicationReviewScreenState extends ConsumerState<ApplicationReviewScree
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             if (pkg.unresolvedQuestions.isEmpty) const Text('Nothing outstanding.'),
             for (final q in pkg.unresolvedQuestions.cast<String>()) Text('• $q'),
+            if (pkg.unresolvedQuestions.isNotEmpty)
+              TextButton(onPressed: () => context.push('/applicant'), child: const Text('Add missing details')),
           ]),
         ),
         const SizedBox(height: AppSpacing.s3),

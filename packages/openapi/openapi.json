@@ -136,6 +136,131 @@
         "title": "AppCredentialsIn",
         "type": "object"
       },
+      "ApplicantFieldOut": {
+        "properties": {
+          "group": {
+            "title": "Group",
+            "type": "string"
+          },
+          "hint": {
+            "title": "Hint",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "multiline": {
+            "title": "Multiline",
+            "type": "boolean"
+          },
+          "sensitive": {
+            "title": "Sensitive",
+            "type": "boolean"
+          },
+          "suggestion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggestion"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "group",
+          "multiline",
+          "hint",
+          "sensitive",
+          "value"
+        ],
+        "title": "ApplicantFieldOut",
+        "type": "object"
+      },
+      "ApplicantGroupOut": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label"
+        ],
+        "title": "ApplicantGroupOut",
+        "type": "object"
+      },
+      "ApplicantIn": {
+        "description": "Bulk save. An empty value removes that detail.",
+        "properties": {
+          "values": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "maxProperties": 60,
+            "title": "Values",
+            "type": "object"
+          }
+        },
+        "required": [
+          "values"
+        ],
+        "title": "ApplicantIn",
+        "type": "object"
+      },
+      "ApplicantOut": {
+        "description": "Applicant details form: every field, its saved value and any suggestion found in the user's CV.",
+        "properties": {
+          "completed": {
+            "title": "Completed",
+            "type": "integer"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/ApplicantFieldOut"
+            },
+            "title": "Fields",
+            "type": "array"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/ApplicantGroupOut"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "groups",
+          "fields",
+          "completed",
+          "total"
+        ],
+        "title": "ApplicantOut",
+        "type": "object"
+      },
       "ApplicationDetailOut": {
         "properties": {
           "created_at": {
@@ -2111,7 +2236,7 @@
       "FactIn": {
         "properties": {
           "fact_key": {
-            "pattern": "^(full_name|email|phone|location|portfolio_url|github_url|linkedin_url|current_title|years_experience|work_authorization|sponsorship_needed|salary_expectation|notice_period)$",
+            "maxLength": 80,
             "title": "Fact Key",
             "type": "string"
           },
@@ -2128,7 +2253,7 @@
             "title": "Label"
           },
           "value": {
-            "maxLength": 2000,
+            "maxLength": 4000,
             "minLength": 1,
             "title": "Value",
             "type": "string"
@@ -3845,6 +3970,17 @@
             "format": "date-time",
             "title": "Created At",
             "type": "string"
+          },
+          "generation_notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generation Notes"
           },
           "id": {
             "format": "uuid",
@@ -6483,6 +6619,66 @@
           }
         },
         "summary": "Reconcile",
+        "tags": [
+          "applications"
+        ]
+      }
+    },
+    "/api/v1/applications/{application_id}/regenerate": {
+      "post": {
+        "description": "Rebuild the package from the latest Applicant details and CV (never submits).",
+        "operationId": "regenerate_package_api_v1_applications__application_id__regenerate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Application Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Regenerate Package",
         "tags": [
           "applications"
         ]
@@ -12112,6 +12308,113 @@
           }
         },
         "summary": "Analyze",
+        "tags": [
+          "profile"
+        ]
+      }
+    },
+    "/api/v1/profile/applicant": {
+      "get": {
+        "description": "Applicant details used to fill every application package.",
+        "operationId": "get_applicant_api_v1_profile_applicant_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicantOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Applicant",
+        "tags": [
+          "profile"
+        ]
+      },
+      "put": {
+        "operationId": "put_applicant_api_v1_profile_applicant_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicantIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicantOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Applicant",
         "tags": [
           "profile"
         ]

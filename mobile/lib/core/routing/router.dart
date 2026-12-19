@@ -82,6 +82,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/jobs-sources', builder: (_, _) => const JobSourcesScreen()),
       GoRoute(path: '/analytics', builder: (_, _) => const AnalyticsScreen()),
       GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
+      GoRoute(path: '/applicant', builder: (_, _) => const ApplicantScreen()),
       GoRoute(path: '/services', builder: (_, _) => const ServicesScreen()),
     ],
   );

@@ -21,6 +21,7 @@ import {
   FiMenu,
   FiSend,
   FiSettings,
+  FiUser,
   FiX,
 } from "react-icons/fi";
 
@@ -43,6 +44,7 @@ const NAV = [
   { href: "/published", label: "Published Posts", icon: FiSend },
   { href: "/analytics", label: "Analytics", icon: FiBarChart2 },
   { href: "/jobs", label: "Remote Jobs", icon: FiBriefcase },
+  { href: "/applicant", label: "Applicant Details", icon: FiUser },
   { href: "/accounts", label: "Connected Accounts", icon: FiLink },
   { href: "/services", label: "API & Services", icon: FiActivity },
   { href: "/settings", label: "Settings and Privacy", icon: FiSettings },

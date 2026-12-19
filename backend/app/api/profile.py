@@ -8,6 +8,7 @@ from typing import Any
 from fastapi import APIRouter, Query
 from sqlalchemy import select
 
+from app.applications import applicant
 from app.core import audit
 from app.core.deps import DB, CurrentUser, get_owned
 from app.core.errors import NotFoundError
@@ -17,10 +18,10 @@ from app.models.jobs import VerifiedFact
 from app.models.knowledge import ContentPillar, ProfileClaim
 from app.schemas.common import Message
 from app.schemas.content import ClaimCreateIn, ClaimOut, ClaimPatchIn, PillarOut, PillarPatchIn, ProfileOut
-from app.schemas.jobs import FactIn, FactOut
+from app.schemas.jobs import ApplicantIn, ApplicantOut, FactIn, FactOut
 
 router = APIRouter(tags=["profile"])
-SENSITIVE_FACTS = {"work_authorization", "sponsorship_needed", "salary_expectation", "phone"}
+SENSITIVE_FACTS = applicant.SENSITIVE
 
 
 @router.get("/profile", response_model=ProfileOut)
@@ -71,7 +72,7 @@ def put_fact(body: FactIn, db: DB, user: CurrentUser) -> dict[str, Any]:
         fact = VerifiedFact(user_id=user.id, fact_key=body.fact_key, value_enc=body.value)
         db.add(fact)
     fact.value_enc = body.value
-    fact.label = body.label or body.fact_key.replace("_", " ").title()
+    fact.label = body.label or applicant.LABELS.get(body.fact_key, body.fact_key.replace("_", " ").title())
     fact.is_sensitive = body.fact_key in SENSITIVE_FACTS
     audit.record(db, user_id=user.id, event_type="facts.updated", resource_type="verified_fact",
                  metadata={"key": body.fact_key})
@@ -88,3 +89,49 @@ def delete_fact(fact_key: str, db: DB, user: CurrentUser) -> Message:
     db.delete(fact)
     db.commit()
     return Message(message="Deleted")
+
+
+def _cv_suggestions(db: DB, user: CurrentUser) -> dict[str, str]:
+    from app.applications.assets import read_asset_text
+    from app.applications.policy import _default_resume
+
+    resume = _default_resume(db, user, None)
+    return applicant.extract_from_cv(read_asset_text(resume)) if resume else {}
+
+
+def _applicant(db: DB, user: CurrentUser) -> dict[str, Any]:
+    facts = db.scalars(select(VerifiedFact).where(VerifiedFact.user_id == user.id)).all()
+    return applicant.describe({f.fact_key: f.value_enc for f in facts}, _cv_suggestions(db, user))
+
+
+@router.get("/profile/applicant", response_model=ApplicantOut)
+def get_applicant(db: DB, user: CurrentUser) -> dict[str, Any]:
+    """Applicant details used to fill every application package."""
+    return _applicant(db, user)
+
+
+@router.put("/profile/applicant", response_model=ApplicantOut)
+def put_applicant(body: ApplicantIn, db: DB, user: CurrentUser) -> dict[str, Any]:
+    existing = {f.fact_key: f for f in db.scalars(select(VerifiedFact).where(VerifiedFact.user_id == user.id))}
+    changed: list[str] = []
+    for key, value in body.values.items():
+        fact = existing.get(key)
+        if not value:
+            if fact is not None:
+                db.delete(fact)
+                changed.append(key)
+            continue
+        if fact is None:
+            fact = VerifiedFact(user_id=user.id, fact_key=key, value_enc=value)
+            db.add(fact)
+        elif fact.value_enc == value:
+            continue
+        fact.value_enc = value
+        fact.label = applicant.LABELS[key]
+        fact.is_sensitive = key in applicant.SENSITIVE
+        changed.append(key)
+    if changed:  # keys only — values are personal data and never logged
+        audit.record(db, user_id=user.id, event_type="facts.updated", resource_type="verified_fact",
+                     metadata={"keys": sorted(changed)})
+    db.commit()
+    return _applicant(db, user)

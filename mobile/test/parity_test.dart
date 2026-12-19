@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rolepilot_mobile/features/applications/presentation/document_preview.dart';
 import 'package:rolepilot_mobile/features/auth/presentation/login_screen.dart';
 import 'package:rolepilot_mobile/features/auth/presentation/register_screen.dart';
 import 'package:rolepilot_mobile/features/knowledge/presentation/knowledge_screen.dart';
@@ -159,28 +160,45 @@ void main() {
     expect(adapter.calls.last.queryParameters, {'status': 'needs_review'});
   });
 
-  testWidgets('settings saves a verified application fact', (tester) async {
+  testWidgets('applicant details offers CV suggestions and saves only changed fields', (tester) async {
     await tall(tester);
+    Map<String, dynamic> field(String key, String label, String group, {String value = '', String? suggestion}) => {
+          'key': key, 'label': label, 'group': group, 'multiline': false, 'hint': '', 'sensitive': false,
+          'value': value, 'suggestion': suggestion,
+        };
+    final form = {
+      'groups': [{'key': 'personal', 'label': 'Personal details'}, {'key': 'links', 'label': 'Online profiles'}],
+      'fields': [
+        field('full_name', 'Full name', 'personal', value: 'Ada'),
+        field('email', 'Email', 'personal', suggestion: 'ada@example.com'),
+        field('github_url', 'GitHub', 'links'),
+      ],
+      'completed': 1, 'total': 3,
+    };
     final adapter = FakeAdapter({
-      'GET /settings': (_) => (200, userJson()),
-      'GET /jobs/preferences': (_) => (404, {'error': {'code': 'not_found', 'message': 'none'}}),
-      'GET /publishing/policy': (_) => (200, policyJson()),
-      'GET /profile/facts': (_) => (200, []),
-      'GET /privacy/summary': (_) => (404, {'error': {'code': 'not_found', 'message': 'none'}}),
-      'GET /dashboard': (_) => (200, dashboardJson()),
-      'PUT /profile/facts': (_) => (200, {'fact_key': 'full_name', 'label': 'Full name', 'value': 'Ada', 'is_sensitive': false,
-            'verified_at': '2026-11-10T00:00:00Z'}),
+      'GET /profile/applicant': (_) => (200, form),
+      'PUT /profile/applicant': (_) => (200, form),
     });
-    await tester.pumpWidget(wrap(const SettingsScreen(), fakeOverrides(adapter)));
+    await tester.pumpWidget(wrap(const ApplicantScreen(), fakeOverrides(adapter)));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.widgetWithText(TextField, 'Value'));
-    await tester.enterText(find.widgetWithText(TextField, 'Value'), 'Ada Lovelace');
+    expect(find.textContaining('Found in your CV: Email'), findsOneWidget);
+    await tester.tap(find.text('Use details from my CV'));
     await tester.pump();
-    await tester.ensureVisible(find.text('Save fact'));
-    await tester.tap(find.text('Save fact'));
+    await tester.enterText(find.widgetWithText(TextField, 'GitHub'), 'https://github.com/ada');
+    await tester.pump();
+    await tester.ensureVisible(find.text('Save details'));
+    await tester.tap(find.text('Save details'));
     await tester.pumpAndSettle();
-    expect(adapter.calls.firstWhere((c) => c.method == 'PUT' && c.path == '/profile/facts').data,
-        {'fact_key': 'full_name', 'value': 'Ada Lovelace'});
+    expect(adapter.calls.firstWhere((c) => c.method == 'PUT' && c.path == '/profile/applicant').data,
+        {'values': {'email': 'ada@example.com', 'github_url': 'https://github.com/ada'}});
+  });
+
+  testWidgets('document preview renders headings, bullets and bold text', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: DocumentPreview(
+        text: '# Ada Tester\n## Core Skills\n**Aligned with this role:** React\n- Built APIs'))));
+    expect(find.text('Ada Tester'), findsOneWidget);
+    expect(find.text('CORE SKILLS'), findsOneWidget);
+    expect(find.textContaining('Built APIs', findRichText: true), findsOneWidget);
   });
 }
 

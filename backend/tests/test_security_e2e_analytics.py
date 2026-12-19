@@ -232,7 +232,8 @@ def test_e2e_jobs_acceptance(client, auth, db):
     fe = next(v for t, v in jobs.items() if t.startswith("Senior Frontend"))
     app = client.post(f"/api/v1/jobs/{fe['listing']['id']}/prepare-application", headers=auth).json()
     pkg = client.get(f"/api/v1/applications/{app['id']}", headers=auth).json()["package"]
-    assert not [i for i in pkg["claim_validation"] if i["severity"] == "high"] and pkg["unresolved_questions"]
+    assert not [i for i in pkg["claim_validation"] if i["severity"] == "high"]
+    assert "[NEEDS YOUR INPUT" not in pkg["cover_letter_text"] + pkg["resume_text"]
     # 6 edit after review → prior confirmation invalid
     complete_package(client, auth, app["id"])
     s1 = client.post(f"/api/v1/applications/{app['id']}/request-confirmation", headers=auth).json()

@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { ConfirmationPanel } from "@/components/applications/ConfirmationPanel";
+import { DocumentPreview } from "@/components/applications/DocumentPreview";
 import { Badge, StatusBadge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, PageHeader } from "@/components/ui/Card";
@@ -33,6 +35,7 @@ export default function ApplicationPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [reference, setReference] = useState("");
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [mode, setMode] = useState<"preview" | "edit">("preview");
 
   const pkg = data?.package;
   useEffect(() => {
@@ -88,12 +91,22 @@ export default function ApplicationPage() {
       {pkg && (
         <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
           <div className="space-y-4">
-            <Card title={`Package · revision ${pkg.revision}`}>
-              <p className="text-xs text-text-muted">Anything marked [NEEDS YOUR INPUT: …] must be written by you. RolePilot never invents
-                employers, dates, credentials, years of experience or results.</p>
+            <Card title={`Package · revision ${pkg.revision}`} actions={
+              <div role="group" aria-label="View mode" className="flex gap-1">
+                <Button size="sm" variant={mode === "preview" ? "primary" : "quiet"} aria-pressed={mode === "preview"} onClick={() => setMode("preview")}>Preview</Button>
+                <Button size="sm" variant={mode === "edit" ? "primary" : "quiet"} aria-pressed={mode === "edit"} onClick={() => setMode("edit")}>Edit</Button>
+              </div>}>
+              <p className="text-xs text-text-muted">Tailored to this job from your CV and <Link href="/applicant">applicant details</Link>
+                {pkg.generation_notes?.startsWith("Tailored with") ? " with AI assistance" : ""}. RolePilot never invents employers, dates,
+                credentials, years of experience or results — review everything and edit freely before you submit.</p>
               <div className="mt-3 space-y-4">
-                <Textarea label="CV variant" rows={14} value={resume} onChange={(e) => setResume(e.target.value)} />
-                <Textarea label="Cover letter" rows={12} value={cover} onChange={(e) => setCover(e.target.value)} />
+                {mode === "preview" ? (<>
+                  <div><h3 className="mb-2 font-semibold">CV variant</h3><DocumentPreview label="CV variant" text={resume} /></div>
+                  <div><h3 className="mb-2 font-semibold">Cover letter</h3><DocumentPreview label="Cover letter" text={cover} /></div>
+                </>) : (<>
+                  <Textarea label="CV variant" rows={18} value={resume} onChange={(e) => setResume(e.target.value)} />
+                  <Textarea label="Cover letter" rows={14} value={cover} onChange={(e) => setCover(e.target.value)} />
+                </>)}
                 <fieldset className="space-y-3"><legend className="font-semibold">Answers</legend>
                   {answers.map((a, i) => (
                     <div key={a.question}>
@@ -108,6 +121,10 @@ export default function ApplicationPage() {
                   <Button variant="secondary" loading={busy === "concise"} onClick={() => run("concise",
                     () => api.patch(`/applications/${id}/package`, { instruction: "make the cover letter more concise" }), "Cover letter shortened.")}>
                     Make cover letter concise</Button>
+                  <Button variant="secondary" loading={busy === "regen"} disabled={["submitting", "submitted", "outcome_unknown", "archived"].includes(data.state)}
+                    onClick={() => run("regen", () => api.post(`/applications/${id}/regenerate`),
+                      "Regenerated from your latest CV and applicant details. Any earlier confirmation is no longer valid.")}>
+                    Regenerate with my latest details</Button>
                 </div>
               </div>
             </Card>
@@ -129,8 +146,10 @@ export default function ApplicationPage() {
               <Button className="mt-2 w-full" variant="danger" onClick={() => setCancelOpen(true)}>Cancel application</Button>
             </Card>
             <Card title="Still needed">
-              {(pkg.unresolved_questions as string[]).length === 0 ? <p className="text-sm text-text-muted">Nothing outstanding.</p> : (
-                <ul className="list-disc space-y-1 pl-5 text-sm">{(pkg.unresolved_questions as string[]).map((q) => <li key={q}>{q}</li>)}</ul>)}
+              {(pkg.unresolved_questions as string[]).length === 0 ? <p className="text-sm text-text-muted">Nothing outstanding.</p> : (<>
+                <ul className="list-disc space-y-1 pl-5 text-sm">{(pkg.unresolved_questions as string[]).map((q) => <li key={q}>{q}</li>)}</ul>
+                <p className="mt-2 text-xs text-text-muted">Add missing details once on <Link href="/applicant">Applicant details</Link>, then
+                  choose “Regenerate with my latest details”.</p></>)}
             </Card>
             <Card title="Claim checks">
               {(pkg.claim_validation as { text: string; issue: string; severity: string }[]).length === 0

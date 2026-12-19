@@ -15,6 +15,7 @@ import '../../../core/ui/motion.dart';
 import '../../../core/ui/widgets.dart';
 import '../../review/presentation/draft_detail_screen.dart';
 
+export 'applicant_screen.dart';
 export 'settings_screen.dart';
 
 const webBaseUrl = String.fromEnvironment('WEB_BASE_URL', defaultValue: 'https://rolepilot.duckdns.org');
@@ -39,6 +40,7 @@ class MoreScreen extends ConsumerWidget {
       ]),
       ('Jobs', [
         (Icons.assignment_outlined, 'Applications', '/applications'),
+        (Icons.badge_outlined, 'Applicant details', '/applicant'),
         (Icons.tune, 'Job preferences', '/jobs-preferences'),
         (Icons.source_outlined, 'Job sources', '/jobs-sources'),
       ]),
@@ -548,7 +550,7 @@ String? mobileRouteFor(String? deepLink) {
   if (segs.length >= 2 && segs[0] == 'applications') return '/applications/${segs[1]}';
   if (segs.length >= 2 && segs[0] == 'studio') return '/drafts/${segs[1]}';
   const direct = {'published', 'applications', 'studio', 'knowledge', 'accounts', 'settings', 'calendar', 'analytics',
-    'onboarding', 'topics', 'jobs', 'services'};
+    'onboarding', 'topics', 'jobs', 'services', 'applicant'};
   if (segs.length == 1 && direct.contains(segs[0])) return '/${segs[0]}';
   if (segs.isNotEmpty && segs[0] == 'approvals') return '/review';
   if (segs.isNotEmpty && segs[0] == 'dashboard') return '/home';

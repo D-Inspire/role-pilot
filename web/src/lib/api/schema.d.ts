@@ -174,6 +174,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/applications/{application_id}/regenerate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Regenerate Package
+         * @description Rebuild the package from the latest Applicant details and CV (never submits).
+         */
+        post: operations["regenerate_package_api_v1_applications__application_id__regenerate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/applications/{application_id}/request-confirmation": {
         parameters: {
             query?: never;
@@ -1537,6 +1557,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/profile/applicant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Applicant
+         * @description Applicant details used to fill every application package.
+         */
+        get: operations["get_applicant_api_v1_profile_applicant_get"];
+        /** Put Applicant */
+        put: operations["put_applicant_api_v1_profile_applicant_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/profile/claims": {
         parameters: {
             query?: never;
@@ -1971,6 +2012,56 @@ export interface components {
             client_id: string;
             /** Client Secret */
             client_secret?: string | null;
+        };
+        /** ApplicantFieldOut */
+        ApplicantFieldOut: {
+            /** Group */
+            group: string;
+            /** Hint */
+            hint: string;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Multiline */
+            multiline: boolean;
+            /** Sensitive */
+            sensitive: boolean;
+            /** Suggestion */
+            suggestion?: string | null;
+            /** Value */
+            value: string;
+        };
+        /** ApplicantGroupOut */
+        ApplicantGroupOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+        };
+        /**
+         * ApplicantIn
+         * @description Bulk save. An empty value removes that detail.
+         */
+        ApplicantIn: {
+            /** Values */
+            values: {
+                [key: string]: string;
+            };
+        };
+        /**
+         * ApplicantOut
+         * @description Applicant details form: every field, its saved value and any suggestion found in the user's CV.
+         */
+        ApplicantOut: {
+            /** Completed */
+            completed: number;
+            /** Fields */
+            fields: components["schemas"]["ApplicantFieldOut"][];
+            /** Groups */
+            groups: components["schemas"]["ApplicantGroupOut"][];
+            /** Total */
+            total: number;
         };
         /** ApplicationDetailOut */
         ApplicationDetailOut: {
@@ -3168,6 +3259,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Generation Notes */
+            generation_notes?: string | null;
             /**
              * Id
              * Format: uuid
@@ -4198,6 +4291,39 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    regenerate_package_api_v1_applications__application_id__regenerate_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationDetailOut"];
                 };
             };
             /** @description Validation Error */
@@ -7281,6 +7407,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_applicant_api_v1_profile_applicant_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicantOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_applicant_api_v1_profile_applicant_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplicantIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicantOut"];
                 };
             };
             /** @description Validation Error */
