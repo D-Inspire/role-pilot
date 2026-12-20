@@ -23,9 +23,13 @@ type MatrixRow = { requirement: string; type: string; status: string; note?: str
 const MATRIX_TONE: Record<string, "success" | "accent" | "warning" | "neutral"> = { evidenced: "success",
   evidenced_needs_confirmation: "success", adjacent: "accent", interest_only: "neutral", gap: "neutral", needs_your_input: "warning" };
 
+const TAILORING_PENDING = "AI tailoring in progress";
+
 export default function ApplicationPage() {
   const { id } = useParams<{ id: string }>();
-  const { data, mutate } = useApi<ApplicationDetail>(`/applications/${id}`);
+  const { data, mutate } = useApi<ApplicationDetail>(`/applications/${id}`, {
+    // AI polish runs in the background after preparing; poll until the tailored revision lands.
+    refreshInterval: (d) => (d?.package?.generation_notes === TAILORING_PENDING ? 4000 : 0) });
   const [cover, setCover] = useState("");
   const [resume, setResume] = useState("");
   const [answers, setAnswers] = useState<Answer[]>([]);
@@ -99,6 +103,10 @@ export default function ApplicationPage() {
               <p className="text-xs text-text-muted">Tailored to this job from your CV and <Link href="/applicant">applicant details</Link>
                 {pkg.generation_notes?.startsWith("Tailored with") ? " with AI assistance" : ""}. RolePilot never invents employers, dates,
                 credentials, years of experience or results — review everything and edit freely before you submit.</p>
+              {pkg.generation_notes === TAILORING_PENDING && <div className="mt-3"><Notice tone="info">
+                AI is tailoring this package to the job — the polished version replaces this one in a moment. Wait before editing.</Notice></div>}
+              {pkg.generation_notes?.startsWith("AI tailoring unavailable") && <div className="mt-3"><Notice tone="warning">
+                The AI couldn’t tailor this package right now, so this is the standard version. Try “Regenerate” later.</Notice></div>}
               <div className="mt-3 space-y-4">
                 {mode === "preview" ? (<>
                   <div><h3 className="mb-2 font-semibold">CV variant</h3><DocumentPreview label="CV variant" text={resume} /></div>

@@ -501,30 +501,39 @@ def _backed(part: str, text: str, ev: Evidence, listing: JobListing) -> bool:
     return not any(i["severity"] == "high" for i in issues)
 
 
-def build_tailored(db: Session, user: User, listing: JobListing, ev: Evidence, matrix: list[dict[str, Any]],
-                   concise: bool = False) -> tuple[str, str, list[dict[str, Any]], list[str], str | None]:
-    """CV variant, cover letter and answers. AI-tailored where a model is configured and its text passes the
-    fabricated-claim checks, otherwise the evidence-only templates. Also returns the model used, if any."""
+def build_draft(listing: JobListing, ev: Evidence, matrix: list[dict[str, Any]], concise: bool = False
+                ) -> tuple[str, str, list[dict[str, Any]], list[str]]:
+    """The evidence-only package — instant, no model call. AI polish is applied afterwards in the background."""
     resume, r_unres = build_resume_variant(listing, ev, matrix)
     cover, c_unres = build_cover_letter(listing, ev, matrix, concise)
-    drafts: dict[str, str] = {}
-    model = None
+    answers, a_unres = build_answers(listing, ev, matrix)
+    return resume, cover, answers, r_unres + c_unres + a_unres
+
+
+def build_ai_version(db: Session, user: User, listing: JobListing, ev: Evidence, matrix: list[dict[str, Any]]
+                     ) -> tuple[str, str, list[dict[str, Any]], list[str], str] | None:
+    """AI-tailored CV, cover letter and answers. Parts whose text fails the fabricated-claim checks fall back to
+    the templates; ``None`` when no model produced anything usable. Slow — call from a background task."""
     ai = tailor_with_ai(db, user, listing, ev, matrix)
-    if ai:
-        summary = ai["summary"] if _backed("resume", ai["summary"], ev, listing) else None
-        exp = ai["experience"] if ai["experience"] and _backed("resume", ai["experience"], ev, listing) else None
-        highlights = [h for h in ai["highlights"] if _backed("resume", h, ev, listing)]
-        if summary or exp or highlights:
-            resume, r_unres = assemble_resume(listing, ev, matrix, summary=summary, experience=exp,
-                                              highlights=highlights)
-            model = ai["model"]
-        if _backed("cover_letter", ai["cover_letter"], ev, listing):
-            cover = assemble_cover_letter(listing, ev, re.split(r"\n\s*\n", ai["cover_letter"]))
-            c_unres, model = [], ai["model"]
-        drafts = {k: ai[k] for k in ("why_interested", "relevant_experience")
-                  if ai[k] and _backed("answers", ai[k], ev, listing)}
+    if not ai:
+        return None
+    resume, r_unres = build_resume_variant(listing, ev, matrix)
+    cover, c_unres = build_cover_letter(listing, ev, matrix, concise=False)
+    used = False
+    summary = ai["summary"] if _backed("resume", ai["summary"], ev, listing) else None
+    exp = ai["experience"] if ai["experience"] and _backed("resume", ai["experience"], ev, listing) else None
+    highlights = [h for h in ai["highlights"] if _backed("resume", h, ev, listing)]
+    if summary or exp or highlights:
+        resume, r_unres = assemble_resume(listing, ev, matrix, summary=summary, experience=exp, highlights=highlights)
+        used = True
+    if _backed("cover_letter", ai["cover_letter"], ev, listing):
+        cover, c_unres, used = assemble_cover_letter(listing, ev, re.split(r"\n\s*\n", ai["cover_letter"])), [], True
+    drafts = {k: ai[k] for k in ("why_interested", "relevant_experience")
+              if ai[k] and _backed("answers", ai[k], ev, listing)}
+    if not used and not drafts:
+        return None
     answers, a_unres = build_answers(listing, ev, matrix, drafts)
-    return resume, cover, answers, r_unres + c_unres + a_unres, model
+    return resume, cover, answers, r_unres + c_unres + a_unres, str(ai["model"])
 
 
 def validate_claims(text_by_part: dict[str, str], ev: Evidence, ignore: list[str] | None = None
