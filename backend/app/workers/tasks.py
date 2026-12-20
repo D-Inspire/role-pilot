@@ -123,3 +123,11 @@ def collect_metrics_task() -> int:
 
     with task_session("collect_metrics") as db:
         return collect_metrics(db)
+
+
+@celery_app.task(name="rolepilot.tailor_application_package")
+def tailor_application_package(application_id: str, revision: int) -> int | None:
+    from app.applications.policy import tailor_package
+
+    with task_session("tailor_application_package") as db:
+        return tailor_package(db, uuid.UUID(application_id), revision)

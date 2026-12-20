@@ -200,12 +200,30 @@ def test_ai_tailoring_is_used_only_when_claims_are_backed(client, auth, monkeypa
         return base.LLMResult(text=outputs.pop(0), model="fake-model", provider="fake")
 
     monkeypatch.setattr(base, "tracked_complete", fake)
+    monkeypatch.setattr("app.applications.policy.get_llm_chain", lambda: ["fake"])
+    # prepare answers at once with the template; the worker (eager in tests) then saves the tailored revision
     _, app = prepare_job(client, auth)
     pkg = client.get(f"/api/v1/applications/{app['id']}", headers=auth).json()["package"]
+    assert pkg["revision"] == 2 and pkg["generation_notes"] == "Tailored with fake-model"
     assert "I build fast, reliable products." in pkg["cover_letter_text"] and "Dear Northwind" in pkg["cover_letter_text"]
-    assert "## Selected Highlights" in pkg["resume_text"] and pkg["generation_notes"] == "Tailored with fake-model"
-    detail = client.post(f"/api/v1/applications/{app['id']}/regenerate", headers=auth).json()
-    assert "400%" not in detail["package"]["cover_letter_text"]  # unbacked AI claim discarded → template
+    assert "## Selected Highlights" in pkg["resume_text"]
+    client.post(f"/api/v1/applications/{app['id']}/regenerate", headers=auth)
+    pkg = client.get(f"/api/v1/applications/{app['id']}", headers=auth).json()["package"]
+    assert pkg["revision"] == 4 and "400%" not in pkg["cover_letter_text"]  # unbacked AI claim → template
+
+
+def test_background_tailoring_never_overwrites_newer_edits(client, auth, db, monkeypatch):
+    from app.applications import policy
+
+    _, app = prepare_job(client, auth)
+    client.patch(f"/api/v1/applications/{app['id']}/package", headers=auth, json={"cover_letter_text": "Mine."})
+    current = policy.current_package(db, db.get(Application, uuid.UUID(app["id"])))
+    assert current is not None and current.revision == 2
+    current.generation_notes = policy.TAILORING_PENDING
+    db.commit()
+    assert policy.tailor_package(db, uuid.UUID(app["id"]), revision=1) is None  # stale run is discarded
+    pkg = client.get(f"/api/v1/applications/{app['id']}", headers=auth).json()["package"]
+    assert pkg["revision"] == 2 and pkg["cover_letter_text"] == "Mine."
 
 
 def test_fabricated_claims_detected_in_user_edits(client, auth):

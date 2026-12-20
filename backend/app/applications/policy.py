@@ -18,6 +18,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.ai.base import get_llm_chain
 from app.applications import package_builder as pb
 from app.applications.connectors import SubmissionError, connector_for_destination
 from app.core import audit
@@ -94,6 +95,8 @@ def invalidate_confirmations(db: Session, app: Application, reason: str) -> int:
     return n
 
 
+TAILORING_PENDING = "AI tailoring in progress"
+TAILORING_UNAVAILABLE = "AI tailoring unavailable — this is the standard version"
 PLACEHOLDER_RE = re.compile(r"\[NEEDS YOUR INPUT: ([^\]]+)\]")
 
 
@@ -140,6 +143,7 @@ def prepare(db: Session, user: User, listing: JobListing, *, resume_asset_id: uu
            dedup_key=f"package_ready:{app.id}:{pkg.revision}", resource_type="application", resource_id=app.id,
            deep_link=f"/applications/{app.id}")
     db.commit()
+    _queue_tailoring(app, pkg)
     return app
 
 
@@ -160,11 +164,54 @@ def _build_package(db: Session, user: User, listing: JobListing, app: Applicatio
     resume = _default_resume(db, user, resume_asset_id)
     ev = pb.gather_evidence(db, user, resume)
     matrix = pb.requirement_matrix(listing, ev)
-    resume_text, cover, answers, unresolved, model = pb.build_tailored(db, user, listing, ev, matrix, concise)
+    resume_text, cover, answers, unresolved = pb.build_draft(listing, ev, matrix, concise)
     attachments = [{"asset_id": str(resume.id), "filename": resume.filename, "content_hash": resume.content_hash,
                     "type": "resume"}] if resume else []
+    pending = TAILORING_PENDING if not concise and get_llm_chain() else None
     return _save_revision(db, user, listing, app, resume, resume_text, cover, answers, matrix, attachments,
-                          unresolved, ev, note=f"Tailored with {model}" if model else None)
+                          unresolved, ev, note=pending)
+
+
+def _queue_tailoring(app: Application, pkg: ApplicationPackage) -> None:
+    """AI polish takes tens of seconds, so it runs in the worker after the request has committed."""
+    if pkg.generation_notes == TAILORING_PENDING:
+        from app.workers.tasks import tailor_application_package
+
+        tailor_application_package.delay(str(app.id), pkg.revision)
+
+
+def tailor_package(db: Session, app_id: uuid.UUID, revision: int) -> int | None:
+    """Background step: replace the instant package with the AI-tailored one — but only if the user hasn't edited,
+    regenerated or moved on in the meantime. Returns the new revision, or ``None`` when nothing changed."""
+    app = db.get(Application, app_id)
+    pkg = current_package(db, app) if app else None
+    if app is None or pkg is None or pkg.revision != revision or pkg.generation_notes != TAILORING_PENDING:
+        return None
+    listing = db.get(JobListing, app.job_listing_id)
+    user = db.get(User, app.user_id)
+    if listing is None or user is None:
+        return None
+    resume = db.get(ApplicationAsset, pkg.resume_asset_id) if pkg.resume_asset_id else None
+    ev = pb.gather_evidence(db, user, resume)
+    result = pb.build_ai_version(db, user, listing, ev, pkg.requirement_matrix_json)
+    db.refresh(app)
+    pkg = current_package(db, app)  # re-check: the model call took a while
+    if pkg is None or pkg.revision != revision or pkg.generation_notes != TAILORING_PENDING             or app.state != "ready_for_review":
+        db.rollback()
+        return None
+    if result is None:
+        pkg.generation_notes = TAILORING_UNAVAILABLE
+        db.commit()
+        return None
+    resume_text, cover, answers, unresolved, model = result
+    invalidated = invalidate_confirmations(db, app, "package tailored")
+    transition(app, "preparing")
+    new_pkg = _save_revision(db, user, listing, app, resume, resume_text, cover, answers, pkg.requirement_matrix_json,
+                             pkg.attachments, unresolved, ev, note=f"Tailored with {model}")
+    transition(app, "ready_for_review")
+    event(db, app, "package_tailored", "system", revision=new_pkg.revision, confirmations_invalidated=invalidated)
+    db.commit()
+    return new_pkg.revision
 
 
 def regenerate(db: Session, user: User, app: Application) -> ApplicationPackage:
@@ -186,6 +233,7 @@ def regenerate(db: Session, user: User, app: Application) -> ApplicationPackage:
     transition(app, "ready_for_review")
     event(db, app, "package_regenerated", revision=pkg.revision, confirmations_invalidated=invalidated)
     db.commit()
+    _queue_tailoring(app, pkg)
     return pkg
 
 

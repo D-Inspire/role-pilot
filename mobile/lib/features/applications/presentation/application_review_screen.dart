@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -13,6 +15,8 @@ import '../../../core/ui/form_helpers.dart';
 import '../../../core/ui/widgets.dart';
 import '../../jobs/presentation/job_detail_screen.dart';
 import 'document_preview.dart';
+
+const _tailoringPending = 'AI tailoring in progress';
 
 final applicationProvider = FutureProvider.autoDispose.family<ApplicationDetailOut, String>((ref, id) async =>
     ApplicationDetailOut.fromJson(await ref.read(apiClientProvider).get<Map<String, dynamic>>('/applications/$id')));
@@ -35,6 +39,7 @@ class _ApplicationReviewScreenState extends ConsumerState<ApplicationReviewScree
   String? _error;
   int? _loadedRevision;
   bool _editing = false;
+  Timer? _poll;
   final _resume = TextEditingController();
   final _cover = TextEditingController();
   final _reference = TextEditingController();
@@ -124,8 +129,19 @@ class _ApplicationReviewScreenState extends ConsumerState<ApplicationReviewScree
     }
   }
 
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
+  }
+
   Widget _packageView(BuildContext context, ApplicationDetailOut app) {
     final pkg = app.package;
+    final tailoring = pkg?.generationNotes == _tailoringPending;
+    if (tailoring && !(_poll?.isActive ?? false)) {
+      // AI polish runs in the background after preparing; refresh until the tailored revision lands.
+      _poll = Timer(const Duration(seconds: 4), () { if (mounted) ref.invalidate(applicationProvider(widget.id)); });
+    }
     final l = app.listing;
     final api = ref.read(apiClientProvider);
     if (pkg != null) _load(pkg);
@@ -172,6 +188,16 @@ class _ApplicationReviewScreenState extends ConsumerState<ApplicationReviewScree
                 '${pkg.generationNotes?.startsWith('Tailored with') == true ? ' with AI assistance' : ''}. RolePilot never invents '
                 'employers, dates, credentials, years of experience or results — review everything and edit freely before you submit.',
                 style: Theme.of(context).textTheme.bodySmall),
+            if (tailoring) ...[
+              const SizedBox(height: AppSpacing.s2),
+              const NoticeBox(text: 'AI is tailoring this package to the job — the polished version replaces this one in a '
+                  'moment. Wait before editing.', tone: Tone.info),
+            ],
+            if (pkg.generationNotes?.startsWith('AI tailoring unavailable') == true) ...[
+              const SizedBox(height: AppSpacing.s2),
+              const NoticeBox(text: "The AI couldn't tailor this package right now, so this is the standard version. "
+                  'Try “Regenerate” later.', tone: Tone.warning),
+            ],
             const SizedBox(height: AppSpacing.s2),
             SegmentedButton<bool>(
               segments: const [
