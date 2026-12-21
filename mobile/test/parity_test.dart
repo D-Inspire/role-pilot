@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rolepilot_mobile/features/applications/presentation/document_preview.dart';
+import 'package:rolepilot_mobile/features/applications/presentation/export_panel.dart';
 import 'package:rolepilot_mobile/features/auth/presentation/login_screen.dart';
 import 'package:rolepilot_mobile/features/auth/presentation/register_screen.dart';
 import 'package:rolepilot_mobile/features/knowledge/presentation/knowledge_screen.dart';
@@ -191,6 +192,34 @@ void main() {
     await tester.pumpAndSettle();
     expect(adapter.calls.firstWhere((c) => c.method == 'PUT' && c.path == '/profile/applicant').data,
         {'values': {'email': 'ada@example.com', 'github_url': 'https://github.com/ada'}});
+  });
+
+  testWidgets('apply manually requests a PDF link and copies the cover letter and answers', (tester) async {
+    await tall(tester);
+    final copied = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') copied.add((call.arguments as Map)['text'] as String);
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    final adapter = FakeAdapter({
+      'POST /applications/a1/documents/cv/download-link': (_) => (200, {'url': '/api/v1/application-documents/download?token=t',
+            'expires_in': 300, 'revision': 1}),
+    });
+    await tester.pumpWidget(wrap(const Scaffold(body: SingleChildScrollView(child: ExportPanel(appId: 'a1',
+        coverLetter: 'Dear team,', resume: '# Ada\n**Engineer**', dirty: false,
+        answers: [(question: 'Why us?', answer: 'Because.')]))), fakeOverrides(adapter)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Download CV (PDF)'));
+    await tester.pumpAndSettle();
+    expect(adapter.calls.any((c) => c.method == 'POST' && c.path == '/applications/a1/documents/cv/download-link'), isTrue);
+    await tester.tap(find.text('Copy cover letter'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Copy CV text'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Copy answer: Why us?'));
+    await tester.pumpAndSettle();
+    expect(copied, ['Dear team,', 'Ada\nEngineer', 'Because.']);
   });
 
   testWidgets('document preview renders headings, bullets and bold text', (tester) async {

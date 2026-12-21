@@ -476,3 +476,34 @@ def test_encrypted_at_rest(client, auth, db):
     assert fact and "Ada" not in fact
     listing = db.scalars(select(JobListing)).first()
     assert listing is not None
+
+
+def test_package_documents_download_as_pdf_for_manual_submission(client, auth, monkeypatch):
+    import io
+
+    from pypdf import PdfReader
+
+    _, app = prepare_job(client, auth)
+    links = {}
+    for kind in ("cv", "cover_letter"):
+        r = client.post(f"/api/v1/applications/{app['id']}/documents/{kind}/download-link", headers=auth)
+        assert r.status_code == 200, r.text
+        links[kind] = r.json()["url"]
+    cv = client.get(links["cv"])  # the short-lived link itself is the credential (no auth header)
+    assert cv.status_code == 200 and cv.headers["content-type"] == "application/pdf"
+    assert 'filename="Ada-Tester-CV-Northwind-Labs-sample.pdf"' in cv.headers["content-disposition"]
+    text = "".join(p.extract_text() for p in PdfReader(io.BytesIO(cv.content)).pages)
+    assert "Ada Tester" in text and "PROFESSIONAL SUMMARY" in text and "Example Corp" in text
+    letter = client.get(links["cover_letter"])
+    text = "".join(p.extract_text() for p in PdfReader(io.BytesIO(letter.content)).pages)
+    assert "Dear Northwind Labs" in text and "Sincerely" in text
+    # links are bound to their package revision, owner and purpose
+    assert client.post(f"/api/v1/applications/{app['id']}/documents/resume/download-link",
+                       headers=auth).status_code == 404
+    assert client.get("/api/v1/application-documents/download?token=bogus").status_code == 404
+    other = client.post("/api/v1/auth/register", json={"email": "eve@example.com", "password": "another-password-123",
+                                                       "display_name": "Eve", "timezone": "UTC"})
+    assert other.status_code in (200, 201)
+    eve = client.post("/api/v1/auth/login", json={"email": "eve@example.com", "password": "another-password-123"}).json()
+    assert client.post(f"/api/v1/applications/{app['id']}/documents/cv/download-link",
+                       headers={"Authorization": f"Bearer {eve['access_token']}"}).status_code == 404
