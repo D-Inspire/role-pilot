@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 
 import { ConfirmationPanel } from "@/components/applications/ConfirmationPanel";
 import { DocumentPreview } from "@/components/applications/DocumentPreview";
+import { ExportPanel } from "@/components/applications/ExportPanel";
 import { Badge, StatusBadge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, PageHeader } from "@/components/ui/Card";
@@ -153,6 +154,8 @@ export default function ApplicationPage() {
               {dirty && <p className="mt-2 text-xs text-warning-text">Save your edits first.</p>}
               <Button className="mt-2 w-full" variant="danger" onClick={() => setCancelOpen(true)}>Cancel application</Button>
             </Card>
+            <ExportPanel appId={id} coverLetter={pkg.cover_letter_text} resume={pkg.resume_text} dirty={dirty}
+              answers={(pkg.answers_json as Answer[]).map((a) => ({ question: a.question, answer: a.answer }))} />
             <Card title="Still needed">
               {(pkg.unresolved_questions as string[]).length === 0 ? <p className="text-sm text-text-muted">Nothing outstanding.</p> : (<>
                 <ul className="list-disc space-y-1 pl-5 text-sm">{(pkg.unresolved_questions as string[]).map((q) => <li key={q}>{q}</li>)}</ul>

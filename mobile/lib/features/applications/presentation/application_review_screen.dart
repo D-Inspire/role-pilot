@@ -15,6 +15,7 @@ import '../../../core/ui/form_helpers.dart';
 import '../../../core/ui/widgets.dart';
 import '../../jobs/presentation/job_detail_screen.dart';
 import 'document_preview.dart';
+import 'export_panel.dart';
 
 const _tailoringPending = 'AI tailoring in progress';
 
@@ -270,6 +271,16 @@ class _ApplicationReviewScreenState extends ConsumerState<ApplicationReviewScree
               ),
             ]),
           ]),
+        ),
+        const SizedBox(height: AppSpacing.s3),
+        ExportPanel(
+          appId: widget.id,
+          coverLetter: pkg.coverLetterText,
+          resume: pkg.resumeText,
+          dirty: dirty,
+          answers: [
+            for (final a in pkg.answersJson.cast<Map>()) (question: '${a['question']}', answer: '${a['answer'] ?? ''}'),
+          ],
         ),
         const SizedBox(height: AppSpacing.s3),
         SectionCard(

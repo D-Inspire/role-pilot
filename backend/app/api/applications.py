@@ -11,7 +11,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse, Response
 from sqlalchemy import select
 
-from app.applications import assets, policy
+from app.applications import assets, documents, policy
 from app.core import idempotency, ratelimit
 from app.core.deps import DB, CurrentUser, get_owned
 from app.core.errors import PayloadTooLarge
@@ -69,6 +69,33 @@ def regenerate_package(application_id: uuid.UUID, db: DB, user: CurrentUser) -> 
     app = get_owned(db, Application, application_id, user)
     policy.regenerate(db, user, app)
     return _detail(db, app)
+
+
+@router.post("/applications/{application_id}/documents/{kind}/download-link")
+def document_link(application_id: uuid.UUID, kind: str, db: DB, user: CurrentUser) -> dict[str, Any]:
+    """A 5-minute link to the current package's CV or cover letter as a PDF — for manual submission."""
+    if kind not in documents.KINDS:
+        from app.core.errors import NotFoundError
+
+        raise NotFoundError("Unknown document; use cv or cover_letter")
+    ratelimit.check(f"doc_link:{user.id}", 60, 3600)
+    app = get_owned(db, Application, application_id, user)
+    pkg = policy.current_package(db, app)
+    if pkg is None:
+        from app.core.errors import NotFoundError
+
+        raise NotFoundError("This application has no package yet")
+    token = documents.download_token(str(pkg.id), str(user.id), kind)
+    return {"url": f"/api/v1/application-documents/download?token={token}", "expires_in": documents.LINK_TTL_SECONDS,
+            "revision": pkg.revision}
+
+
+@router.get("/application-documents/download", include_in_schema=False)
+def document_download(token: str, db: DB) -> Response:
+    name, data = documents.resolve(db, token)
+    return Response(content=data, media_type="application/pdf",
+                    headers={"Content-Disposition": f'attachment; filename="{name}"',
+                             "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
 
 
 @router.post("/applications/{application_id}/request-confirmation")

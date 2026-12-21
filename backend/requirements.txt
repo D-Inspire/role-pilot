@@ -17,6 +17,10 @@ httpx==0.28.1
 python-multipart==0.0.32
 feedparser==6.0.14
 pypdf==6.21.2
+fpdf2==2.8.7  # CV / cover-letter PDF export
+Pillow==13.0.0  # fpdf2 dependency
+fonttools==4.69.1  # fpdf2 dependency (TTF embedding)
+defusedxml==0.7.1  # fpdf2 dependency
 tzdata==2026.5
 anthropic==2.3.0
 email-validator==2.3.0
