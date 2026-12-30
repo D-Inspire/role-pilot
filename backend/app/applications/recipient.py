@@ -50,6 +50,19 @@ def info(db: Session, app: Application) -> dict[str, Any]:
     }
 
 
+def set_subject(db: Session, user: User, app: Application, subject: str | None) -> None:
+    from app.mail.compose import clean_subject
+
+    if app.state in LOCKED_STATES:
+        raise PolicyViolation(f"The email can't change once an application is {app.state}", code="recipient_locked")
+    new = clean_subject(subject) if subject and subject.strip() else None
+    if new != app.email_subject:
+        invalidated = invalidate_confirmations(db, app, "subject changed")
+        app.email_subject = new
+        event(db, app, "email_subject_set" if new else "email_subject_reset", confirmations_invalidated=invalidated)
+    db.commit()
+
+
 def set_recipient(db: Session, user: User, app: Application, email: str | None) -> dict[str, Any]:
     if app.state in LOCKED_STATES:
         raise PolicyViolation(f"The recipient can't change once an application is {app.state}",

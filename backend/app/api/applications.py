@@ -29,6 +29,7 @@ from app.schemas.jobs import (
     RecipientIn,
     RecipientInfoOut,
 )
+from app.schemas.mail import EmailOutcomeIn, EmailPreviewOut
 
 router = APIRouter(tags=["applications"])
 
@@ -121,10 +122,29 @@ def set_recipient(application_id: uuid.UUID, body: RecipientIn, db: DB, user: Cu
     rec = idempotency.lookup(db, user.id, idempotency_key, endpoint, payload)
     if rec:
         return JSONResponse(rec.response_body, status_code=rec.response_status)
-    result = recipient.set_recipient(db, user, app, body.recipient_email)
+    if "email_subject" in body.model_fields_set:
+        recipient.set_subject(db, user, app, body.email_subject)
+    result = (recipient.set_recipient(db, user, app, body.recipient_email)
+              if "recipient_email" in body.model_fields_set else recipient.info(db, app))
     idempotency.store(db, user.id, idempotency_key, endpoint, payload, 200, jsonable_encoder(result))
     db.commit()
     return result
+
+
+@router.get("/applications/{application_id}/email-preview", response_model=EmailPreviewOut)
+def email_preview(application_id: uuid.UUID, db: DB, user: CurrentUser) -> dict[str, Any]:
+    """The exact email that would be sent (From, To, subject, body, attachment), or why email isn't available."""
+    from app.applications import email_submission
+
+    return email_submission.preview(db, user, get_owned(db, Application, application_id, user))
+
+
+@router.post("/applications/{application_id}/email-outcome", response_model=ApplicationOut)
+def email_outcome(application_id: uuid.UUID, body: EmailOutcomeIn, db: DB, user: CurrentUser) -> Application:
+    """After an unclear send: the user checked their Sent folder and reports whether the email is there."""
+    from app.applications import email_submission
+
+    return email_submission.report_outcome(db, user, get_owned(db, Application, application_id, user), body.sent)
 
 
 @router.post("/applications/{application_id}/request-confirmation")

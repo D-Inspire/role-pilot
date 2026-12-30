@@ -319,6 +319,20 @@ on Phases 2–4, so they can run in parallel.
 - Web and mobile: email preview, editable subject, confirmation panel with From and To, the "Sent from … to …" success state, the reconnect and check-Sent states, the Sent tab and detail, and notifications (MAIL-016).
 - **Exit:** end-to-end with the sandbox provider. Paste a link, draft, confirm, and the email is sent: the application is `submitted` with a message id and appears in Sent messages with the exact body and CV. A timeout leads to "Check your Sent folder" and never a double send. A revoked token goes to `needs_user_action`. The cap and the duplicate guard work. Then a manual test with a real Gmail and Outlook account, checking the message is in Sent and the CV attachment opens.
 
+- **Status: done (2026-12-30).** Notes on what was built:
+  - New modules: `mail/compose.py` (MIME, signature, deterministic `Message-ID`, binding hash), `mail/send.py` (Gmail `users.messages.send`, Graph `/me/sendMail` with MIME, SMTP) and `applications/email_submission.py` (the route decision, draft, limits, worker step and outcome reporting). Plus `api/sent_emails.py` and migration `0007` (`sent_emails`, `applications.email_subject`, `application_confirmations.email_binding_hash` and `mail_account_id`, and `submission_mode` now allows `'email'`).
+  - **Email mode applies only when all of these hold:** `EMAIL_SUBMISSION_ENABLED` is true, a recipient is chosen, the default mailbox is connected, and the listing isn't high-risk or blocked. Otherwise the application uses manual handoff and the UI shows the reason.
+  - **What the confirmation is bound to:** the sender account, From, To, subject, a hash of the body, and the CV content and filename. The confirm step re-checks it (`email_changed`), and the worker checks it again before sending. Editing the subject or recipient invalidates the confirmation. Recipient warnings appear as confirmation warnings that need an acknowledgement.
+  - **The email:** the body is the cover letter from its greeting on, followed by a signature from Applicant details. The CV PDF is rendered once at send time, and that exact file is stored encrypted for the Sent messages view. Reply-To is the sender. The Message-ID is derived from the application's idempotency key.
+  - **Send outcomes:**
+    - The `sent_emails` row is written as `sending` before the provider call, so a crash can never lead to a resend.
+    - A definite failure (wrong password or revoked token, rejected, rate-limited, unreachable) sends the application back to `ready_for_review` with the reason. Auth failures also mark the mailbox `expired`.
+    - An ambiguous failure (read timeout, HTTP 5xx, connection dropped mid-send) moves it to `outcome_unknown`. It is never retried. The user answers "It's in my Sent folder" (`submitted`, `user_reported`) or "It isn't there" (back to review).
+    - The Celery task has no automatic retries.
+  - **Limits:** one active or sent email per application, and `MAIL_SEND_DAILY_CAP` per user over a rolling 24 hours, checked both at confirmation and at send time.
+  - **Sent messages:** `GET /sent-emails` (optionally filtered by application), the detail view with the exact body, a 5-minute signed link to download the attached CV, and delete (removes RolePilot's copy only).
+  - **UI:** web has the email card on the application page (exact email, editable subject, the "did it go out?" step), the confirmation panel in email mode ("Confirm and send email"), and `/applications/sent`. Mobile has the same, with the Sent screen at `/applications-sent` and a biometric prompt labelled "Confirm and send application email".
+
 ### Phase 5 — CV templates and preset palettes
 - `cv_document.py`: parse the builder's Markdown into structured sections, or have the builder emit them directly. Refactor `documents.py` so layout is driven by a template.
 - `cv_styles.py`: four templates, six palettes, contrast validation. Migration: `cv_style_settings` and `application_packages.cv_style_snapshot`.

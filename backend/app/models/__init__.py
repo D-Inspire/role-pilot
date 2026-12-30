@@ -23,7 +23,7 @@ from app.models.jobs import (
     VerifiedFact,
 )
 from app.models.knowledge import ContentPillar, KnowledgeChunk, ProfileClaim, ProfileVersion
-from app.models.mail import MailAccount
+from app.models.mail import MailAccount, SentEmail
 from app.models.publishing import (
     ConnectedAccount,
     OAuthState,
@@ -49,7 +49,7 @@ __all__ = [
     "ApplicationPackage", "Approval", "AuditEvent", "AuthSession", "CommandLog", "ConnectedAccount",
     "ContentPillar", "Conversation", "ConversationImport", "ConversationMessage", "DeviceToken", "Draft",
     "DraftRevision", "FeedbackEvent", "IdempotencyRecord", "JobListing", "JobListingSource", "JobMatch",
-    "JobReminder", "JobSearchPreferences", "JobSearchRun", "JobSource", "JobSourceCheckpoint", "LinkImport", "MailAccount",
+    "JobReminder", "JobSearchPreferences", "JobSearchRun", "JobSource", "JobSourceCheckpoint", "LinkImport", "MailAccount", "SentEmail",
     "KnowledgeChunk", "Notification", "OAuthState", "PostMetric", "ProfileClaim", "ProfileVersion",
     "PublishingAttempt", "PublishingJob", "PublishingPolicy", "ResearchSource", "ResearchTopic",
     "SavedSearch", "SecretRecord", "User", "VerifiedFact",

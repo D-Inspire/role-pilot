@@ -163,6 +163,46 @@ export interface paths {
         patch: operations["set_recipient_api_v1_applications__application_id__email_patch"];
         trace?: never;
     };
+    "/api/v1/applications/{application_id}/email-outcome": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Email Outcome
+         * @description After an unclear send: the user checked their Sent folder and reports whether the email is there.
+         */
+        post: operations["email_outcome_api_v1_applications__application_id__email_outcome_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/applications/{application_id}/email-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Email Preview
+         * @description The exact email that would be sent (From, To, subject, body, attachment), or why email isn't available.
+         */
+        get: operations["email_preview_api_v1_applications__application_id__email_preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/applications/{application_id}/mark-submitted": {
         parameters: {
             query?: never;
@@ -2030,6 +2070,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sent-emails": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Sent */
+        get: operations["list_sent_api_v1_sent_emails_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sent-emails/{sent_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Sent */
+        get: operations["get_sent_api_v1_sent_emails__sent_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Sent
+         * @description Removes RolePilot's copy. The email stays in your mailbox's Sent folder and the application is unchanged.
+         */
+        delete: operations["delete_sent_api_v1_sent_emails__sent_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sent-emails/{sent_id}/attachment-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Attachment Link */
+        post: operations["attachment_link_api_v1_sent_emails__sent_id__attachment_link_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/settings": {
         parameters: {
             query?: never;
@@ -2354,6 +2449,8 @@ export interface components {
             destination_domain: string | null;
             /** Destination Url */
             destination_url: string | null;
+            /** Email Subject */
+            email_subject?: string | null;
             /** Events */
             events?: components["schemas"]["ApplicationEventOut"][];
             /** External Application Id */
@@ -2430,6 +2527,8 @@ export interface components {
             destination_domain: string | null;
             /** Destination Url */
             destination_url: string | null;
+            /** Email Subject */
+            email_subject?: string | null;
             /** External Application Id */
             external_application_id: string | null;
             /** Follow Up At */
@@ -3020,6 +3119,38 @@ export interface components {
             note?: string | null;
             /** Thread Parts */
             thread_parts?: string[] | null;
+        };
+        /** EmailDraftOut */
+        EmailDraftOut: {
+            /** Attachment Name */
+            attachment_name: string;
+            /** Body */
+            body: string;
+            /** From Address */
+            from_address: string;
+            /** From Name */
+            from_name: string;
+            /** Provider */
+            provider: string;
+            /** Subject */
+            subject: string;
+            /** Subject Is Default */
+            subject_is_default: boolean;
+            /** To Address */
+            to_address: string;
+        };
+        /** EmailOutcomeIn */
+        EmailOutcomeIn: {
+            /** Sent */
+            sent: boolean;
+        };
+        /** EmailPreviewOut */
+        EmailPreviewOut: {
+            /** Available */
+            available: boolean;
+            email: components["schemas"]["EmailDraftOut"] | null;
+            /** Reason */
+            reason: string | null;
         };
         /** FactIn */
         FactIn: {
@@ -4030,6 +4161,8 @@ export interface components {
          * @description ``null`` or blank clears it (the application then falls back to manual handoff).
          */
         RecipientIn: {
+            /** Email Subject */
+            email_subject?: string | null;
             /** Recipient Email */
             recipient_email?: string | null;
         };
@@ -4311,6 +4444,88 @@ export interface components {
             status: string;
             /** Trigger Type */
             trigger_type: string;
+        };
+        /** SentEmailDetailOut */
+        SentEmailDetailOut: {
+            /** Application Id */
+            application_id: string | null;
+            /** Attachment Name */
+            attachment_name: string;
+            /** Attachment Size */
+            attachment_size: number;
+            /** Body */
+            body: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Employer */
+            employer?: string | null;
+            /** Error */
+            error: string | null;
+            /** From Address */
+            from_address: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Message Id */
+            message_id: string;
+            /** Origin */
+            origin?: string | null;
+            /** Provider */
+            provider: string;
+            /** Role */
+            role?: string | null;
+            /** Sent At */
+            sent_at: string | null;
+            /** Status */
+            status: string;
+            /** Subject */
+            subject: string;
+            /** To Address */
+            to_address: string;
+        };
+        /** SentEmailOut */
+        SentEmailOut: {
+            /** Application Id */
+            application_id: string | null;
+            /** Attachment Name */
+            attachment_name: string;
+            /** Attachment Size */
+            attachment_size: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Employer */
+            employer?: string | null;
+            /** Error */
+            error: string | null;
+            /** From Address */
+            from_address: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Origin */
+            origin?: string | null;
+            /** Provider */
+            provider: string;
+            /** Role */
+            role?: string | null;
+            /** Sent At */
+            sent_at: string | null;
+            /** Status */
+            status: string;
+            /** Subject */
+            subject: string;
+            /** To Address */
+            to_address: string;
         };
         /** SettingsIn */
         SettingsIn: {
@@ -4890,6 +5105,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecipientInfoOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    email_outcome_api_v1_applications__application_id__email_outcome_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailOutcomeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    email_preview_api_v1_applications__application_id__email_preview_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailPreviewOut"];
                 };
             };
             /** @description Validation Error */
@@ -9065,6 +9350,141 @@ export interface operations {
                 "application/json": components["schemas"]["PolicyIn"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_sent_api_v1_sent_emails_get: {
+        parameters: {
+            query?: {
+                application_id?: string | null;
+                limit?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SentEmailOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_sent_api_v1_sent_emails__sent_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                sent_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SentEmailDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_sent_api_v1_sent_emails__sent_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                sent_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Message"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    attachment_link_api_v1_sent_emails__sent_id__attachment_link_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                sent_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

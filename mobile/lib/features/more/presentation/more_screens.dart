@@ -549,6 +549,7 @@ String? mobileRouteFor(String? deepLink) {
   if (segs.length >= 2 && segs[0] == 'jobs' && segs[1] == 'sources') return '/jobs-sources';
   if (segs.length >= 2 && segs[0] == 'jobs' && segs[1] == 'preferences') return '/jobs-preferences';
   if (segs.length >= 2 && segs[0] == 'jobs' && segs[1] == 'import') return '/jobs-import';
+  if (segs.length >= 2 && segs[0] == 'applications' && segs[1] == 'sent') return '/applications-sent';
   if (segs.length >= 2 && segs[0] == 'settings' && segs[1] == 'mailboxes') return '/mailboxes';
   if (segs.length >= 2 && segs[0] == 'jobs') return '/jobs/${segs[1]}';
   if (segs.length >= 2 && segs[0] == 'applications') return '/applications/${segs[1]}';

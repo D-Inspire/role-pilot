@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/applications/presentation/application_review_screen.dart';
 import '../../features/applications/presentation/applications_screen.dart';
+import '../../features/applications/presentation/sent_messages_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/password_screens.dart';
 import '../../features/auth/presentation/register_screen.dart';
@@ -80,6 +81,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/knowledge', builder: (_, _) => const KnowledgeScreen()),
       GoRoute(path: '/studio', builder: (_, _) => const StudioScreen()),
       GoRoute(path: '/applications', builder: (_, _) => const ApplicationsScreen()),
+      // Not under /applications/ — that would be read as an application id.
+      GoRoute(path: '/applications-sent', builder: (_, s) => SentMessagesScreen(applicationId: s.uri.queryParameters['application'])),
       GoRoute(path: '/jobs-preferences', builder: (_, _) => const JobPreferencesScreen()),
       GoRoute(path: '/jobs-sources', builder: (_, _) => const JobSourcesScreen()),
       // Mailbox OAuth returns here: rolepilot://app/mailboxes?connected=gmail&email=… or ?error=…

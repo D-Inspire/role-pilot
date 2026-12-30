@@ -170,11 +170,12 @@ class ApplicantOut {
 }
 
 class ApplicationDetailOut {
-  const ApplicationDetailOut({required this.createdAt, this.destinationDomain, this.destinationUrl, this.events, this.externalApplicationId, this.followUpAt, required this.id, required this.jobListingId, this.lastErrorCode, this.lastErrorMessage, this.listing, this.origin, required this.outcomeStatus, this.package, this.packageId, this.recipientEmail, this.recipientSource, this.requiredUserAction, required this.state, required this.submissionMode, this.submittedAt, required this.updatedAt});
+  const ApplicationDetailOut({required this.createdAt, this.destinationDomain, this.destinationUrl, this.emailSubject, this.events, this.externalApplicationId, this.followUpAt, required this.id, required this.jobListingId, this.lastErrorCode, this.lastErrorMessage, this.listing, this.origin, required this.outcomeStatus, this.package, this.packageId, this.recipientEmail, this.recipientSource, this.requiredUserAction, required this.state, required this.submissionMode, this.submittedAt, required this.updatedAt});
 
   final String createdAt;
   final String? destinationDomain;
   final String? destinationUrl;
+  final String? emailSubject;
   final List<ApplicationEventOut>? events;
   final String? externalApplicationId;
   final String? followUpAt;
@@ -199,6 +200,7 @@ class ApplicationDetailOut {
         createdAt: (json['created_at']) as String,
         destinationDomain: json['destination_domain'] == null ? null : (json['destination_domain']) as String,
         destinationUrl: json['destination_url'] == null ? null : (json['destination_url']) as String,
+        emailSubject: json['email_subject'] == null ? null : (json['email_subject']) as String,
         events: json['events'] == null ? null : ((json['events']) as List<dynamic>).map((e) => ApplicationEventOut.fromJson((e) as Map<String, dynamic>)).toList(),
         externalApplicationId: json['external_application_id'] == null ? null : (json['external_application_id']) as String,
         followUpAt: json['follow_up_at'] == null ? null : (json['follow_up_at']) as String,
@@ -224,6 +226,7 @@ class ApplicationDetailOut {
         'created_at': createdAt,
         'destination_domain': destinationDomain,
         'destination_url': destinationUrl,
+        'email_subject': emailSubject,
         'events': events?.map((e) => e.toJson()).toList(),
         'external_application_id': externalApplicationId,
         'follow_up_at': followUpAt,
@@ -270,11 +273,12 @@ class ApplicationEventOut {
 }
 
 class ApplicationOut {
-  const ApplicationOut({required this.createdAt, this.destinationDomain, this.destinationUrl, this.externalApplicationId, this.followUpAt, required this.id, required this.jobListingId, this.lastErrorCode, this.lastErrorMessage, this.origin, required this.outcomeStatus, this.packageId, this.recipientEmail, this.recipientSource, this.requiredUserAction, required this.state, required this.submissionMode, this.submittedAt, required this.updatedAt});
+  const ApplicationOut({required this.createdAt, this.destinationDomain, this.destinationUrl, this.emailSubject, this.externalApplicationId, this.followUpAt, required this.id, required this.jobListingId, this.lastErrorCode, this.lastErrorMessage, this.origin, required this.outcomeStatus, this.packageId, this.recipientEmail, this.recipientSource, this.requiredUserAction, required this.state, required this.submissionMode, this.submittedAt, required this.updatedAt});
 
   final String createdAt;
   final String? destinationDomain;
   final String? destinationUrl;
+  final String? emailSubject;
   final String? externalApplicationId;
   final String? followUpAt;
   final String id;
@@ -296,6 +300,7 @@ class ApplicationOut {
         createdAt: (json['created_at']) as String,
         destinationDomain: json['destination_domain'] == null ? null : (json['destination_domain']) as String,
         destinationUrl: json['destination_url'] == null ? null : (json['destination_url']) as String,
+        emailSubject: json['email_subject'] == null ? null : (json['email_subject']) as String,
         externalApplicationId: json['external_application_id'] == null ? null : (json['external_application_id']) as String,
         followUpAt: json['follow_up_at'] == null ? null : (json['follow_up_at']) as String,
         id: (json['id']) as String,
@@ -318,6 +323,7 @@ class ApplicationOut {
         'created_at': createdAt,
         'destination_domain': destinationDomain,
         'destination_url': destinationUrl,
+        'email_subject': emailSubject,
         'external_application_id': externalApplicationId,
         'follow_up_at': followUpAt,
         'id': id,
@@ -1190,6 +1196,75 @@ class DraftPatchIn {
         'hook': hook,
         'note': note,
         'thread_parts': threadParts,
+      };
+}
+
+class EmailDraftOut {
+  const EmailDraftOut({required this.attachmentName, required this.body, required this.fromAddress, required this.fromName, required this.provider, required this.subject, required this.subjectIsDefault, required this.toAddress});
+
+  final String attachmentName;
+  final String body;
+  final String fromAddress;
+  final String fromName;
+  final String provider;
+  final String subject;
+  final bool subjectIsDefault;
+  final String toAddress;
+
+  factory EmailDraftOut.fromJson(Map<String, dynamic> json) => EmailDraftOut(
+        attachmentName: (json['attachment_name']) as String,
+        body: (json['body']) as String,
+        fromAddress: (json['from_address']) as String,
+        fromName: (json['from_name']) as String,
+        provider: (json['provider']) as String,
+        subject: (json['subject']) as String,
+        subjectIsDefault: (json['subject_is_default']) as bool,
+        toAddress: (json['to_address']) as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'attachment_name': attachmentName,
+        'body': body,
+        'from_address': fromAddress,
+        'from_name': fromName,
+        'provider': provider,
+        'subject': subject,
+        'subject_is_default': subjectIsDefault,
+        'to_address': toAddress,
+      };
+}
+
+class EmailOutcomeIn {
+  const EmailOutcomeIn({required this.sent});
+
+  final bool sent;
+
+  factory EmailOutcomeIn.fromJson(Map<String, dynamic> json) => EmailOutcomeIn(
+        sent: (json['sent']) as bool,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'sent': sent,
+      };
+}
+
+class EmailPreviewOut {
+  const EmailPreviewOut({required this.available, this.email, this.reason});
+
+  final bool available;
+  final EmailDraftOut? email;
+  final String? reason;
+
+  factory EmailPreviewOut.fromJson(Map<String, dynamic> json) => EmailPreviewOut(
+        available: (json['available']) as bool,
+        email: json['email'] == null ? null : EmailDraftOut.fromJson((json['email']) as Map<String, dynamic>),
+        reason: json['reason'] == null ? null : (json['reason']) as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'available': available,
+        'email': email?.toJson(),
+        'reason': reason,
       };
 }
 
@@ -2839,15 +2914,18 @@ class RecipientCandidateOut {
 }
 
 class RecipientIn {
-  const RecipientIn({this.recipientEmail});
+  const RecipientIn({this.emailSubject, this.recipientEmail});
 
+  final String? emailSubject;
   final String? recipientEmail;
 
   factory RecipientIn.fromJson(Map<String, dynamic> json) => RecipientIn(
+        emailSubject: json['email_subject'] == null ? null : (json['email_subject']) as String,
         recipientEmail: json['recipient_email'] == null ? null : (json['recipient_email']) as String,
       );
 
   Map<String, dynamic> toJson() => {
+        'email_subject': emailSubject,
         'recipient_email': recipientEmail,
       };
 }
@@ -3302,6 +3380,124 @@ class SearchRunOut {
         'started_at': startedAt,
         'status': status,
         'trigger_type': triggerType,
+      };
+}
+
+class SentEmailDetailOut {
+  const SentEmailDetailOut({this.applicationId, required this.attachmentName, required this.attachmentSize, required this.body, required this.createdAt, this.employer, this.error, required this.fromAddress, required this.id, required this.messageId, this.origin, required this.provider, this.role, this.sentAt, required this.status, required this.subject, required this.toAddress});
+
+  final String? applicationId;
+  final String attachmentName;
+  final int attachmentSize;
+  final String body;
+  final String createdAt;
+  final String? employer;
+  final String? error;
+  final String fromAddress;
+  final String id;
+  final String messageId;
+  final String? origin;
+  final String provider;
+  final String? role;
+  final String? sentAt;
+  final String status;
+  final String subject;
+  final String toAddress;
+
+  factory SentEmailDetailOut.fromJson(Map<String, dynamic> json) => SentEmailDetailOut(
+        applicationId: json['application_id'] == null ? null : (json['application_id']) as String,
+        attachmentName: (json['attachment_name']) as String,
+        attachmentSize: ((json['attachment_size']) as num).toInt(),
+        body: (json['body']) as String,
+        createdAt: (json['created_at']) as String,
+        employer: json['employer'] == null ? null : (json['employer']) as String,
+        error: json['error'] == null ? null : (json['error']) as String,
+        fromAddress: (json['from_address']) as String,
+        id: (json['id']) as String,
+        messageId: (json['message_id']) as String,
+        origin: json['origin'] == null ? null : (json['origin']) as String,
+        provider: (json['provider']) as String,
+        role: json['role'] == null ? null : (json['role']) as String,
+        sentAt: json['sent_at'] == null ? null : (json['sent_at']) as String,
+        status: (json['status']) as String,
+        subject: (json['subject']) as String,
+        toAddress: (json['to_address']) as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'application_id': applicationId,
+        'attachment_name': attachmentName,
+        'attachment_size': attachmentSize,
+        'body': body,
+        'created_at': createdAt,
+        'employer': employer,
+        'error': error,
+        'from_address': fromAddress,
+        'id': id,
+        'message_id': messageId,
+        'origin': origin,
+        'provider': provider,
+        'role': role,
+        'sent_at': sentAt,
+        'status': status,
+        'subject': subject,
+        'to_address': toAddress,
+      };
+}
+
+class SentEmailOut {
+  const SentEmailOut({this.applicationId, required this.attachmentName, required this.attachmentSize, required this.createdAt, this.employer, this.error, required this.fromAddress, required this.id, this.origin, required this.provider, this.role, this.sentAt, required this.status, required this.subject, required this.toAddress});
+
+  final String? applicationId;
+  final String attachmentName;
+  final int attachmentSize;
+  final String createdAt;
+  final String? employer;
+  final String? error;
+  final String fromAddress;
+  final String id;
+  final String? origin;
+  final String provider;
+  final String? role;
+  final String? sentAt;
+  final String status;
+  final String subject;
+  final String toAddress;
+
+  factory SentEmailOut.fromJson(Map<String, dynamic> json) => SentEmailOut(
+        applicationId: json['application_id'] == null ? null : (json['application_id']) as String,
+        attachmentName: (json['attachment_name']) as String,
+        attachmentSize: ((json['attachment_size']) as num).toInt(),
+        createdAt: (json['created_at']) as String,
+        employer: json['employer'] == null ? null : (json['employer']) as String,
+        error: json['error'] == null ? null : (json['error']) as String,
+        fromAddress: (json['from_address']) as String,
+        id: (json['id']) as String,
+        origin: json['origin'] == null ? null : (json['origin']) as String,
+        provider: (json['provider']) as String,
+        role: json['role'] == null ? null : (json['role']) as String,
+        sentAt: json['sent_at'] == null ? null : (json['sent_at']) as String,
+        status: (json['status']) as String,
+        subject: (json['subject']) as String,
+        toAddress: (json['to_address']) as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'application_id': applicationId,
+        'attachment_name': attachmentName,
+        'attachment_size': attachmentSize,
+        'created_at': createdAt,
+        'employer': employer,
+        'error': error,
+        'from_address': fromAddress,
+        'id': id,
+        'origin': origin,
+        'provider': provider,
+        'role': role,
+        'sent_at': sentAt,
+        'status': status,
+        'subject': subject,
+        'to_address': toAddress,
       };
 }
 

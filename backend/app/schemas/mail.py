@@ -66,6 +66,50 @@ class OAuthStartOut(BaseModel):
     provider: str
 
 
+class EmailDraftOut(BaseModel):
+    from_address: str
+    from_name: str
+    to_address: str
+    subject: str
+    subject_is_default: bool
+    body: str
+    attachment_name: str
+    provider: str
+
+
+class EmailPreviewOut(BaseModel):
+    available: bool
+    reason: str | None  # why email mode isn't available (then the application uses manual handoff)
+    email: EmailDraftOut | None
+
+
+class EmailOutcomeIn(BaseModel):
+    sent: bool  # True: it's in my Sent folder. False: it isn't — let me send again after reviewing.
+
+
+class SentEmailOut(ORM):
+    id: uuid.UUID
+    application_id: uuid.UUID | None
+    provider: str
+    from_address: str
+    to_address: str
+    subject: str
+    attachment_name: str
+    attachment_size: int
+    status: str  # sending | sent | failed | unclear
+    error: str | None
+    created_at: datetime
+    sent_at: datetime | None
+    employer: str | None = None
+    role: str | None = None
+    origin: str | None = None  # discovered | pasted_link
+
+
+class SentEmailDetailOut(SentEmailOut):
+    body: str
+    message_id: str
+
+
 class DisconnectOut(BaseModel):
     message: str
     revoked_at_provider: bool

@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 
 import { ConfirmationPanel } from "@/components/applications/ConfirmationPanel";
 import { DocumentPreview } from "@/components/applications/DocumentPreview";
+import { EmailCard } from "@/components/applications/EmailCard";
 import { ExportPanel } from "@/components/applications/ExportPanel";
 import { RecipientCard } from "@/components/applications/RecipientCard";
 import { Badge, StatusBadge } from "@/components/ui/Badge";
@@ -36,12 +37,13 @@ export default function ApplicationPage() {
   const [resume, setResume] = useState("");
   const [answers, setAnswers] = useState<Answer[]>([]);
   const [summary, setSummary] = useState<ConfirmationSummary | null>(null);
-  const [handoff, setHandoff] = useState<{ handoff_url?: string; message: string } | null>(null);
+  const [handoff, setHandoff] = useState<{ handoff_url?: string; message: string; submission_mode?: string } | null>(null);
   const [msg, setMsg] = useState<{ tone: "success" | "danger" | "warning"; text: string; items?: string[] } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [reference, setReference] = useState("");
   const [cancelOpen, setCancelOpen] = useState(false);
   const [mode, setMode] = useState<"preview" | "edit">("preview");
+  const [emailVersion, setEmailVersion] = useState(0); // remounts the email card when the recipient changes
 
   const pkg = data?.package;
   useEffect(() => {
@@ -75,7 +77,14 @@ export default function ApplicationPage() {
         actions={<StatusBadge status={data.state} />} />
       {msg && <div className="mb-4"><Notice tone={msg.tone}>{msg.text}
         {msg.items && <ul className="mt-1 list-disc pl-5">{msg.items.map((i) => <li key={i}>{i}</li>)}</ul>}</Notice></div>}
-      {(handoff || data.state === "needs_user_action") && (
+      {handoff?.submission_mode === "email" && (
+        <div className="mb-4"><Notice tone="success" title="Sending your application">{handoff.message} It&apos;s sent from
+          your own mailbox, so it appears in your Sent folder. <Link href={`/applications/sent?application=${id}`}>Sent messages</Link></Notice></div>
+      )}
+      {data.submission_mode === "email" && data.state === "ready_for_review" && data.last_error_code?.startsWith("email_") && (
+        <div className="mb-4"><Notice tone="warning" title="Your application email wasn't sent">{data.last_error_message}</Notice></div>
+      )}
+      {((handoff && handoff.submission_mode !== "email") || data.state === "needs_user_action") && (
         <div className="mb-4"><Notice tone="warning" title="Your action is needed">
           <p>{handoff?.message ?? data.required_user_action}</p>
           {data.submission_mode === "manual_handoff" && data.destination_url && (
@@ -92,7 +101,7 @@ export default function ApplicationPage() {
           )}
         </Notice></div>
       )}
-      {data.state === "outcome_unknown" && <div className="mb-4"><Notice tone="warning">We don’t know yet whether this went through.
+      {data.state === "outcome_unknown" && data.submission_mode !== "email" && <div className="mb-4"><Notice tone="warning">We don’t know yet whether this went through.
         <Button size="sm" variant="secondary" className="ml-2" onClick={() => run("rec", () => api.post(`/applications/${id}/reconcile`))}>Check status</Button></Notice></div>}
       {pkg && (
         <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
@@ -147,7 +156,9 @@ export default function ApplicationPage() {
             </Card>
           </div>
           <div className="space-y-4">
-            <RecipientCard appId={id} onChanged={() => void mutate()} />
+            <RecipientCard appId={id} onChanged={() => { void mutate(); setEmailVersion((v) => v + 1); }} />
+            <EmailCard key={emailVersion} appId={id} state={data.state} mode={data.submission_mode}
+              requiredAction={data.required_user_action} onChanged={() => void mutate()} />
             <Card title="Submit">
               <p className="text-sm text-text-muted">You’ll see the complete final package before anything is sent.</p>
               <Button className="mt-3 w-full" loading={busy === "req"} disabled={dirty || !["ready_for_review", "confirmed_for_submission"].includes(data.state)}

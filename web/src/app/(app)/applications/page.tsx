@@ -14,7 +14,9 @@ export default function ApplicationsPage() {
   return (
     <>
       <PageHeader title="Applications" description="Prepared packages, confirmations and outcomes. Submission always requires your explicit confirmation."
-        actions={<Link href="/jobs/import" className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-sm font-medium text-on-primary hover:bg-primary-hover">Apply from link</Link>} />
+        actions={<>
+          <Link href="/applications/sent" className="inline-flex min-h-11 items-center px-3">Sent messages</Link>
+          <Link href="/jobs/import" className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-sm font-medium text-on-primary hover:bg-primary-hover">Apply from link</Link></>} />
       {!data ? <Skeleton /> : data.length === 0 ? <EmptyState title="No applications yet">Prepare one from a job in Remote Jobs, or paste a job link with Apply from link.</EmptyState> : (
         <ul className="divide-y divide-border rounded-md border border-border bg-surface">
           {data.map((a) => (

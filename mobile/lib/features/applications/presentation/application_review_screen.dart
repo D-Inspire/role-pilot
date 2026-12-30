@@ -15,6 +15,7 @@ import '../../../core/ui/form_helpers.dart';
 import '../../../core/ui/widgets.dart';
 import '../../jobs/presentation/job_detail_screen.dart';
 import 'document_preview.dart';
+import 'email_card.dart';
 import 'export_panel.dart';
 import 'recipient_card.dart';
 
@@ -40,6 +41,7 @@ class _ApplicationReviewScreenState extends ConsumerState<ApplicationReviewScree
   bool _busy = false;
   String? _error;
   int? _loadedRevision;
+  int _emailVersion = 0; // remounts the email card when the recipient changes
   bool _editing = false;
   Timer? _poll;
   final _resume = TextEditingController();
@@ -61,7 +63,10 @@ class _ApplicationReviewScreenState extends ConsumerState<ApplicationReviewScree
 
   Future<void> _confirm() async {
     final s = _summary!;
-    if (!await ref.read(biometricGateProvider).confirm('Confirm application submission')) return;
+    final byEmail = s['submission_mode'] == 'email';
+    if (!await ref.read(biometricGateProvider).confirm(byEmail ? 'Confirm and send application email' : 'Confirm application submission')) {
+      return;
+    }
     setState(() { _busy = true; _error = null; });
     try {
       final r = await ref.read(apiClientProvider).post<Map<String, dynamic>>(
@@ -173,7 +178,11 @@ class _ApplicationReviewScreenState extends ConsumerState<ApplicationReviewScree
           ),
         ],
       ],
-      if (app.state == 'outcome_unknown') ...[
+      if (app.submissionMode == 'email' && app.state == 'ready_for_review' && (app.lastErrorCode ?? '').startsWith('email_')) ...[
+        const SizedBox(height: 12),
+        NoticeBox(text: app.lastErrorMessage ?? "Your application email wasn't sent.", tone: Tone.warning),
+      ],
+      if (app.state == 'outcome_unknown' && app.submissionMode != 'email') ...[
         const SizedBox(height: 12),
         const NoticeBox(text: "We don't know yet whether this went through.", tone: Tone.warning),
         OutlinedButton(
@@ -274,7 +283,19 @@ class _ApplicationReviewScreenState extends ConsumerState<ApplicationReviewScree
           ]),
         ),
         const SizedBox(height: AppSpacing.s3),
-        RecipientCard(appId: widget.id, onChanged: () => ref.invalidate(applicationProvider(widget.id))),
+        RecipientCard(appId: widget.id, onChanged: () {
+          ref.invalidate(applicationProvider(widget.id));
+          setState(() => _emailVersion++);
+        }),
+        const SizedBox(height: AppSpacing.s3),
+        EmailCard(
+          key: ValueKey('email-$_emailVersion'),
+          appId: widget.id,
+          state: app.state,
+          mode: app.submissionMode,
+          requiredAction: app.requiredUserAction,
+          onChanged: () => ref.invalidate(applicationProvider(widget.id)),
+        ),
         const SizedBox(height: AppSpacing.s3),
         ExportPanel(
           appId: widget.id,
@@ -392,6 +413,7 @@ class _ApplicationReviewScreenState extends ConsumerState<ApplicationReviewScree
     final warnings = (s['warnings'] as List).cast<Map>();
     final elig = Map<String, dynamic>.from(s['location_eligibility'] as Map);
     final expires = DateTime.tryParse(s['expires_at'] as String);
+    final email = s['submission_mode'] == 'email' && s['email'] is Map ? Map<String, dynamic>.from(s['email'] as Map) : null;
     return ListView(key: const ValueKey('confirm-view'), padding: const EdgeInsets.all(AppSpacing.s4), children: [
       NoticeBox(text: '${s['notice']}', tone: Tone.warning),
       const SizedBox(height: AppSpacing.s4),
@@ -400,9 +422,29 @@ class _ApplicationReviewScreenState extends ConsumerState<ApplicationReviewScree
       _kv('Destination domain', '${s['destination_domain']}'),
       _kv('Location eligibility', '“${elig['employer_wording'] ?? 'not stated'}” (${elig['status']})'),
       _kv('Package', 'revision ${s['package_revision']} · ${(s['package_hash'] as String).substring(0, 16)}…'),
-      _kv('Submission', s['submission_mode'] == 'manual_handoff' ? 'You submit on the official page' : 'Authorized connector'),
+      _kv('Submission', email != null
+          ? 'Emailed from your mailbox (${email['from_address']})'
+          : s['submission_mode'] == 'manual_handoff' ? 'You submit on the official page' : 'Authorized connector'),
       if (expires != null) _kv('Confirmation expires', expires.toLocal().toString().substring(0, 16)),
       const SizedBox(height: AppSpacing.s3),
+      if (email != null) ...[
+        SectionCard(
+          title: 'Email',
+          icon: Icons.outgoing_mail,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _kv('From', '${email['from_name']} <${email['from_address']}>'),
+            _kv('To', '${email['to_address']}'),
+            _kv('Reply-To', '${email['from_address']}'),
+            _kv('Subject', '${email['subject']}'),
+            _kv('Attached', '${email['attachment_name']} (your CV below, as a PDF)'),
+            SelectableText('${email['body']}', key: const Key('confirm-email-body')),
+          ]),
+        ),
+        const SizedBox(height: AppSpacing.s3),
+      ] else if (s['email_unavailable_reason'] != null) ...[
+        Text('Not sent by email: ${s['email_unavailable_reason']}', style: Theme.of(context).textTheme.bodySmall),
+        const SizedBox(height: AppSpacing.s3),
+      ],
       SectionCard(title: 'CV', child: SelectableText('${s['resume_text']}')),
       const SizedBox(height: AppSpacing.s3),
       SectionCard(title: 'Cover letter', child: SelectableText('${s['cover_letter_text']}')),
@@ -425,7 +467,7 @@ class _ApplicationReviewScreenState extends ConsumerState<ApplicationReviewScree
       ),
       const SizedBox(height: AppSpacing.s3),
       SectionCard(
-        title: 'Attachments',
+        title: email != null ? 'Uploaded files (not attached to the email)' : 'Attachments',
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if ((s['attachments'] as List).isEmpty) const Text('None'),
           for (final a in (s['attachments'] as List).cast<Map>()) Text('${a['filename']}'),
@@ -452,7 +494,7 @@ class _ApplicationReviewScreenState extends ConsumerState<ApplicationReviewScree
       FilledButton(
         key: const Key('confirm-submit'),
         onPressed: _busy || !_reviewed || !_ack || (expires != null && expires.isBefore(DateTime.now())) ? null : _confirm,
-        child: const Text('Confirm submission'),
+        child: Text(email != null ? 'Confirm and send email' : 'Confirm submission'),
       ),
       TextButton(onPressed: () => setState(() => _summary = null), child: const Text('Back')),
     ]);

@@ -421,6 +421,7 @@ class ApplicationOut(ORM):
     origin: str = "discovered"
     recipient_email: str | None = None
     recipient_source: str | None = None
+    email_subject: str | None = None
     external_application_id: str | None
     submitted_at: datetime | None
     outcome_status: str
@@ -465,6 +466,8 @@ class RecipientIn(BaseModel):
     """``null`` or blank clears it (the application then falls back to manual handoff)."""
 
     recipient_email: str | None = Field(default=None, max_length=320)
+    # Optional: only applied when sent. Blank or null resets to the default subject.
+    email_subject: str | None = Field(default=None, max_length=300)
 
 
 class PackagePatchIn(BaseModel):

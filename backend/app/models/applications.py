@@ -87,7 +87,7 @@ class Application(UUIDPk, Timestamps, Base):
             "'submitting','submitted','failed','needs_user_action','outcome_unknown','rejected','archived')",
             name="state",
         ),
-        CheckConstraint("submission_mode IN ('manual_handoff','connector')", name="mode"),
+        CheckConstraint("submission_mode IN ('manual_handoff','connector','email')", name="mode"),
     )
 
     user_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id", ondelete="CASCADE"), index=True)
@@ -102,6 +102,7 @@ class Application(UUIDPk, Timestamps, Base):
     # The address the user chose to email this application to (MAIL-003): source_field | extracted | user
     recipient_email: Mapped[str | None] = mapped_column(String(320), default=None)
     recipient_source: Mapped[str | None] = mapped_column(String(20), default=None)
+    email_subject: Mapped[str | None] = mapped_column(String(255), default=None)  # None = the default subject
     destination_url: Mapped[str | None] = mapped_column(String(2048), default=None)
     destination_domain: Mapped[str | None] = mapped_column(String(255), default=None)
     submission_mode: Mapped[str] = mapped_column(String(20), default="manual_handoff")
@@ -138,6 +139,9 @@ class ApplicationConfirmation(UUIDPk, Base):
     invalidated_at: Mapped[datetime | None] = mapped_column(default=None)
     invalidation_reason: Mapped[str | None] = mapped_column(Text, default=None)
     used: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Email mode (MAIL-009): hash of sender account, recipient, subject, body and attachment as presented.
+    email_binding_hash: Mapped[str | None] = mapped_column(String(64), default=None)
+    mail_account_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, default=None)
 
 
 class ApplicationEvent(UUIDPk, Base):

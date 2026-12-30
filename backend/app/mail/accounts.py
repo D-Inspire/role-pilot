@@ -48,6 +48,10 @@ def _secret(db: Session, acct: MailAccount) -> str | None:
     return token_encryptor().decrypt_str(rec.ciphertext) if rec else None
 
 
+def smtp_password(db: Session, acct: MailAccount) -> str | None:
+    return _secret(db, acct) if acct.provider == "smtp" else None
+
+
 def applicant_email(db: Session, user: User) -> str | None:
     fact = db.scalar(select(VerifiedFact).where(VerifiedFact.user_id == user.id, VerifiedFact.fact_key == "email"))
     return fact.value_enc.strip() if fact and fact.value_enc else None

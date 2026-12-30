@@ -45,6 +45,7 @@ void main() {
       expect(mobileRouteFor('/jobs/preferences'), '/jobs-preferences');
       expect(mobileRouteFor('/jobs/import'), '/jobs-import');
       expect(mobileRouteFor('/settings/mailboxes'), '/mailboxes');
+      expect(mobileRouteFor('/applications/sent'), '/applications-sent');
       expect(mobileRouteFor('/knowledge'), '/knowledge');
       expect(mobileRouteFor('/applications'), '/applications');
       expect(mobileRouteFor('/approvals'), '/review');

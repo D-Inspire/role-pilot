@@ -109,6 +109,16 @@ def submit_application_task(application_id: str) -> str:
         return execute_submission(db, uuid.UUID(application_id)).state
 
 
+@celery_app.task(name="rolepilot.send_application_email")
+def send_application_email_task(application_id: str) -> str:
+    """Never retried by Celery: a lost answer must go to the user, not into a second send (MAIL-011)."""
+    from app.applications.email_submission import execute
+
+    with task_session("send_application_email") as db:
+        app = execute(db, uuid.UUID(application_id))
+        return app.state if app else "missing"
+
+
 @celery_app.task(name="rolepilot.deliver_reminders")
 def deliver_reminders() -> int:
     from app.applications.policy import deliver_due_reminders

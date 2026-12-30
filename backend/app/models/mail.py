@@ -8,7 +8,7 @@ from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Integer, String, Te
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.types import Uuid
 
-from app.core.db import Base, Timestamps, UUIDPk
+from app.core.db import Base, EncryptedText, Timestamps, UUIDPk, utcnow
 
 
 class MailAccount(UUIDPk, Timestamps, Base):
@@ -42,3 +42,40 @@ class MailAccount(UUIDPk, Timestamps, Base):
     is_default: Mapped[bool] = mapped_column(Boolean, default=False)
     last_verified_at: Mapped[datetime | None] = mapped_column(default=None)
     last_error: Mapped[str | None] = mapped_column(Text, default=None)
+
+
+class SentEmail(UUIDPk, Base):
+    """An application email RolePilot sent (or tried to) for the user — the Sent messages view (MAIL-017/018).
+
+    This is the user's own record of exactly what went out, encrypted at rest and visible only to them; it is not a
+    log. The attached CV is kept as an encrypted file (``attachment_storage_ref``).
+    """
+
+    __tablename__ = "sent_emails"
+    __table_args__ = (
+        CheckConstraint("status IN ('sending','sent','failed','unclear')", name="status"),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    application_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("applications.id", ondelete="SET NULL"), default=None, index=True
+    )
+    mail_account_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("mail_accounts.id", ondelete="SET NULL"), default=None
+    )
+    provider: Mapped[str] = mapped_column(String(20))
+    from_address: Mapped[str] = mapped_column(String(320))
+    to_address: Mapped[str] = mapped_column(EncryptedText)
+    recipient_domain: Mapped[str] = mapped_column(String(255))
+    subject: Mapped[str] = mapped_column(EncryptedText)
+    body: Mapped[str] = mapped_column(EncryptedText)
+    attachment_name: Mapped[str] = mapped_column(String(255), default="")
+    attachment_storage_ref: Mapped[str | None] = mapped_column(String(512), default=None)
+    attachment_hash: Mapped[str] = mapped_column(String(64), default="")
+    attachment_size: Mapped[int] = mapped_column(Integer, default=0)
+    message_id: Mapped[str] = mapped_column(String(255))
+    provider_message_id: Mapped[str | None] = mapped_column(String(255), default=None)
+    status: Mapped[str] = mapped_column(String(20), default="sending")
+    error: Mapped[str | None] = mapped_column(Text, default=None)
+    created_at: Mapped[datetime] = mapped_column(default=utcnow, index=True)
+    sent_at: Mapped[datetime | None] = mapped_column(default=None)
