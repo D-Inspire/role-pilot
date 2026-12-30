@@ -18,6 +18,7 @@ import {
   FiHome,
   FiLink,
   FiLogOut,
+  FiMail,
   FiMenu,
   FiSend,
   FiSettings,
@@ -45,6 +46,7 @@ const NAV = [
   { href: "/analytics", label: "Analytics", icon: FiBarChart2 },
   { href: "/jobs", label: "Remote Jobs", icon: FiBriefcase },
   { href: "/applicant", label: "Applicant Details", icon: FiUser },
+  { href: "/settings/mailboxes", label: "Mailboxes", icon: FiMail },
   { href: "/accounts", label: "Connected Accounts", icon: FiLink },
   { href: "/services", label: "API & Services", icon: FiActivity },
   { href: "/settings", label: "Settings and Privacy", icon: FiSettings },
@@ -77,11 +79,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     });
   };
 
+  // The most specific match wins, so /settings/mailboxes highlights Mailboxes rather than Settings too.
+  const activeHref = NAV.map((n) => n.href).filter((h) => pathname === h || pathname.startsWith(`${h}/`))
+    .sort((a, b) => b.length - a.length)[0];
+
   const renderNav = (compact: boolean) => (
     <nav aria-label="Main">
       <ul className="space-y-1">
         {NAV.map(({ href, label, icon: Icon }) => {
-          const active = pathname === href || pathname.startsWith(`${href}/`);
+          const active = href === activeHref;
           return (
             <li key={href}>
               <Link href={href} onClick={() => setOpen(false)} aria-current={active ? "page" : undefined}

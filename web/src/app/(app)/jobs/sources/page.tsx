@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 import { Badge, StatusBadge } from "@/components/ui/Badge";
@@ -60,7 +61,8 @@ export default function SourcesPage() {
         ))}
       </div>
       <Card title="Add a listing manually" className="mt-6">
-        <p className="text-sm text-text-muted">For sources without authorized access (e.g. LinkedIn or X job posts), paste the URL and optionally the text.</p>
+        <p className="text-sm text-text-muted">For sources without authorized access (e.g. LinkedIn or X job posts), paste the URL and optionally the text.
+          To also draft a CV and cover letter for it, use <Link href="/jobs/import">Apply from link</Link>.</p>
         <div className="mt-3 space-y-3">
           <Input label="Listing URL" value={manual.url} onChange={(e) => setManual({ ...manual, url: e.target.value })} />
           <Textarea label="Listing text (optional)" rows={4} value={manual.text} onChange={(e) => setManual({ ...manual, text: e.target.value })} />

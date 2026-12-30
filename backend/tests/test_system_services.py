@@ -6,12 +6,14 @@ from collections.abc import Iterator
 
 import httpx
 import pytest
+from fastapi.testclient import TestClient
 
 from app.core import ratelimit
 from app.core.config import get_settings
 from app.core.db import session_factory
 from app.models.system import AIUsage
 from app.system import services
+from tests.conftest import register_and_login
 
 GEMINI_KEY = "AIza-test-gemini-secret-0001"
 GROQ_KEY = "gsk_test_groq_secret_0002"
@@ -118,3 +120,12 @@ def test_live_check_flags_a_retired_model_even_when_the_key_works(client, auth, 
     rows = {p["key"]: p for p in client.post("/api/v1/system/services/check", headers=auth).json()["ai"]["providers"]}
     assert rows["groq"]["status"] == "failing"
     assert "no longer offered" in rows["groq"]["detail"] and "GROQ_MODEL" in rows["groq"]["detail"]
+
+
+def test_v12_feature_flags(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    headers = register_and_login(client)
+    assert client.get("/api/v1/system/features").status_code == 401
+    assert client.get("/api/v1/system/features", headers=headers).json() == {"link_import_v2": True,
+                                                                             "email_submission": False}
+    monkeypatch.setattr(get_settings(), "email_submission_enabled", True)
+    assert client.get("/api/v1/system/features", headers=headers).json()["email_submission"] is True

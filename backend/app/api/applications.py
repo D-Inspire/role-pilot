@@ -26,6 +26,8 @@ from app.schemas.jobs import (
     MarkSubmittedIn,
     PackageOut,
     PackagePatchIn,
+    RecipientIn,
+    RecipientInfoOut,
 )
 
 router = APIRouter(tags=["applications"])
@@ -96,6 +98,33 @@ def document_download(token: str, db: DB) -> Response:
     return Response(content=data, media_type="application/pdf",
                     headers={"Content-Disposition": f'attachment; filename="{name}"',
                              "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
+
+
+@router.get("/applications/{application_id}/recipient-candidates", response_model=RecipientInfoOut)
+def recipient_candidates(application_id: uuid.UUID, db: DB, user: CurrentUser) -> dict[str, Any]:
+    """Email addresses found in the job (pattern matching only, never chosen by AI) and the current recipient."""
+    from app.applications import recipient
+
+    return recipient.info(db, get_owned(db, Application, application_id, user))
+
+
+@router.patch("/applications/{application_id}/email", response_model=RecipientInfoOut)
+def set_recipient(application_id: uuid.UUID, body: RecipientIn, db: DB, user: CurrentUser,
+                  idempotency_key: str | None = Header(default=None, alias="Idempotency-Key")) -> Any:
+    """Choose who the application will be emailed to. Sends nothing; invalidates any pending confirmation."""
+    from app.applications import recipient
+
+    ratelimit.check(f"recipient:{user.id}", 60, 3600)
+    app = get_owned(db, Application, application_id, user)
+    endpoint = f"set_recipient:{application_id}"
+    payload = body.model_dump(mode="json")
+    rec = idempotency.lookup(db, user.id, idempotency_key, endpoint, payload)
+    if rec:
+        return JSONResponse(rec.response_body, status_code=rec.response_status)
+    result = recipient.set_recipient(db, user, app, body.recipient_email)
+    idempotency.store(db, user.id, idempotency_key, endpoint, payload, 200, jsonable_encoder(result))
+    db.commit()
+    return result
 
 
 @router.post("/applications/{application_id}/request-confirmation")

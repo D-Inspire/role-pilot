@@ -170,7 +170,7 @@ class ApplicantOut {
 }
 
 class ApplicationDetailOut {
-  const ApplicationDetailOut({required this.createdAt, this.destinationDomain, this.destinationUrl, this.events, this.externalApplicationId, this.followUpAt, required this.id, required this.jobListingId, this.lastErrorCode, this.lastErrorMessage, this.listing, required this.outcomeStatus, this.package, this.packageId, this.requiredUserAction, required this.state, required this.submissionMode, this.submittedAt, required this.updatedAt});
+  const ApplicationDetailOut({required this.createdAt, this.destinationDomain, this.destinationUrl, this.events, this.externalApplicationId, this.followUpAt, required this.id, required this.jobListingId, this.lastErrorCode, this.lastErrorMessage, this.listing, this.origin, required this.outcomeStatus, this.package, this.packageId, this.recipientEmail, this.recipientSource, this.requiredUserAction, required this.state, required this.submissionMode, this.submittedAt, required this.updatedAt});
 
   final String createdAt;
   final String? destinationDomain;
@@ -183,9 +183,12 @@ class ApplicationDetailOut {
   final String? lastErrorCode;
   final String? lastErrorMessage;
   final JobListingOut? listing;
+  final String? origin;
   final String outcomeStatus;
   final PackageOut? package;
   final String? packageId;
+  final String? recipientEmail;
+  final String? recipientSource;
   final String? requiredUserAction;
   final String state;
   final String submissionMode;
@@ -204,9 +207,12 @@ class ApplicationDetailOut {
         lastErrorCode: json['last_error_code'] == null ? null : (json['last_error_code']) as String,
         lastErrorMessage: json['last_error_message'] == null ? null : (json['last_error_message']) as String,
         listing: json['listing'] == null ? null : JobListingOut.fromJson((json['listing']) as Map<String, dynamic>),
+        origin: json['origin'] == null ? null : (json['origin']) as String,
         outcomeStatus: (json['outcome_status']) as String,
         package: json['package'] == null ? null : PackageOut.fromJson((json['package']) as Map<String, dynamic>),
         packageId: json['package_id'] == null ? null : (json['package_id']) as String,
+        recipientEmail: json['recipient_email'] == null ? null : (json['recipient_email']) as String,
+        recipientSource: json['recipient_source'] == null ? null : (json['recipient_source']) as String,
         requiredUserAction: json['required_user_action'] == null ? null : (json['required_user_action']) as String,
         state: (json['state']) as String,
         submissionMode: (json['submission_mode']) as String,
@@ -226,9 +232,12 @@ class ApplicationDetailOut {
         'last_error_code': lastErrorCode,
         'last_error_message': lastErrorMessage,
         'listing': listing?.toJson(),
+        'origin': origin,
         'outcome_status': outcomeStatus,
         'package': package?.toJson(),
         'package_id': packageId,
+        'recipient_email': recipientEmail,
+        'recipient_source': recipientSource,
         'required_user_action': requiredUserAction,
         'state': state,
         'submission_mode': submissionMode,
@@ -261,7 +270,7 @@ class ApplicationEventOut {
 }
 
 class ApplicationOut {
-  const ApplicationOut({required this.createdAt, this.destinationDomain, this.destinationUrl, this.externalApplicationId, this.followUpAt, required this.id, required this.jobListingId, this.lastErrorCode, this.lastErrorMessage, required this.outcomeStatus, this.packageId, this.requiredUserAction, required this.state, required this.submissionMode, this.submittedAt, required this.updatedAt});
+  const ApplicationOut({required this.createdAt, this.destinationDomain, this.destinationUrl, this.externalApplicationId, this.followUpAt, required this.id, required this.jobListingId, this.lastErrorCode, this.lastErrorMessage, this.origin, required this.outcomeStatus, this.packageId, this.recipientEmail, this.recipientSource, this.requiredUserAction, required this.state, required this.submissionMode, this.submittedAt, required this.updatedAt});
 
   final String createdAt;
   final String? destinationDomain;
@@ -272,8 +281,11 @@ class ApplicationOut {
   final String jobListingId;
   final String? lastErrorCode;
   final String? lastErrorMessage;
+  final String? origin;
   final String outcomeStatus;
   final String? packageId;
+  final String? recipientEmail;
+  final String? recipientSource;
   final String? requiredUserAction;
   final String state;
   final String submissionMode;
@@ -290,8 +302,11 @@ class ApplicationOut {
         jobListingId: (json['job_listing_id']) as String,
         lastErrorCode: json['last_error_code'] == null ? null : (json['last_error_code']) as String,
         lastErrorMessage: json['last_error_message'] == null ? null : (json['last_error_message']) as String,
+        origin: json['origin'] == null ? null : (json['origin']) as String,
         outcomeStatus: (json['outcome_status']) as String,
         packageId: json['package_id'] == null ? null : (json['package_id']) as String,
+        recipientEmail: json['recipient_email'] == null ? null : (json['recipient_email']) as String,
+        recipientSource: json['recipient_source'] == null ? null : (json['recipient_source']) as String,
         requiredUserAction: json['required_user_action'] == null ? null : (json['required_user_action']) as String,
         state: (json['state']) as String,
         submissionMode: (json['submission_mode']) as String,
@@ -309,8 +324,11 @@ class ApplicationOut {
         'job_listing_id': jobListingId,
         'last_error_code': lastErrorCode,
         'last_error_message': lastErrorMessage,
+        'origin': origin,
         'outcome_status': outcomeStatus,
         'package_id': packageId,
+        'recipient_email': recipientEmail,
+        'recipient_source': recipientSource,
         'required_user_action': requiredUserAction,
         'state': state,
         'submission_mode': submissionMode,
@@ -758,6 +776,23 @@ class DeviceTokenIn {
   Map<String, dynamic> toJson() => {
         'platform': platform,
         'token': token,
+      };
+}
+
+class DisconnectOut {
+  const DisconnectOut({required this.message, required this.revokedAtProvider});
+
+  final String message;
+  final bool revokedAtProvider;
+
+  factory DisconnectOut.fromJson(Map<String, dynamic> json) => DisconnectOut(
+        message: (json['message']) as String,
+        revokedAtProvider: (json['revoked_at_provider']) as bool,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'message': message,
+        'revoked_at_provider': revokedAtProvider,
       };
 }
 
@@ -1424,7 +1459,7 @@ class JobListOut {
 }
 
 class JobListingOut {
-  const JobListingOut({this.applicationDomain, this.applyUrl, required this.canonicalUrl, this.compensationCurrency, this.compensationMax, this.compensationMin, this.compensationPeriod, this.compensationText, this.deadlineAt, required this.eligibilityStatus, this.eligibilityText, required this.eligibleRegions, this.employerDomain, required this.employerName, this.employmentType, required this.firstSeenAt, required this.id, required this.injectionSuspected, required this.lastCheckedAt, required this.lastSeenAt, required this.listingStatus, this.locationText, this.postedAt, required this.refNumber, required this.remoteStatus, required this.riskFlags, required this.riskLevel, this.seniority, required this.skillsPreferred, required this.skillsRequired, required this.title, required this.verificationStatus});
+  const JobListingOut({this.applicationDomain, this.applyUrl, required this.canonicalUrl, this.compensationCurrency, this.compensationMax, this.compensationMin, this.compensationPeriod, this.compensationText, this.contactEmail, this.contactEmailSource, this.deadlineAt, required this.eligibilityStatus, this.eligibilityText, required this.eligibleRegions, this.employerDomain, required this.employerName, this.employmentType, this.extractionMethod, required this.firstSeenAt, required this.id, required this.injectionSuspected, required this.lastCheckedAt, required this.lastSeenAt, required this.listingStatus, this.locationText, this.postedAt, required this.refNumber, required this.remoteStatus, required this.riskFlags, required this.riskLevel, this.seniority, required this.skillsPreferred, required this.skillsRequired, required this.title, required this.verificationStatus});
 
   final String? applicationDomain;
   final String? applyUrl;
@@ -1434,6 +1469,8 @@ class JobListingOut {
   final double? compensationMin;
   final String? compensationPeriod;
   final String? compensationText;
+  final String? contactEmail;
+  final String? contactEmailSource;
   final String? deadlineAt;
   final String eligibilityStatus;
   final String? eligibilityText;
@@ -1441,6 +1478,7 @@ class JobListingOut {
   final String? employerDomain;
   final String employerName;
   final String? employmentType;
+  final String? extractionMethod;
   final String firstSeenAt;
   final String id;
   final bool injectionSuspected;
@@ -1468,6 +1506,8 @@ class JobListingOut {
         compensationMin: json['compensation_min'] == null ? null : ((json['compensation_min']) as num).toDouble(),
         compensationPeriod: json['compensation_period'] == null ? null : (json['compensation_period']) as String,
         compensationText: json['compensation_text'] == null ? null : (json['compensation_text']) as String,
+        contactEmail: json['contact_email'] == null ? null : (json['contact_email']) as String,
+        contactEmailSource: json['contact_email_source'] == null ? null : (json['contact_email_source']) as String,
         deadlineAt: json['deadline_at'] == null ? null : (json['deadline_at']) as String,
         eligibilityStatus: (json['eligibility_status']) as String,
         eligibilityText: json['eligibility_text'] == null ? null : (json['eligibility_text']) as String,
@@ -1475,6 +1515,7 @@ class JobListingOut {
         employerDomain: json['employer_domain'] == null ? null : (json['employer_domain']) as String,
         employerName: (json['employer_name']) as String,
         employmentType: json['employment_type'] == null ? null : (json['employment_type']) as String,
+        extractionMethod: json['extraction_method'] == null ? null : (json['extraction_method']) as String,
         firstSeenAt: (json['first_seen_at']) as String,
         id: (json['id']) as String,
         injectionSuspected: (json['injection_suspected']) as bool,
@@ -1503,6 +1544,8 @@ class JobListingOut {
         'compensation_min': compensationMin,
         'compensation_period': compensationPeriod,
         'compensation_text': compensationText,
+        'contact_email': contactEmail,
+        'contact_email_source': contactEmailSource,
         'deadline_at': deadlineAt,
         'eligibility_status': eligibilityStatus,
         'eligibility_text': eligibilityText,
@@ -1510,6 +1553,7 @@ class JobListingOut {
         'employer_domain': employerDomain,
         'employer_name': employerName,
         'employment_type': employmentType,
+        'extraction_method': extractionMethod,
         'first_seen_at': firstSeenAt,
         'id': id,
         'injection_suspected': injectionSuspected,
@@ -1821,6 +1865,274 @@ class JobsPauseIn {
       };
 }
 
+class LinkExistingOut {
+  const LinkExistingOut({this.applicationId, this.applicationState, required this.jobId, required this.refNumber});
+
+  final String? applicationId;
+  final String? applicationState;
+  final String jobId;
+  final int refNumber;
+
+  factory LinkExistingOut.fromJson(Map<String, dynamic> json) => LinkExistingOut(
+        applicationId: json['application_id'] == null ? null : (json['application_id']) as String,
+        applicationState: json['application_state'] == null ? null : (json['application_state']) as String,
+        jobId: (json['job_id']) as String,
+        refNumber: ((json['ref_number']) as num).toInt(),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'application_id': applicationId,
+        'application_state': applicationState,
+        'job_id': jobId,
+        'ref_number': refNumber,
+      };
+}
+
+class LinkFieldsIn {
+  const LinkFieldsIn({this.compensationText, this.employer, this.employmentType, this.locationText, this.title});
+
+  final String? compensationText;
+  final String? employer;
+  final String? employmentType;
+  final String? locationText;
+  final String? title;
+
+  factory LinkFieldsIn.fromJson(Map<String, dynamic> json) => LinkFieldsIn(
+        compensationText: json['compensation_text'] == null ? null : (json['compensation_text']) as String,
+        employer: json['employer'] == null ? null : (json['employer']) as String,
+        employmentType: json['employment_type'] == null ? null : (json['employment_type']) as String,
+        locationText: json['location_text'] == null ? null : (json['location_text']) as String,
+        title: json['title'] == null ? null : (json['title']) as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'compensation_text': compensationText,
+        'employer': employer,
+        'employment_type': employmentType,
+        'location_text': locationText,
+        'title': title,
+      };
+}
+
+class LinkFieldsOut {
+  const LinkFieldsOut({this.applyUrl, this.compensationText, required this.descriptionChars, required this.descriptionExcerpt, required this.employer, this.employmentType, this.locationText, required this.title});
+
+  final String? applyUrl;
+  final String? compensationText;
+  final int descriptionChars;
+  final String descriptionExcerpt;
+  final String employer;
+  final String? employmentType;
+  final String? locationText;
+  final String title;
+
+  factory LinkFieldsOut.fromJson(Map<String, dynamic> json) => LinkFieldsOut(
+        applyUrl: json['apply_url'] == null ? null : (json['apply_url']) as String,
+        compensationText: json['compensation_text'] == null ? null : (json['compensation_text']) as String,
+        descriptionChars: ((json['description_chars']) as num).toInt(),
+        descriptionExcerpt: (json['description_excerpt']) as String,
+        employer: (json['employer']) as String,
+        employmentType: json['employment_type'] == null ? null : (json['employment_type']) as String,
+        locationText: json['location_text'] == null ? null : (json['location_text']) as String,
+        title: (json['title']) as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'apply_url': applyUrl,
+        'compensation_text': compensationText,
+        'description_chars': descriptionChars,
+        'description_excerpt': descriptionExcerpt,
+        'employer': employer,
+        'employment_type': employmentType,
+        'location_text': locationText,
+        'title': title,
+      };
+}
+
+class LinkHistoryOut {
+  const LinkHistoryOut({this.applicationId, this.applicationState, this.employer, this.errorCode, required this.id, this.jobId, required this.status, this.title, required this.updatedAt, required this.url});
+
+  final String? applicationId;
+  final String? applicationState;
+  final String? employer;
+  final String? errorCode;
+  final String id;
+  final String? jobId;
+  final String status;
+  final String? title;
+  final String updatedAt;
+  final String url;
+
+  factory LinkHistoryOut.fromJson(Map<String, dynamic> json) => LinkHistoryOut(
+        applicationId: json['application_id'] == null ? null : (json['application_id']) as String,
+        applicationState: json['application_state'] == null ? null : (json['application_state']) as String,
+        employer: json['employer'] == null ? null : (json['employer']) as String,
+        errorCode: json['error_code'] == null ? null : (json['error_code']) as String,
+        id: (json['id']) as String,
+        jobId: json['job_id'] == null ? null : (json['job_id']) as String,
+        status: (json['status']) as String,
+        title: json['title'] == null ? null : (json['title']) as String,
+        updatedAt: (json['updated_at']) as String,
+        url: (json['url']) as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'application_id': applicationId,
+        'application_state': applicationState,
+        'employer': employer,
+        'error_code': errorCode,
+        'id': id,
+        'job_id': jobId,
+        'status': status,
+        'title': title,
+        'updated_at': updatedAt,
+        'url': url,
+      };
+}
+
+class LinkImportIn {
+  const LinkImportIn({this.acknowledgeRisk, this.overrides, this.prepare, this.text, required this.url});
+
+  final bool? acknowledgeRisk;
+  final LinkFieldsIn? overrides;
+  final bool? prepare;
+  final String? text;
+  final String url;
+
+  factory LinkImportIn.fromJson(Map<String, dynamic> json) => LinkImportIn(
+        acknowledgeRisk: json['acknowledge_risk'] == null ? null : (json['acknowledge_risk']) as bool,
+        overrides: json['overrides'] == null ? null : LinkFieldsIn.fromJson((json['overrides']) as Map<String, dynamic>),
+        prepare: json['prepare'] == null ? null : (json['prepare']) as bool,
+        text: json['text'] == null ? null : (json['text']) as String,
+        url: (json['url']) as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'acknowledge_risk': acknowledgeRisk,
+        'overrides': overrides?.toJson(),
+        'prepare': prepare,
+        'text': text,
+        'url': url,
+      };
+}
+
+class LinkImportOut {
+  const LinkImportOut({this.applicationId, this.applicationState, required this.importId, required this.jobId, required this.message, required this.overridesApplied, required this.refNumber, required this.reused});
+
+  final String? applicationId;
+  final String? applicationState;
+  final String importId;
+  final String jobId;
+  final String message;
+  final bool overridesApplied;
+  final int refNumber;
+  final bool reused;
+
+  factory LinkImportOut.fromJson(Map<String, dynamic> json) => LinkImportOut(
+        applicationId: json['application_id'] == null ? null : (json['application_id']) as String,
+        applicationState: json['application_state'] == null ? null : (json['application_state']) as String,
+        importId: (json['import_id']) as String,
+        jobId: (json['job_id']) as String,
+        message: (json['message']) as String,
+        overridesApplied: (json['overrides_applied']) as bool,
+        refNumber: ((json['ref_number']) as num).toInt(),
+        reused: (json['reused']) as bool,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'application_id': applicationId,
+        'application_state': applicationState,
+        'import_id': importId,
+        'job_id': jobId,
+        'message': message,
+        'overrides_applied': overridesApplied,
+        'ref_number': refNumber,
+        'reused': reused,
+      };
+}
+
+class LinkPreviewIn {
+  const LinkPreviewIn({this.text, required this.url});
+
+  final String? text;
+  final String url;
+
+  factory LinkPreviewIn.fromJson(Map<String, dynamic> json) => LinkPreviewIn(
+        text: json['text'] == null ? null : (json['text']) as String,
+        url: (json['url']) as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'text': text,
+        'url': url,
+      };
+}
+
+class LinkPreviewOut {
+  const LinkPreviewOut({required this.canonicalUrl, this.eligibilityStatus, this.eligibilityText, this.existing, this.extractionMethod, this.fieldSources, this.fields, this.injectionSuspected, this.message, this.reason, this.remoteStatus, this.requirementsPreferred, this.requirementsRequired, this.riskFlags, this.riskLevel, this.skillsRequired, required this.status, required this.url});
+
+  final String canonicalUrl;
+  final String? eligibilityStatus;
+  final String? eligibilityText;
+  final LinkExistingOut? existing;
+  final String? extractionMethod;
+  final Map<String, dynamic>? fieldSources;
+  final LinkFieldsOut? fields;
+  final bool? injectionSuspected;
+  final String? message;
+  final String? reason;
+  final String? remoteStatus;
+  final List<String>? requirementsPreferred;
+  final List<String>? requirementsRequired;
+  final List<Map<String, dynamic>>? riskFlags;
+  final String? riskLevel;
+  final List<String>? skillsRequired;
+  final String status;
+  final String url;
+
+  factory LinkPreviewOut.fromJson(Map<String, dynamic> json) => LinkPreviewOut(
+        canonicalUrl: (json['canonical_url']) as String,
+        eligibilityStatus: json['eligibility_status'] == null ? null : (json['eligibility_status']) as String,
+        eligibilityText: json['eligibility_text'] == null ? null : (json['eligibility_text']) as String,
+        existing: json['existing'] == null ? null : LinkExistingOut.fromJson((json['existing']) as Map<String, dynamic>),
+        extractionMethod: json['extraction_method'] == null ? null : (json['extraction_method']) as String,
+        fieldSources: json['field_sources'] == null ? null : Map<String, dynamic>.from((json['field_sources']) as Map),
+        fields: json['fields'] == null ? null : LinkFieldsOut.fromJson((json['fields']) as Map<String, dynamic>),
+        injectionSuspected: json['injection_suspected'] == null ? null : (json['injection_suspected']) as bool,
+        message: json['message'] == null ? null : (json['message']) as String,
+        reason: json['reason'] == null ? null : (json['reason']) as String,
+        remoteStatus: json['remote_status'] == null ? null : (json['remote_status']) as String,
+        requirementsPreferred: json['requirements_preferred'] == null ? null : ((json['requirements_preferred']) as List<dynamic>).map((e) => (e) as String).toList(),
+        requirementsRequired: json['requirements_required'] == null ? null : ((json['requirements_required']) as List<dynamic>).map((e) => (e) as String).toList(),
+        riskFlags: json['risk_flags'] == null ? null : ((json['risk_flags']) as List<dynamic>).map((e) => Map<String, dynamic>.from((e) as Map)).toList(),
+        riskLevel: json['risk_level'] == null ? null : (json['risk_level']) as String,
+        skillsRequired: json['skills_required'] == null ? null : ((json['skills_required']) as List<dynamic>).map((e) => (e) as String).toList(),
+        status: (json['status']) as String,
+        url: (json['url']) as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'canonical_url': canonicalUrl,
+        'eligibility_status': eligibilityStatus,
+        'eligibility_text': eligibilityText,
+        'existing': existing?.toJson(),
+        'extraction_method': extractionMethod,
+        'field_sources': fieldSources,
+        'fields': fields?.toJson(),
+        'injection_suspected': injectionSuspected,
+        'message': message,
+        'reason': reason,
+        'remote_status': remoteStatus,
+        'requirements_preferred': requirementsPreferred,
+        'requirements_required': requirementsRequired,
+        'risk_flags': riskFlags,
+        'risk_level': riskLevel,
+        'skills_required': skillsRequired,
+        'status': status,
+        'url': url,
+      };
+}
+
 class ListingSourceOut {
   const ListingSourceOut({this.externalId, required this.retrievedAt, required this.sourceExcerpt, this.sourceId, required this.sourceUrl});
 
@@ -1864,6 +2176,113 @@ class LoginIn {
         'client': client,
         'email': email,
         'password': password,
+      };
+}
+
+class MailAccountOut {
+  const MailAccountOut({required this.createdAt, required this.displayName, required this.emailAddress, required this.id, required this.isDefault, this.lastError, this.lastVerifiedAt, required this.provider, this.smtpHost, this.smtpPort, this.smtpSecurity, required this.status});
+
+  final String createdAt;
+  final String displayName;
+  final String emailAddress;
+  final String id;
+  final bool isDefault;
+  final String? lastError;
+  final String? lastVerifiedAt;
+  final String provider;
+  final String? smtpHost;
+  final int? smtpPort;
+  final String? smtpSecurity;
+  final String status;
+
+  factory MailAccountOut.fromJson(Map<String, dynamic> json) => MailAccountOut(
+        createdAt: (json['created_at']) as String,
+        displayName: (json['display_name']) as String,
+        emailAddress: (json['email_address']) as String,
+        id: (json['id']) as String,
+        isDefault: (json['is_default']) as bool,
+        lastError: json['last_error'] == null ? null : (json['last_error']) as String,
+        lastVerifiedAt: json['last_verified_at'] == null ? null : (json['last_verified_at']) as String,
+        provider: (json['provider']) as String,
+        smtpHost: json['smtp_host'] == null ? null : (json['smtp_host']) as String,
+        smtpPort: json['smtp_port'] == null ? null : ((json['smtp_port']) as num).toInt(),
+        smtpSecurity: json['smtp_security'] == null ? null : (json['smtp_security']) as String,
+        status: (json['status']) as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'created_at': createdAt,
+        'display_name': displayName,
+        'email_address': emailAddress,
+        'id': id,
+        'is_default': isDefault,
+        'last_error': lastError,
+        'last_verified_at': lastVerifiedAt,
+        'provider': provider,
+        'smtp_host': smtpHost,
+        'smtp_port': smtpPort,
+        'smtp_security': smtpSecurity,
+        'status': status,
+      };
+}
+
+class MailAccountsOut {
+  const MailAccountsOut({required this.accounts, this.applicantEmail, required this.apps});
+
+  final List<MailAccountOut> accounts;
+  final String? applicantEmail;
+  final Map<String, dynamic> apps;
+
+  factory MailAccountsOut.fromJson(Map<String, dynamic> json) => MailAccountsOut(
+        accounts: ((json['accounts']) as List<dynamic>).map((e) => MailAccountOut.fromJson((e) as Map<String, dynamic>)).toList(),
+        applicantEmail: json['applicant_email'] == null ? null : (json['applicant_email']) as String,
+        apps: Map<String, dynamic>.from((json['apps']) as Map),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'accounts': accounts.map((e) => e.toJson()).toList(),
+        'applicant_email': applicantEmail,
+        'apps': apps,
+      };
+}
+
+class MailAppIn {
+  const MailAppIn({required this.clientId, required this.clientSecret, this.tenant});
+
+  final String clientId;
+  final String clientSecret;
+  final String? tenant;
+
+  factory MailAppIn.fromJson(Map<String, dynamic> json) => MailAppIn(
+        clientId: (json['client_id']) as String,
+        clientSecret: (json['client_secret']) as String,
+        tenant: json['tenant'] == null ? null : (json['tenant']) as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'client_id': clientId,
+        'client_secret': clientSecret,
+        'tenant': tenant,
+      };
+}
+
+class MailAppOut {
+  const MailAppOut({this.clientIdHint, required this.configured, this.tenant});
+
+  final String? clientIdHint;
+  final bool configured;
+  final String? tenant;
+
+  factory MailAppOut.fromJson(Map<String, dynamic> json) => MailAppOut(
+        clientIdHint: json['client_id_hint'] == null ? null : (json['client_id_hint']) as String,
+        configured: (json['configured']) as bool,
+        tenant: json['tenant'] == null ? null : (json['tenant']) as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'client_id_hint': clientIdHint,
+        'configured': configured,
+        'tenant': tenant,
       };
 }
 
@@ -2022,6 +2441,23 @@ class NotificationOut {
         'severity': severity,
         'title': title,
         'type': type_,
+      };
+}
+
+class OAuthStartOut {
+  const OAuthStartOut({required this.authorizationUrl, required this.provider});
+
+  final String authorizationUrl;
+  final String provider;
+
+  factory OAuthStartOut.fromJson(Map<String, dynamic> json) => OAuthStartOut(
+        authorizationUrl: (json['authorization_url']) as String,
+        provider: (json['provider']) as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'authorization_url': authorizationUrl,
+        'provider': provider,
       };
 }
 
@@ -2373,6 +2809,95 @@ class PublishingWindow {
         'days': days,
         'end': end,
         'start': start,
+      };
+}
+
+class RecipientCandidateOut {
+  const RecipientCandidateOut({required this.email, required this.excerpt, required this.obfuscated, required this.signals, required this.source});
+
+  final String email;
+  final String excerpt;
+  final bool obfuscated;
+  final List<RecipientSignalOut> signals;
+  final String source;
+
+  factory RecipientCandidateOut.fromJson(Map<String, dynamic> json) => RecipientCandidateOut(
+        email: (json['email']) as String,
+        excerpt: (json['excerpt']) as String,
+        obfuscated: (json['obfuscated']) as bool,
+        signals: ((json['signals']) as List<dynamic>).map((e) => RecipientSignalOut.fromJson((e) as Map<String, dynamic>)).toList(),
+        source: (json['source']) as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'email': email,
+        'excerpt': excerpt,
+        'obfuscated': obfuscated,
+        'signals': signals.map((e) => e.toJson()).toList(),
+        'source': source,
+      };
+}
+
+class RecipientIn {
+  const RecipientIn({this.recipientEmail});
+
+  final String? recipientEmail;
+
+  factory RecipientIn.fromJson(Map<String, dynamic> json) => RecipientIn(
+        recipientEmail: json['recipient_email'] == null ? null : (json['recipient_email']) as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'recipient_email': recipientEmail,
+      };
+}
+
+class RecipientInfoOut {
+  const RecipientInfoOut({required this.candidates, required this.editable, this.recipientEmail, this.recipientSource, required this.signals, this.suggested});
+
+  final List<RecipientCandidateOut> candidates;
+  final bool editable;
+  final String? recipientEmail;
+  final String? recipientSource;
+  final List<RecipientSignalOut> signals;
+  final String? suggested;
+
+  factory RecipientInfoOut.fromJson(Map<String, dynamic> json) => RecipientInfoOut(
+        candidates: ((json['candidates']) as List<dynamic>).map((e) => RecipientCandidateOut.fromJson((e) as Map<String, dynamic>)).toList(),
+        editable: (json['editable']) as bool,
+        recipientEmail: json['recipient_email'] == null ? null : (json['recipient_email']) as String,
+        recipientSource: json['recipient_source'] == null ? null : (json['recipient_source']) as String,
+        signals: ((json['signals']) as List<dynamic>).map((e) => RecipientSignalOut.fromJson((e) as Map<String, dynamic>)).toList(),
+        suggested: json['suggested'] == null ? null : (json['suggested']) as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'candidates': candidates.map((e) => e.toJson()).toList(),
+        'editable': editable,
+        'recipient_email': recipientEmail,
+        'recipient_source': recipientSource,
+        'signals': signals.map((e) => e.toJson()).toList(),
+        'suggested': suggested,
+      };
+}
+
+class RecipientSignalOut {
+  const RecipientSignalOut({required this.code, required this.detail, required this.severity});
+
+  final String code;
+  final String detail;
+  final String severity;
+
+  factory RecipientSignalOut.fromJson(Map<String, dynamic> json) => RecipientSignalOut(
+        code: (json['code']) as String,
+        detail: (json['detail']) as String,
+        severity: (json['severity']) as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'code': code,
+        'detail': detail,
+        'severity': severity,
       };
 }
 
@@ -2842,6 +3367,61 @@ class SettingsIn {
         'theme_preference': themePreference,
         'timezone': timezone,
         'topic_score_weights': topicScoreWeights,
+      };
+}
+
+class SetupGuideOut {
+  const SetupGuideOut({required this.gmail, required this.microsoft, required this.recommended, required this.smtp});
+
+  final Map<String, dynamic> gmail;
+  final Map<String, dynamic> microsoft;
+  final String recommended;
+  final Map<String, dynamic> smtp;
+
+  factory SetupGuideOut.fromJson(Map<String, dynamic> json) => SetupGuideOut(
+        gmail: Map<String, dynamic>.from((json['gmail']) as Map),
+        microsoft: Map<String, dynamic>.from((json['microsoft']) as Map),
+        recommended: (json['recommended']) as String,
+        smtp: Map<String, dynamic>.from((json['smtp']) as Map),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'gmail': gmail,
+        'microsoft': microsoft,
+        'recommended': recommended,
+        'smtp': smtp,
+      };
+}
+
+class SmtpAccountIn {
+  const SmtpAccountIn({this.displayName, required this.emailAddress, required this.host, required this.password, required this.port, required this.security, this.username});
+
+  final String? displayName;
+  final String emailAddress;
+  final String host;
+  final String password;
+  final int port;
+  final String security;
+  final String? username;
+
+  factory SmtpAccountIn.fromJson(Map<String, dynamic> json) => SmtpAccountIn(
+        displayName: json['display_name'] == null ? null : (json['display_name']) as String,
+        emailAddress: (json['email_address']) as String,
+        host: (json['host']) as String,
+        password: (json['password']) as String,
+        port: ((json['port']) as num).toInt(),
+        security: (json['security']) as String,
+        username: json['username'] == null ? null : (json['username']) as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'display_name': displayName,
+        'email_address': emailAddress,
+        'host': host,
+        'password': password,
+        'port': port,
+        'security': security,
+        'username': username,
       };
 }
 

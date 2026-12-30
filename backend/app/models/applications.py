@@ -98,6 +98,10 @@ class Application(UUIDPk, Timestamps, Base):
         Uuid, ForeignKey("application_packages.id", ondelete="SET NULL"), default=None
     )
     state: Mapped[str] = mapped_column(String(30), default="discovered", index=True)
+    origin: Mapped[str] = mapped_column(String(20), default="discovered", server_default="discovered")  # | pasted_link
+    # The address the user chose to email this application to (MAIL-003): source_field | extracted | user
+    recipient_email: Mapped[str | None] = mapped_column(String(320), default=None)
+    recipient_source: Mapped[str | None] = mapped_column(String(20), default=None)
     destination_url: Mapped[str | None] = mapped_column(String(2048), default=None)
     destination_domain: Mapped[str | None] = mapped_column(String(255), default=None)
     submission_mode: Mapped[str] = mapped_column(String(20), default="manual_handoff")

@@ -57,6 +57,7 @@ class _JobsScreenState extends ConsumerState<JobsScreen> {
             PopupMenuItem(value: '/jobs-preferences', child: Text('Preferences')),
             PopupMenuItem(value: '/jobs-sources', child: Text('Sources')),
             PopupMenuItem(value: '/applications', child: Text('Applications')),
+            PopupMenuItem(value: '/jobs-import', child: Text('Apply from link')),
           ],
         ),
       ]),
@@ -75,6 +76,12 @@ class _JobsScreenState extends ConsumerState<JobsScreen> {
               await Future<void>.delayed(const Duration(milliseconds: 1500));
               ref.invalidate(jobsProvider);
             }),
+          ),
+          const SizedBox(height: AppSpacing.s2),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.link_rounded),
+            label: const Text('Apply from link'),
+            onPressed: () => context.push('/jobs-import'),
           ),
           const SizedBox(height: AppSpacing.s4),
           CommandBox(onExecuted: () => ref.invalidate(jobsProvider)),

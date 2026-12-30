@@ -48,6 +48,7 @@ export default function JobsPage() {
           <Link href="/jobs/preferences" className="inline-flex min-h-11 items-center px-3">Preferences</Link>
           <Link href="/jobs/sources" className="inline-flex min-h-11 items-center px-3">Sources</Link>
           <Link href="/applications" className="inline-flex min-h-11 items-center px-3">Applications</Link>
+          <Link href="/jobs/import" className="inline-flex min-h-11 items-center rounded-md border border-primary/50 bg-primary-soft px-4 text-sm font-medium text-text hover:border-primary">Apply from link</Link>
           <Button onClick={runNow} loading={busy}>Run search now</Button></>} />
       <div className="mb-6"><CommandBox onExecuted={() => mutate()} /></div>
       {msg && <div className="mb-4"><Notice tone={msg.tone}>{msg.text}</Notice></div>}

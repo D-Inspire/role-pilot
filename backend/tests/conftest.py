@@ -26,6 +26,7 @@ os.environ.update({
     "JOB_SCHEDULER_JITTER_SECONDS": "0",
     "LOG_LEVEL": "WARNING",
     "REQUIRE_EMAIL_VERIFICATION": "false",
+    "MAIL_CHECK_MX": "false",
     "SECRET_KEY": "test-secret-key-test-secret-key-test-secret-key",
 })
 
@@ -86,6 +87,27 @@ def register_and_login(client: TestClient, email: str = "owner@example.com", tz:
 @pytest.fixture
 def auth(client: TestClient) -> dict[str, str]:
     return register_and_login(client)
+
+
+@pytest.fixture
+def serve(monkeypatch: pytest.MonkeyPatch):  # type: ignore[no-untyped-def]
+    """Serve fixed responses by URL to the link importer, with no network; returns the list of requested URLs."""
+    import httpx
+
+    from app.api import jobs as jobs_api
+
+    def install(routes: dict[str, httpx.Response]) -> list[str]:
+        seen: list[str] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            seen.append(str(request.url))
+            return routes.get(str(request.url), httpx.Response(404))
+
+        monkeypatch.setattr(jobs_api, "link_fetch_options",
+                            {"transport": httpx.MockTransport(handler), "resolve": False})
+        return seen
+
+    return install
 
 
 def export_zip(name: str, extra: dict[str, bytes] | None = None) -> bytes:

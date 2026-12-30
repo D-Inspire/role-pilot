@@ -35,6 +35,15 @@ export type Fact = S["FactOut"];
 export type Applicant = S["ApplicantOut"];
 export type ApplicantField = S["ApplicantFieldOut"];
 export type SavedSearch = S["SavedSearchOut"];
+export type LinkPreview = S["LinkPreviewOut"];
+export type LinkFields = S["LinkFieldsIn"];
+export type LinkImportResult = S["LinkImportOut"];
+export type LinkHistoryItem = S["LinkHistoryOut"];
+export type RecipientInfo = S["RecipientInfoOut"];
+export type RecipientSignal = S["RecipientSignalOut"];
+export type MailAccount = S["MailAccountOut"];
+export type MailAccounts = S["MailAccountsOut"];
+export type MailSetupGuide = S["SetupGuideOut"];
 
 /** Shape of /applications/{id}/request-confirmation (free-form dict in the API). */
 export type ConfirmationSummary = {

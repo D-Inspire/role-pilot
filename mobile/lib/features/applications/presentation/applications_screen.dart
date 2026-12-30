@@ -31,7 +31,15 @@ class ApplicationsScreen extends ConsumerWidget {
             Text('Prepared packages, confirmations and outcomes. Submission always requires your explicit confirmation.',
                 style: Theme.of(context).textTheme.bodySmall),
             const SizedBox(height: AppSpacing.s3),
-            if (apps.isEmpty) const NoticeBox(text: 'No applications yet. Prepare one from a job in Jobs.', tone: Tone.info),
+            FilledButton.icon(
+              icon: const Icon(Icons.link_rounded),
+              label: const Text('Apply from link'),
+              onPressed: () => context.push('/jobs-import'),
+            ),
+            const SizedBox(height: AppSpacing.s3),
+            if (apps.isEmpty)
+              const NoticeBox(text: 'No applications yet. Prepare one from a job in Jobs, or paste a job link with Apply from link.',
+                  tone: Tone.info),
             for (final a in apps)
               ListTile(
                 contentPadding: EdgeInsets.zero,
@@ -39,7 +47,13 @@ class ApplicationsScreen extends ConsumerWidget {
                 subtitle: Text('updated ${fmtDate(a.updatedAt)}'
                     '${a.submittedAt != null ? ' · submitted ${fmtDate(a.submittedAt)}' : ''}'
                     '${a.outcomeStatus == 'user_reported' ? ' (reported by you)' : ''}'),
-                trailing: StatusChip(a.state),
+                trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                  if (a.origin == 'pasted_link') ...[
+                    const ToneChip(tone: Tone.neutral, label: 'From a link'),
+                    const SizedBox(width: AppSpacing.s2),
+                  ],
+                  StatusChip(a.state),
+                ]),
                 onTap: () => context.push('/applications/${a.id}'),
               ),
           ]),

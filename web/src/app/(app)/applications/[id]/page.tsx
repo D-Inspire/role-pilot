@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { ConfirmationPanel } from "@/components/applications/ConfirmationPanel";
 import { DocumentPreview } from "@/components/applications/DocumentPreview";
 import { ExportPanel } from "@/components/applications/ExportPanel";
+import { RecipientCard } from "@/components/applications/RecipientCard";
 import { Badge, StatusBadge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, PageHeader } from "@/components/ui/Card";
@@ -146,6 +147,7 @@ export default function ApplicationPage() {
             </Card>
           </div>
           <div className="space-y-4">
+            <RecipientCard appId={id} onChanged={() => void mutate()} />
             <Card title="Submit">
               <p className="text-sm text-text-muted">You’ll see the complete final package before anything is sent.</p>
               <Button className="mt-3 w-full" loading={busy === "req"} disabled={dirty || !["ready_for_review", "confirmed_for_submission"].includes(data.state)}

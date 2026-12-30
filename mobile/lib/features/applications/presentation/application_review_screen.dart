@@ -16,6 +16,7 @@ import '../../../core/ui/widgets.dart';
 import '../../jobs/presentation/job_detail_screen.dart';
 import 'document_preview.dart';
 import 'export_panel.dart';
+import 'recipient_card.dart';
 
 const _tailoringPending = 'AI tailoring in progress';
 
@@ -272,6 +273,8 @@ class _ApplicationReviewScreenState extends ConsumerState<ApplicationReviewScree
             ]),
           ]),
         ),
+        const SizedBox(height: AppSpacing.s3),
+        RecipientCard(appId: widget.id, onChanged: () => ref.invalidate(applicationProvider(widget.id))),
         const SizedBox(height: AppSpacing.s3),
         ExportPanel(
           appId: widget.id,

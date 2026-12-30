@@ -5,6 +5,7 @@ import 'core/providers.dart';
 import 'core/push/push_service.dart';
 import 'core/routing/router.dart';
 import 'core/security/secure_screen.dart';
+import 'core/share/share_intake.dart';
 import 'core/theme/app_theme.dart';
 
 class RolePilotApp extends ConsumerStatefulWidget {
@@ -20,9 +21,15 @@ class _RolePilotAppState extends ConsumerState<RolePilotApp> {
     super.initState();
     if (widget.enablePush) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
+        var shareReady = false;
         ref.listenManual(authProvider, (_, status) {
           if (status == AuthStatus.signedIn) {
             PushService(ref.read(apiClientProvider), (route) => ref.read(routerProvider).push(route)).init();
+            // A link shared while signed out waits here until sign-in, then opens Apply from link.
+            if (!shareReady) {
+              shareReady = true;
+              ShareIntake((route) => ref.read(routerProvider).push(route)).init();
+            }
           }
         }, fireImmediately: true);
       });
