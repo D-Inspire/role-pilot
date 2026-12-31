@@ -44,7 +44,9 @@ export function LinkImport({ initialUrl = "", onImported }: { initialUrl?: strin
     setBusy("read"); setError(null); setPreview(null); setEdits({}); setAckRisk(false);
     importKey.current = crypto.randomUUID();
     try {
-      const r = (await api.post<LinkPreview>("/jobs/import-link/preview", { url: url.trim(), text: text.trim() || null })).data;
+      // Reading can involve fetching the page and an AI pass, so allow longer than the default 30s.
+      const r = (await api.post<LinkPreview>("/jobs/import-link/preview", { url: url.trim(), text: text.trim() || null },
+        { timeout: 90_000 })).data;
       setPreview(r);
       if (r.status === "needs_text") setShowText(true);
     } catch (e) { setError(errorMessage(e)); } finally { setBusy(null); }
@@ -56,7 +58,7 @@ export function LinkImport({ initialUrl = "", onImported }: { initialUrl?: strin
     try {
       const r = await postIdempotent<LinkImportResult>("/jobs/import-link", { url: url.trim(), text: text.trim() || null,
         overrides: Object.keys(overrides).length ? overrides : null, prepare, acknowledge_risk: ackRisk },
-        `${importKey.current}-${prepare ? "draft" : "add"}`);
+        `${importKey.current}-${prepare ? "draft" : "add"}`, 90_000);
       onImported(r);
     } catch (e) { setError(errorMessage(e)); } finally { setBusy(null); }
   };
@@ -85,6 +87,7 @@ export function LinkImport({ initialUrl = "", onImported }: { initialUrl?: strin
               Paste the job text instead</button>
           )}
           <Button onClick={read} loading={busy === "read"} disabled={!url.trim() || busy !== null}>Read job</Button>
+          {busy === "read" && <p role="status" className="text-xs text-text-muted">Reading the job… this can take up to a minute.</p>}
         </div>
       </Card>
 

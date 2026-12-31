@@ -142,6 +142,8 @@ class ApplicationConfirmation(UUIDPk, Base):
     # Email mode (MAIL-009): hash of sender account, recipient, subject, body and attachment as presented.
     email_binding_hash: Mapped[str | None] = mapped_column(String(64), default=None)
     mail_account_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, default=None)
+    # CV designer (CVD-008): the CV style frozen when this confirmation was requested.
+    cv_style_snapshot: Mapped[dict[str, Any] | None] = mapped_column(default=None)
 
 
 class ApplicationEvent(UUIDPk, Base):
@@ -170,3 +172,13 @@ class JobReminder(UUIDPk, Base):
     status: Mapped[str] = mapped_column(String(20), default="pending")  # pending|delivered|cancelled
     message: Mapped[str] = mapped_column(Text, default="")
     delivered_at: Mapped[datetime | None] = mapped_column(default=None)
+
+
+class CvStyleSettings(Base):
+    """A user's default CV design (PRD v1.2 CVD-007): template, colours, font, section order/visibility."""
+
+    __tablename__ = "cv_style_settings"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    style: Mapped[dict[str, Any]] = mapped_column(default=dict)
+    updated_at: Mapped[datetime] = mapped_column(default=utcnow, onupdate=utcnow)

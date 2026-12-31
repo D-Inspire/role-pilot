@@ -1413,6 +1413,335 @@
         "title": "ConversationOut",
         "type": "object"
       },
+      "CvCatalogOut": {
+        "properties": {
+          "default_style": {
+            "$ref": "#/components/schemas/CvStyle"
+          },
+          "fonts": {
+            "items": {
+              "$ref": "#/components/schemas/CvFontOut"
+            },
+            "title": "Fonts",
+            "type": "array"
+          },
+          "min_contrast": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Min Contrast",
+            "type": "object"
+          },
+          "palettes": {
+            "items": {
+              "$ref": "#/components/schemas/CvPaletteOut"
+            },
+            "title": "Palettes",
+            "type": "array"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/CvSectionOut"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "templates": {
+            "items": {
+              "$ref": "#/components/schemas/CvTemplateOut"
+            },
+            "title": "Templates",
+            "type": "array"
+          }
+        },
+        "required": [
+          "templates",
+          "palettes",
+          "fonts",
+          "sections",
+          "default_style",
+          "min_contrast"
+        ],
+        "title": "CvCatalogOut",
+        "type": "object"
+      },
+      "CvColors": {
+        "properties": {
+          "accent": {
+            "maxLength": 7,
+            "title": "Accent",
+            "type": "string"
+          },
+          "heading": {
+            "maxLength": 7,
+            "title": "Heading",
+            "type": "string"
+          },
+          "muted": {
+            "maxLength": 7,
+            "title": "Muted",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 7,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "heading",
+          "accent",
+          "text",
+          "muted"
+        ],
+        "title": "CvColors",
+        "type": "object"
+      },
+      "CvFontOut": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "kind"
+        ],
+        "title": "CvFontOut",
+        "type": "object"
+      },
+      "CvPaletteOut": {
+        "properties": {
+          "colors": {
+            "$ref": "#/components/schemas/CvColors"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "colors"
+        ],
+        "title": "CvPaletteOut",
+        "type": "object"
+      },
+      "CvPreviewIn": {
+        "properties": {
+          "application_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application Id"
+          },
+          "style": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CvStyleIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "CvPreviewIn",
+        "type": "object"
+      },
+      "CvSectionOut": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label"
+        ],
+        "title": "CvSectionOut",
+        "type": "object"
+      },
+      "CvStyle": {
+        "properties": {
+          "colors": {
+            "$ref": "#/components/schemas/CvColors"
+          },
+          "font": {
+            "title": "Font",
+            "type": "string"
+          },
+          "hidden_sections": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Hidden Sections",
+            "type": "array"
+          },
+          "palette": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Palette"
+          },
+          "section_order": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Section Order",
+            "type": "array"
+          },
+          "template": {
+            "title": "Template",
+            "type": "string"
+          }
+        },
+        "required": [
+          "template",
+          "palette",
+          "colors",
+          "font",
+          "section_order",
+          "hidden_sections"
+        ],
+        "title": "CvStyle",
+        "type": "object"
+      },
+      "CvStyleIn": {
+        "description": "Validated server-side against the catalogue and the contrast rules (WCAG AA on white).",
+        "properties": {
+          "colors": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CvColors"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "font": {
+            "maxLength": 20,
+            "title": "Font",
+            "type": "string"
+          },
+          "hidden_sections": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Hidden Sections",
+            "type": "array"
+          },
+          "palette": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Palette"
+          },
+          "section_order": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Section Order",
+            "type": "array"
+          },
+          "template": {
+            "maxLength": 20,
+            "title": "Template",
+            "type": "string"
+          }
+        },
+        "required": [
+          "template",
+          "font"
+        ],
+        "title": "CvStyleIn",
+        "type": "object"
+      },
+      "CvStyleOut": {
+        "properties": {
+          "is_default": {
+            "title": "Is Default",
+            "type": "boolean"
+          },
+          "style": {
+            "$ref": "#/components/schemas/CvStyle"
+          }
+        },
+        "required": [
+          "style",
+          "is_default"
+        ],
+        "title": "CvStyleOut",
+        "type": "object"
+      },
+      "CvTemplateOut": {
+        "properties": {
+          "ats_friendly": {
+            "title": "Ats Friendly",
+            "type": "boolean"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "description",
+          "ats_friendly"
+        ],
+        "title": "CvTemplateOut",
+        "type": "object"
+      },
       "DeviceTokenIn": {
         "properties": {
           "platform": {
@@ -10077,6 +10406,117 @@
         ]
       }
     },
+    "/api/v1/cv-styles/catalog": {
+      "get": {
+        "operationId": "get_catalog_api_v1_cv_styles_catalog_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CvCatalogOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Catalog",
+        "tags": [
+          "cv"
+        ]
+      }
+    },
+    "/api/v1/cv-styles/preview-link": {
+      "post": {
+        "description": "A short-lived link to a real PDF of a style (unsaved edits included) applied to your latest CV or a sample.",
+        "operationId": "preview_link_api_v1_cv_styles_preview_link_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CvPreviewIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Preview Link Api V1 Cv Styles Preview Link Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview Link",
+        "tags": [
+          "cv"
+        ]
+      }
+    },
     "/api/v1/dashboard": {
       "get": {
         "description": "Cards for web + mobile Home (\u00a76.2, \u00a7B.7.1, D.2.1).",
@@ -14428,6 +14868,160 @@
         "summary": "Test Account",
         "tags": [
           "mail"
+        ]
+      }
+    },
+    "/api/v1/me/cv-style": {
+      "delete": {
+        "operationId": "reset_style_api_v1_me_cv_style_delete",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CvStyleOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reset Style",
+        "tags": [
+          "cv"
+        ]
+      },
+      "get": {
+        "operationId": "get_style_api_v1_me_cv_style_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CvStyleOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Style",
+        "tags": [
+          "cv"
+        ]
+      },
+      "put": {
+        "description": "Saved as the default for every CV (downloads and email attachments). Confirmed packages keep their style.",
+        "operationId": "put_style_api_v1_me_cv_style_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CvStyleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CvStyleOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Style",
+        "tags": [
+          "cv"
         ]
       }
     },

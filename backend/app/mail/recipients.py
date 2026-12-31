@@ -67,12 +67,17 @@ def normalize(address: str, *, check_mx: bool | None = None) -> str:
         raise ValidationFailed("Enter a single email address, like jobs@company.com", code="invalid_recipient")
     mx = get_settings().mail_check_mx if check_mx is None else check_mx
     try:
-        info = validate_email(raw, check_deliverability=mx)
+        info = validate_email(raw, check_deliverability=False)
     except EmailNotValidError as exc:
-        raise ValidationFailed(f"That email address can't receive mail: {exc}", code="invalid_recipient") from exc
-    if NO_REPLY.match(info.local_part):
+        raise ValidationFailed(f"That isn't a valid email address: {exc}", code="invalid_recipient") from exc
+    if NO_REPLY.match(info.local_part):  # before the DNS lookup: the clearer reason, and no network call
         raise ValidationFailed("That's a no-reply address; the employer wouldn't receive your application",
                                code="no_reply_recipient")
+    if mx:
+        try:
+            validate_email(raw, check_deliverability=True)
+        except EmailNotValidError as exc:
+            raise ValidationFailed(f"That email address can't receive mail: {exc}", code="invalid_recipient") from exc
     return f"{info.local_part}@{info.domain.lower()}"
 
 

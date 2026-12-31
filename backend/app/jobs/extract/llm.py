@@ -51,11 +51,15 @@ def parse(text: str, page_text: str) -> dict[str, str]:
 
 def refine(db: Session, user_id: uuid.UUID, job: ExtractedJob) -> ExtractedJob:
     """Fill gaps in a heuristic extraction. Returns the job unchanged when no model is configured or nothing passes."""
-    from app.ai.base import tracked_complete
+    from app.ai.base import get_llm_chain, tracked_complete
 
+    chain = get_llm_chain()
+    if not chain:
+        return job
     page = job.description_text[:12000]
+    # Interactive step: only the main provider is asked (no fallback cascade), so reading a link stays quick.
     result = tracked_complete(db, user_id, "job_link_extract", SYSTEM, wrap_untrusted("job_page", page),
-                              max_tokens=400, accept=lambda t: bool(parse(t, page)))
+                              max_tokens=400, provider=chain[0], accept=lambda t: bool(parse(t, page)))
     found = parse(result.text, page) if result else {}
     if not found:
         return job

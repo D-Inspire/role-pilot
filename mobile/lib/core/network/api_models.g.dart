@@ -768,6 +768,230 @@ class ConversationOut {
       };
 }
 
+class CvCatalogOut {
+  const CvCatalogOut({required this.defaultStyle, required this.fonts, required this.minContrast, required this.palettes, required this.sections, required this.templates});
+
+  final CvStyle defaultStyle;
+  final List<CvFontOut> fonts;
+  final Map<String, dynamic> minContrast;
+  final List<CvPaletteOut> palettes;
+  final List<CvSectionOut> sections;
+  final List<CvTemplateOut> templates;
+
+  factory CvCatalogOut.fromJson(Map<String, dynamic> json) => CvCatalogOut(
+        defaultStyle: CvStyle.fromJson((json['default_style']) as Map<String, dynamic>),
+        fonts: ((json['fonts']) as List<dynamic>).map((e) => CvFontOut.fromJson((e) as Map<String, dynamic>)).toList(),
+        minContrast: Map<String, dynamic>.from((json['min_contrast']) as Map),
+        palettes: ((json['palettes']) as List<dynamic>).map((e) => CvPaletteOut.fromJson((e) as Map<String, dynamic>)).toList(),
+        sections: ((json['sections']) as List<dynamic>).map((e) => CvSectionOut.fromJson((e) as Map<String, dynamic>)).toList(),
+        templates: ((json['templates']) as List<dynamic>).map((e) => CvTemplateOut.fromJson((e) as Map<String, dynamic>)).toList(),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'default_style': defaultStyle.toJson(),
+        'fonts': fonts.map((e) => e.toJson()).toList(),
+        'min_contrast': minContrast,
+        'palettes': palettes.map((e) => e.toJson()).toList(),
+        'sections': sections.map((e) => e.toJson()).toList(),
+        'templates': templates.map((e) => e.toJson()).toList(),
+      };
+}
+
+class CvColors {
+  const CvColors({required this.accent, required this.heading, required this.muted, required this.text});
+
+  final String accent;
+  final String heading;
+  final String muted;
+  final String text;
+
+  factory CvColors.fromJson(Map<String, dynamic> json) => CvColors(
+        accent: (json['accent']) as String,
+        heading: (json['heading']) as String,
+        muted: (json['muted']) as String,
+        text: (json['text']) as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'accent': accent,
+        'heading': heading,
+        'muted': muted,
+        'text': text,
+      };
+}
+
+class CvFontOut {
+  const CvFontOut({required this.key, required this.kind, required this.label});
+
+  final String key;
+  final String kind;
+  final String label;
+
+  factory CvFontOut.fromJson(Map<String, dynamic> json) => CvFontOut(
+        key: (json['key']) as String,
+        kind: (json['kind']) as String,
+        label: (json['label']) as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'key': key,
+        'kind': kind,
+        'label': label,
+      };
+}
+
+class CvPaletteOut {
+  const CvPaletteOut({required this.colors, required this.key, required this.label});
+
+  final CvColors colors;
+  final String key;
+  final String label;
+
+  factory CvPaletteOut.fromJson(Map<String, dynamic> json) => CvPaletteOut(
+        colors: CvColors.fromJson((json['colors']) as Map<String, dynamic>),
+        key: (json['key']) as String,
+        label: (json['label']) as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'colors': colors.toJson(),
+        'key': key,
+        'label': label,
+      };
+}
+
+class CvPreviewIn {
+  const CvPreviewIn({this.applicationId, this.style});
+
+  final String? applicationId;
+  final CvStyleIn? style;
+
+  factory CvPreviewIn.fromJson(Map<String, dynamic> json) => CvPreviewIn(
+        applicationId: json['application_id'] == null ? null : (json['application_id']) as String,
+        style: json['style'] == null ? null : CvStyleIn.fromJson((json['style']) as Map<String, dynamic>),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'application_id': applicationId,
+        'style': style?.toJson(),
+      };
+}
+
+class CvSectionOut {
+  const CvSectionOut({required this.key, required this.label});
+
+  final String key;
+  final String label;
+
+  factory CvSectionOut.fromJson(Map<String, dynamic> json) => CvSectionOut(
+        key: (json['key']) as String,
+        label: (json['label']) as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'key': key,
+        'label': label,
+      };
+}
+
+class CvStyle {
+  const CvStyle({required this.colors, required this.font, required this.hiddenSections, this.palette, required this.sectionOrder, required this.template});
+
+  final CvColors colors;
+  final String font;
+  final List<String> hiddenSections;
+  final String? palette;
+  final List<String> sectionOrder;
+  final String template;
+
+  factory CvStyle.fromJson(Map<String, dynamic> json) => CvStyle(
+        colors: CvColors.fromJson((json['colors']) as Map<String, dynamic>),
+        font: (json['font']) as String,
+        hiddenSections: ((json['hidden_sections']) as List<dynamic>).map((e) => (e) as String).toList(),
+        palette: json['palette'] == null ? null : (json['palette']) as String,
+        sectionOrder: ((json['section_order']) as List<dynamic>).map((e) => (e) as String).toList(),
+        template: (json['template']) as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'colors': colors.toJson(),
+        'font': font,
+        'hidden_sections': hiddenSections,
+        'palette': palette,
+        'section_order': sectionOrder,
+        'template': template,
+      };
+}
+
+class CvStyleIn {
+  const CvStyleIn({this.colors, required this.font, this.hiddenSections, this.palette, this.sectionOrder, required this.template});
+
+  final CvColors? colors;
+  final String font;
+  final List<String>? hiddenSections;
+  final String? palette;
+  final List<String>? sectionOrder;
+  final String template;
+
+  factory CvStyleIn.fromJson(Map<String, dynamic> json) => CvStyleIn(
+        colors: json['colors'] == null ? null : CvColors.fromJson((json['colors']) as Map<String, dynamic>),
+        font: (json['font']) as String,
+        hiddenSections: json['hidden_sections'] == null ? null : ((json['hidden_sections']) as List<dynamic>).map((e) => (e) as String).toList(),
+        palette: json['palette'] == null ? null : (json['palette']) as String,
+        sectionOrder: json['section_order'] == null ? null : ((json['section_order']) as List<dynamic>).map((e) => (e) as String).toList(),
+        template: (json['template']) as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'colors': colors?.toJson(),
+        'font': font,
+        'hidden_sections': hiddenSections,
+        'palette': palette,
+        'section_order': sectionOrder,
+        'template': template,
+      };
+}
+
+class CvStyleOut {
+  const CvStyleOut({required this.isDefault, required this.style});
+
+  final bool isDefault;
+  final CvStyle style;
+
+  factory CvStyleOut.fromJson(Map<String, dynamic> json) => CvStyleOut(
+        isDefault: (json['is_default']) as bool,
+        style: CvStyle.fromJson((json['style']) as Map<String, dynamic>),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'is_default': isDefault,
+        'style': style.toJson(),
+      };
+}
+
+class CvTemplateOut {
+  const CvTemplateOut({required this.atsFriendly, required this.description, required this.key, required this.label});
+
+  final bool atsFriendly;
+  final String description;
+  final String key;
+  final String label;
+
+  factory CvTemplateOut.fromJson(Map<String, dynamic> json) => CvTemplateOut(
+        atsFriendly: (json['ats_friendly']) as bool,
+        description: (json['description']) as String,
+        key: (json['key']) as String,
+        label: (json['label']) as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'ats_friendly': atsFriendly,
+        'description': description,
+        'key': key,
+        'label': label,
+      };
+}
+
 class DeviceTokenIn {
   const DeviceTokenIn({required this.platform, required this.token});
 

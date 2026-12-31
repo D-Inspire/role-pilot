@@ -339,12 +339,24 @@ on Phases 2–4, so they can run in parallel.
 - API: `catalog`, `me/cv-style`, `preview`. Web and mobile: Settings → CV design, with a template gallery, palette swatches and live preview.
 - **Exit:** the downloaded CV and the email attachment both use the chosen template and palette. The ATS-safe template extracts cleanly to text (test with `pdftotext`). The style snapshot is frozen on confirmation.
 
+- **Status: done (2026-12-31).** Notes on what was built:
+  - New modules: `applications/cv_styles.py` (catalogue, validation, WCAG contrast and the nearest passing shade), `applications/cv_document.py` (parses the CV Markdown into sections), `applications/cv_style_store.py` (the user's default style and the frozen snapshot) and `api/cv_styles.py`. Migration `0008` adds `cv_style_settings` and `application_confirmations.cv_style_snapshot`.
+  - **Templates:** Classic, Modern (a tinted sidebar holding contact, skills, languages and certifications; the sidebar stays on page 1), Minimal and ATS-safe. Every preset palette passes the contrast rules, and a test enforces that.
+  - **Snapshot:** each confirmation stores the style it was confirmed with. Downloads of a confirmed package and the worker's email attachment use that snapshot. The style is part of the email binding, so changing the default after review blocks the send (`email_changed`) until the user reviews again.
+  - **Preview:** `POST /cv-styles/preview-link` returns a 5-minute signed link (the style travels inside the signed token) to a real PDF. It renders the user's latest CV, or a sample. Web opens it in a new tab and mobile in the browser. Web also shows a live layout sketch. PNG thumbnails were dropped, because there's no PDF rasterizer in the stack.
+
 ### Phase 6 — Advanced customisation
 - Custom hex colours with a contrast check and suggestions, the bundled font choice, and section reorder and show/hide.
 - Golden and snapshot tests for each template × font, and a Unicode name test (for example names with diacritics).
 - **Exit:** all CVD P1 requirements are met. Failing contrast is rejected by the backend. Hidden sections never remove facts from the package data.
 
 ---
+
+- **Status: done (2026-12-31).** Notes on what was built:
+  - **Custom colours:** a hex value per role with a live contrast badge (display only). The server rejects failing values with a darker suggested shade that passes, and the user can apply it with one click.
+  - **Fonts:** Poppins, Lato, PT Sans and PT Serif are bundled with their OFL licences in `fonts/OFL-*.txt`. Lato is set as the fallback font, so characters missing from the chosen font (for example the Yoruba letters Ọ, Ṣ and ẹ, which Poppins and PT lack) never disappear. A test checks every template with every font using a Yoruba name.
+  - **Sections:** web reorders with up and down buttons, mobile with drag. Show and hide are checkboxes. Unknown, user-typed sections are kept after the known ones. At least one section must stay visible.
+  - **UI:** web has Settings → CV design at `/settings/cv-design` with a sidebar item. Mobile has `/cv-design` from More → Jobs.
 
 ## E.5 Testing additions
 

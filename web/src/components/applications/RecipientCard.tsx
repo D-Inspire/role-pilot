@@ -93,8 +93,8 @@ export function RecipientCard({ appId, onChanged }: { appId: string; onChanged?:
           </form>
         )}
         {error && <Notice tone="danger">{error}</Notice>}
-        <p className="text-xs text-text-muted">Nothing is sent yet. Sending from your own connected mailbox comes in a
-          later update; until then, submit on the official page. Changing the recipient cancels any pending confirmation.</p>
+        <p className="text-xs text-text-muted">Choosing a recipient sends nothing. With a connected mailbox, the application is
+          emailed only after you review and confirm it. Changing the recipient cancels any pending confirmation.</p>
       </div>
     </Card>
   );

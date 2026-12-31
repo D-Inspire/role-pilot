@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/Button";
 import { Card, PageHeader } from "@/components/ui/Card";
 import { EmptyState, Notice, Skeleton } from "@/components/ui/Feedback";
 import { Input } from "@/components/ui/Field";
-import { api, errorMessage } from "@/lib/api/client";
+import { AI_TIMEOUT, api, errorMessage } from "@/lib/api/client";
 import { useApi } from "@/lib/api/hooks";
 import type { ImportRecord, Profile } from "@/lib/api/types";
 
@@ -28,7 +28,7 @@ export default function KnowledgePage() {
   const analyze = async () => {
     setBusy(true);
     setError(null);
-    try { await mutate((await api.post<Profile>("/profile/analyze")).data, false); }
+    try { await mutate((await api.post<Profile>("/profile/analyze", undefined, AI_TIMEOUT)).data, false); }
     catch (e) { setError(errorMessage(e)); } finally { setBusy(false); }
   };
   const search = async () => {

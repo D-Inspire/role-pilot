@@ -15,6 +15,7 @@ import '../../features/jobs/presentation/job_settings_screens.dart';
 import '../../features/jobs/presentation/jobs_screen.dart';
 import '../../features/jobs/presentation/link_import_screen.dart';
 import '../../features/knowledge/presentation/knowledge_screen.dart';
+import '../../features/more/presentation/cv_design_screen.dart';
 import '../../features/more/presentation/mailboxes_screen.dart';
 import '../../features/more/presentation/more_screens.dart';
 import '../../features/review/presentation/draft_detail_screen.dart';
@@ -100,6 +101,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/analytics', builder: (_, _) => const AnalyticsScreen()),
       GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
       GoRoute(path: '/applicant', builder: (_, _) => const ApplicantScreen()),
+      GoRoute(path: '/cv-design', builder: (_, _) => const CvDesignScreen()),
       GoRoute(path: '/services', builder: (_, _) => const ServicesScreen()),
     ],
   );

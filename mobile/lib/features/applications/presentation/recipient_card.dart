@@ -124,8 +124,8 @@ class _RecipientCardState extends ConsumerState<RecipientCard> {
                 ],
                 if (_error != null) ...[const SizedBox(height: AppSpacing.s2), NoticeBox(text: _error!, tone: Tone.danger)],
                 const SizedBox(height: AppSpacing.s3),
-                Text('Nothing is sent yet. Sending from your own connected mailbox comes in a later update; until then, submit '
-                    'on the official page. Changing the recipient cancels any pending confirmation.', style: small),
+                Text('Choosing a recipient sends nothing. With a connected mailbox, the application is emailed only after you '
+                    'review and confirm it. Changing the recipient cancels any pending confirmation.', style: small),
               ]),
             );
           },

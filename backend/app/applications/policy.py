@@ -363,9 +363,11 @@ def request_confirmation(db: Session, user: User, app: Application) -> dict[str,
         raise PolicyViolation("The package is not complete yet", code="package_incomplete",
                               details={"blocking_items": blocking})
     from app.applications import email_submission as es
+    from app.applications.cv_style_store import user_style
 
+    cv_style = user_style(db, user.id)  # frozen on the confirmation (CVD-008)
     email_route, email_unavailable = es.route(db, user, app, listing)
-    email_draft = es.draft(db, user, app, listing, pkg, email_route) if email_route else None
+    email_draft = es.draft(db, user, app, listing, pkg, email_route, style=cv_style) if email_route else None
     if email_route:
         es.check_limits(db, user, app)
     # Email goes to the recipient's domain; otherwise the destination is the official application page.
@@ -381,7 +383,7 @@ def request_confirmation(db: Session, user: User, app: Application) -> dict[str,
         attachments_hash=pb.attachments_hash(pkg.attachments or []), destination_domain=destination,
         challenge_hash=hash_token(challenge), expires_at=datetime.now(UTC) + timedelta(minutes=ttl),
         email_binding_hash=es.binding_hash(email_route, email_draft) if email_route and email_draft else None,
-        mail_account_id=email_route.account.id if email_route else None)
+        mail_account_id=email_route.account.id if email_route else None, cv_style_snapshot=cv_style)
     db.add(conf)
     db.flush()
     connector = connector_for_destination(app.destination_domain)

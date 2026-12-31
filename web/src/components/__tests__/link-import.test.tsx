@@ -47,7 +47,7 @@ describe("LinkImport (apply from link)", () => {
     await userEvent.click(screen.getByRole("button", { name: "Draft my application" }));
     expect(importPost).toHaveBeenCalledWith("/jobs/import-link", expect.objectContaining({
       url: "https://careers.acme.example/j/1", prepare: true, overrides: { compensation_text: "USD 100k" } }),
-    expect.stringMatching(/-draft$/));
+    expect.stringMatching(/-draft$/), 90_000);
     expect(onImported).toHaveBeenCalledWith({ application_id: "app1", job_id: "j1" });
   });
 

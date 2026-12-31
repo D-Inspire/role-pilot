@@ -48,6 +48,9 @@ export type EmailDraft = S["EmailDraftOut"];
 export type EmailPreview = S["EmailPreviewOut"];
 export type SentEmail = S["SentEmailOut"];
 export type SentEmailDetail = S["SentEmailDetailOut"];
+export type CvCatalog = S["CvCatalogOut"];
+export type CvStyle = S["CvStyle"];
+export type CvStyleResponse = S["CvStyleOut"];
 
 /** Shape of /applications/{id}/request-confirmation (free-form dict in the API). */
 export type ConfirmationSummary = {

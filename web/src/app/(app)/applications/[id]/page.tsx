@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useSWRConfig } from "swr";
 
 import { ConfirmationPanel } from "@/components/applications/ConfirmationPanel";
 import { DocumentPreview } from "@/components/applications/DocumentPreview";
@@ -43,7 +44,8 @@ export default function ApplicationPage() {
   const [reference, setReference] = useState("");
   const [cancelOpen, setCancelOpen] = useState(false);
   const [mode, setMode] = useState<"preview" | "edit">("preview");
-  const [emailVersion, setEmailVersion] = useState(0); // remounts the email card when the recipient changes
+  // Force a fresh email preview when the recipient changes (remounting alone can hit SWR's 2s de-duplication).
+  const { mutate: refresh } = useSWRConfig();
 
   const pkg = data?.package;
   useEffect(() => {
@@ -156,8 +158,8 @@ export default function ApplicationPage() {
             </Card>
           </div>
           <div className="space-y-4">
-            <RecipientCard appId={id} onChanged={() => { void mutate(); setEmailVersion((v) => v + 1); }} />
-            <EmailCard key={emailVersion} appId={id} state={data.state} mode={data.submission_mode}
+            <RecipientCard appId={id} onChanged={() => { void mutate(); void refresh(`/applications/${id}/email-preview`); }} />
+            <EmailCard appId={id} state={data.state} mode={data.submission_mode}
               requiredAction={data.required_user_action} onChanged={() => void mutate()} />
             <Card title="Submit">
               <p className="text-sm text-text-muted">You’ll see the complete final package before anything is sent.</p>

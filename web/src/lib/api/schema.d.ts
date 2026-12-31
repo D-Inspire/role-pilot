@@ -715,6 +715,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cv-styles/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Catalog */
+        get: operations["get_catalog_api_v1_cv_styles_catalog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cv-styles/preview-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Link
+         * @description A short-lived link to a real PDF of a style (unsaved edits included) applied to your latest CV or a sample.
+         */
+        post: operations["preview_link_api_v1_cv_styles_preview_link_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dashboard": {
         parameters: {
             query?: never;
@@ -1693,6 +1730,28 @@ export interface paths {
         /** Test Account */
         post: operations["test_account_api_v1_mail_accounts__account_id__test_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/cv-style": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Style */
+        get: operations["get_style_api_v1_me_cv_style_get"];
+        /**
+         * Put Style
+         * @description Saved as the default for every CV (downloads and email attachments). Confirmed packages keep their style.
+         */
+        put: operations["put_style_api_v1_me_cv_style_put"];
+        post?: never;
+        /** Reset Style */
+        delete: operations["reset_style_api_v1_me_cv_style_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2840,6 +2899,111 @@ export interface components {
             sensitive_categories: unknown[];
             /** Title */
             title: string;
+        };
+        /** CvCatalogOut */
+        CvCatalogOut: {
+            default_style: components["schemas"]["CvStyle"];
+            /** Fonts */
+            fonts: components["schemas"]["CvFontOut"][];
+            /** Min Contrast */
+            min_contrast: {
+                [key: string]: number;
+            };
+            /** Palettes */
+            palettes: components["schemas"]["CvPaletteOut"][];
+            /** Sections */
+            sections: components["schemas"]["CvSectionOut"][];
+            /** Templates */
+            templates: components["schemas"]["CvTemplateOut"][];
+        };
+        /** CvColors */
+        CvColors: {
+            /** Accent */
+            accent: string;
+            /** Heading */
+            heading: string;
+            /** Muted */
+            muted: string;
+            /** Text */
+            text: string;
+        };
+        /** CvFontOut */
+        CvFontOut: {
+            /** Key */
+            key: string;
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string;
+        };
+        /** CvPaletteOut */
+        CvPaletteOut: {
+            colors: components["schemas"]["CvColors"];
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+        };
+        /** CvPreviewIn */
+        CvPreviewIn: {
+            /** Application Id */
+            application_id?: string | null;
+            style?: components["schemas"]["CvStyleIn"] | null;
+        };
+        /** CvSectionOut */
+        CvSectionOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+        };
+        /** CvStyle */
+        CvStyle: {
+            colors: components["schemas"]["CvColors"];
+            /** Font */
+            font: string;
+            /** Hidden Sections */
+            hidden_sections: string[];
+            /** Palette */
+            palette: string | null;
+            /** Section Order */
+            section_order: string[];
+            /** Template */
+            template: string;
+        };
+        /**
+         * CvStyleIn
+         * @description Validated server-side against the catalogue and the contrast rules (WCAG AA on white).
+         */
+        CvStyleIn: {
+            colors?: components["schemas"]["CvColors"] | null;
+            /** Font */
+            font: string;
+            /** Hidden Sections */
+            hidden_sections?: string[];
+            /** Palette */
+            palette?: string | null;
+            /** Section Order */
+            section_order?: string[];
+            /** Template */
+            template: string;
+        };
+        /** CvStyleOut */
+        CvStyleOut: {
+            /** Is Default */
+            is_default: boolean;
+            style: components["schemas"]["CvStyle"];
+        };
+        /** CvTemplateOut */
+        CvTemplateOut: {
+            /** Ats Friendly */
+            ats_friendly: boolean;
+            /** Description */
+            description: string;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
         };
         /** DeviceTokenIn */
         DeviceTokenIn: {
@@ -6216,6 +6380,74 @@ export interface operations {
             };
         };
     };
+    get_catalog_api_v1_cv_styles_catalog_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CvCatalogOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_link_api_v1_cv_styles_preview_link_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CvPreviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     dashboard_api_v1_dashboard_get: {
         parameters: {
             query?: never;
@@ -8540,6 +8772,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MailAccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_style_api_v1_me_cv_style_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CvStyleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_style_api_v1_me_cv_style_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CvStyleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CvStyleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_style_api_v1_me_cv_style_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CvStyleOut"];
                 };
             };
             /** @description Validation Error */

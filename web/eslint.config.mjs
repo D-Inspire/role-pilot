@@ -17,6 +17,8 @@ const config = [
     },
   },
   { files: ["src/styles/tokens.ts"], rules: { "no-restricted-syntax": "off" } },
+  // Test fixtures carry user data such as CV colours (rendered into PDFs, not the UI), so hex values are allowed there.
+  { files: ["src/**/__tests__/**", "e2e/**"], rules: { "no-restricted-syntax": "off" } },
 ];
 
 export default config;

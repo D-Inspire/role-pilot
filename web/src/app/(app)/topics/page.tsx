@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Card, PageHeader } from "@/components/ui/Card";
 import { EmptyState, Notice, Skeleton } from "@/components/ui/Feedback";
 import { Checkbox, Select } from "@/components/ui/Field";
-import { api, errorMessage } from "@/lib/api/client";
+import { AI_TIMEOUT, api, errorMessage } from "@/lib/api/client";
 import { useApi } from "@/lib/api/hooks";
 import type { Draft, Topic } from "@/lib/api/types";
 import { formatDay } from "@/lib/format";
@@ -29,7 +29,7 @@ function TopicCard({ t, onChange }: { t: Topic; onChange: () => void }) {
     try { await fn(); onChange(); } catch (e) { setError(errorMessage(e)); } finally { setBusy(null); }
   };
   const draft = () => act("draft", async () => {
-    const drafts = (await api.post<Draft[]>("/drafts", { topic_id: t.id, platforms })).data;
+    const drafts = (await api.post<Draft[]>("/drafts", { topic_id: t.id, platforms }, AI_TIMEOUT)).data;
     router.push(`/studio/${drafts[0]!.id}`);
   });
 
@@ -69,7 +69,7 @@ function TopicCard({ t, onChange }: { t: Topic; onChange: () => void }) {
           </fieldset>
           <Button size="sm" onClick={draft} loading={busy === "draft"} disabled={!platforms.length}>Draft posts</Button>
           <Button size="sm" variant="secondary" loading={busy === "save"} onClick={() => act("save", () => api.post(`/topics/${t.id}/action`, { action: "save" }))}>Save</Button>
-          <Button size="sm" variant="quiet" loading={busy === "alt"} onClick={() => act("alt", () => api.post(`/topics/${t.id}/alternatives`))}>Alternative angles</Button>
+          <Button size="sm" variant="quiet" loading={busy === "alt"} onClick={() => act("alt", () => api.post(`/topics/${t.id}/alternatives`, undefined, AI_TIMEOUT))}>Alternative angles</Button>
           <Button size="sm" variant="danger" loading={busy === "reject"} onClick={() => act("reject", () => api.post(`/topics/${t.id}/action`, { action: "reject" }))}>Reject</Button>
         </div>
       )}
@@ -85,7 +85,7 @@ export default function TopicsPage() {
   const discover = async () => {
     setBusy(true);
     setError(null);
-    try { await api.post("/topics/discover"); await mutate(); } catch (e) { setError(errorMessage(e)); }
+    try { await api.post("/topics/discover", undefined, AI_TIMEOUT); await mutate(); } catch (e) { setError(errorMessage(e)); }
     finally { setBusy(false); }
   };
   return (

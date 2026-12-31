@@ -68,16 +68,21 @@ def subject_for(app: Application, listing: JobListing, facts: dict[str, str]) ->
 
 
 def draft(db: Session, user: User, app: Application, listing: JobListing, pkg: ApplicationPackage,
-          r: Route, *, render: bool = False) -> compose.Draft:
+          r: Route, *, style: dict[str, Any] | None = None, render: bool = False) -> compose.Draft:
+    """``style`` defaults to the user's current CV style; the worker passes the confirmation's frozen snapshot."""
+    from app.applications.cv_style_store import user_style
+    from app.applications.cv_styles import style_hash
+
     facts = _facts(db, user)
+    style = style if style is not None else user_style(db, user.id)
     name = facts.get("full_name", "")
     return compose.Draft(
         from_address=r.account.email_address, from_name=r.account.display_name or name, to_address=r.recipient,
         subject=subject_for(app, listing, facts), body=compose.body_text(pkg.cover_letter_text, facts),
         attachment_name=documents.filename("cv", name, listing.employer_name),
-        # The binding covers the CV *content*; the PDF is rendered from it once, at send time.
-        attachment=documents.render_cv(pkg.resume_text, name=name) if render else
-        f"{name}\x1f{pkg.resume_text}".encode())
+        # The binding covers the CV *content and design*; the PDF is rendered from them once, at send time.
+        attachment=documents.render_cv(pkg.resume_text, name=name, style=style) if render else
+        f"{name}\x1f{pkg.resume_text}\x1f{style_hash(style)}".encode())
 
 
 def binding_hash(r: Route, d: compose.Draft) -> str:
@@ -156,8 +161,8 @@ def execute(db: Session, app_id: uuid.UUID) -> Application:
     if _prefs(db, user).submissions_paused:
         problems.append("submissions paused")
     if not problems and r and pkg and conf:
-        if r.account.id != conf.mail_account_id or binding_hash(r, draft(db, user, app, listing, pkg, r)) \
-                != conf.email_binding_hash:
+        if r.account.id != conf.mail_account_id or binding_hash(
+                r, draft(db, user, app, listing, pkg, r, style=conf.cv_style_snapshot)) != conf.email_binding_hash:
             problems.append("the email changed after you confirmed it")
         else:
             try:
@@ -172,7 +177,8 @@ def execute(db: Session, app_id: uuid.UUID) -> Application:
         db.commit()
         return app
     assert r is not None and pkg is not None
-    d = draft(db, user, app, listing, pkg, r, render=True)
+    assert conf is not None
+    d = draft(db, user, app, listing, pkg, r, style=conf.cv_style_snapshot, render=True)
     msg_id = compose.message_id(app.idempotency_key or app.id.hex, r.account.email_address.rpartition("@")[2])
     msg = compose.build(d, msg_id)
     ref = EncryptedStorage().put(d.attachment)

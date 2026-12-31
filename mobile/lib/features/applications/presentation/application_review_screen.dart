@@ -41,7 +41,6 @@ class _ApplicationReviewScreenState extends ConsumerState<ApplicationReviewScree
   bool _busy = false;
   String? _error;
   int? _loadedRevision;
-  int _emailVersion = 0; // remounts the email card when the recipient changes
   bool _editing = false;
   Timer? _poll;
   final _resume = TextEditingController();
@@ -285,11 +284,10 @@ class _ApplicationReviewScreenState extends ConsumerState<ApplicationReviewScree
         const SizedBox(height: AppSpacing.s3),
         RecipientCard(appId: widget.id, onChanged: () {
           ref.invalidate(applicationProvider(widget.id));
-          setState(() => _emailVersion++);
+          ref.invalidate(emailPreviewProvider(widget.id));  // always refetch; a remount alone can reuse the old preview
         }),
         const SizedBox(height: AppSpacing.s3),
         EmailCard(
-          key: ValueKey('email-$_emailVersion'),
           appId: widget.id,
           state: app.state,
           mode: app.submissionMode,
