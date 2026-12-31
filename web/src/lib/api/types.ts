@@ -35,6 +35,22 @@ export type Fact = S["FactOut"];
 export type Applicant = S["ApplicantOut"];
 export type ApplicantField = S["ApplicantFieldOut"];
 export type SavedSearch = S["SavedSearchOut"];
+export type LinkPreview = S["LinkPreviewOut"];
+export type LinkFields = S["LinkFieldsIn"];
+export type LinkImportResult = S["LinkImportOut"];
+export type LinkHistoryItem = S["LinkHistoryOut"];
+export type RecipientInfo = S["RecipientInfoOut"];
+export type RecipientSignal = S["RecipientSignalOut"];
+export type MailAccount = S["MailAccountOut"];
+export type MailAccounts = S["MailAccountsOut"];
+export type MailSetupGuide = S["SetupGuideOut"];
+export type EmailDraft = S["EmailDraftOut"];
+export type EmailPreview = S["EmailPreviewOut"];
+export type SentEmail = S["SentEmailOut"];
+export type SentEmailDetail = S["SentEmailDetailOut"];
+export type CvCatalog = S["CvCatalogOut"];
+export type CvStyle = S["CvStyle"];
+export type CvStyleResponse = S["CvStyleOut"];
 
 /** Shape of /applications/{id}/request-confirmation (free-form dict in the API). */
 export type ConfirmationSummary = {
@@ -48,7 +64,10 @@ export type ConfirmationSummary = {
   location_eligibility: { status: string; employer_wording: string | null };
   destination_url: string;
   destination_domain: string;
-  submission_mode: "manual_handoff" | "connector";
+  submission_mode: "manual_handoff" | "connector" | "email";
+  /** Email mode only: exactly what will be sent from the user's own mailbox. */
+  email?: EmailDraft | null;
+  email_unavailable_reason?: string | null;
   package_revision: number;
   package_hash: string;
   attachments_hash: string;

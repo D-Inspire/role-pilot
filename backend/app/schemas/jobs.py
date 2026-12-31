@@ -140,6 +140,9 @@ class JobListingOut(ORM):
     skills_required: list[Any]
     skills_preferred: list[Any]
     injection_suspected: bool
+    extraction_method: str | None = None
+    contact_email: str | None = None
+    contact_email_source: str | None = None
 
 
 class JobMatchOut(ORM):
@@ -202,6 +205,90 @@ class ManualJobIn(BaseModel):
     text: str | None = Field(default=None, max_length=60000)
     title: str | None = Field(default=None, max_length=500)
     employer: str | None = Field(default=None, max_length=255)
+
+
+class LinkFieldsIn(BaseModel):
+    """The user's corrections from the review step (LINK-004). Blank means "keep what RolePilot read"."""
+
+    title: str | None = Field(default=None, max_length=500)
+    employer: str | None = Field(default=None, max_length=255)
+    location_text: str | None = Field(default=None, max_length=500)
+    employment_type: str | None = Field(default=None, max_length=40)
+    compensation_text: str | None = Field(default=None, max_length=255)
+
+
+class LinkPreviewIn(BaseModel):
+    url: str = Field(max_length=2048)
+    text: str | None = Field(default=None, max_length=60000)
+
+
+class LinkImportIn(LinkPreviewIn):
+    overrides: LinkFieldsIn | None = None
+    prepare: bool = True
+    acknowledge_risk: bool = False
+
+
+class LinkFieldsOut(BaseModel):
+    title: str
+    employer: str
+    location_text: str | None
+    employment_type: str | None
+    compensation_text: str | None
+    apply_url: str | None
+    description_excerpt: str
+    description_chars: int
+
+
+class LinkExistingOut(BaseModel):
+    job_id: uuid.UUID
+    ref_number: int
+    application_id: uuid.UUID | None
+    application_state: str | None
+
+
+class LinkPreviewOut(BaseModel):
+    status: str  # ready | needs_text
+    reason: str | None = None  # login_required | fetch_failed | too_little_text
+    message: str | None = None
+    url: str
+    canonical_url: str
+    extraction_method: str | None = None
+    fields: LinkFieldsOut | None = None
+    field_sources: dict[str, str] = Field(default_factory=dict)
+    requirements_required: list[str] = Field(default_factory=list)
+    requirements_preferred: list[str] = Field(default_factory=list)
+    skills_required: list[str] = Field(default_factory=list)
+    remote_status: str | None = None
+    eligibility_status: str | None = None
+    eligibility_text: str | None = None
+    risk_level: str | None = None
+    risk_flags: list[dict[str, Any]] = Field(default_factory=list)
+    injection_suspected: bool = False
+    existing: LinkExistingOut | None = None
+
+
+class LinkImportOut(BaseModel):
+    job_id: uuid.UUID
+    ref_number: int
+    application_id: uuid.UUID | None
+    application_state: str | None
+    reused: bool
+    overrides_applied: bool
+    message: str
+    import_id: uuid.UUID
+
+
+class LinkHistoryOut(BaseModel):
+    id: uuid.UUID
+    url: str
+    status: str  # needs_text | imported | prepared | failed
+    error_code: str | None
+    job_id: uuid.UUID | None
+    title: str | None
+    employer: str | None
+    application_id: uuid.UUID | None
+    application_state: str | None
+    updated_at: datetime
 
 
 class PrepareIn(BaseModel):
@@ -331,6 +418,10 @@ class ApplicationOut(ORM):
     destination_url: str | None
     destination_domain: str | None
     submission_mode: str
+    origin: str = "discovered"
+    recipient_email: str | None = None
+    recipient_source: str | None = None
+    email_subject: str | None = None
     external_application_id: str | None
     submitted_at: datetime | None
     outcome_status: str
@@ -346,6 +437,37 @@ class ApplicationDetailOut(ApplicationOut):
     package: PackageOut | None = None
     events: list[ApplicationEventOut] = Field(default_factory=list)
     listing: JobListingOut | None = None
+
+
+class RecipientSignalOut(BaseModel):
+    code: str  # free_mail | domain_mismatch | listing_high_risk | not_in_job_post
+    severity: str  # info | warning | high
+    detail: str
+
+
+class RecipientCandidateOut(BaseModel):
+    email: str
+    source: str  # source_field | extracted
+    excerpt: str
+    obfuscated: bool
+    signals: list[RecipientSignalOut]
+
+
+class RecipientInfoOut(BaseModel):
+    recipient_email: str | None
+    recipient_source: str | None  # source_field | extracted | user
+    signals: list[RecipientSignalOut]
+    candidates: list[RecipientCandidateOut]
+    suggested: str | None
+    editable: bool
+
+
+class RecipientIn(BaseModel):
+    """``null`` or blank clears it (the application then falls back to manual handoff)."""
+
+    recipient_email: str | None = Field(default=None, max_length=320)
+    # Optional: only applied when sent. Blank or null resets to the default subject.
+    email_subject: str | None = Field(default=None, max_length=300)
 
 
 class PackagePatchIn(BaseModel):

@@ -10,7 +10,7 @@ RolePilot is a personal AI agent with two jobs, and you stay in control of both:
 > *Understand the person. Research the topic. Develop an original angle. Verify the claims. Publish within authorized boundaries.*
 > *Discover broadly. Verify carefully. Rank transparently. Prepare honestly. Submit only after explicit confirmation.*
 
-The full specification is in [PRD.md](PRD.md).
+The full specification is in [prd/PRD.md](prd/PRD.md), with additive updates in [prd/](prd/) (v1.2: [apply from link, apply by email, CV designer](prd/PRD_v1.2_email_apply_and_cv_designer.md)).
 
 ## Repository layout
 

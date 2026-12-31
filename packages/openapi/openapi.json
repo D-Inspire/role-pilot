@@ -290,6 +290,17 @@
             ],
             "title": "Destination Url"
           },
+          "email_subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email Subject"
+          },
           "events": {
             "items": {
               "$ref": "#/components/schemas/ApplicationEventOut"
@@ -362,6 +373,11 @@
               }
             ]
           },
+          "origin": {
+            "default": "discovered",
+            "title": "Origin",
+            "type": "string"
+          },
           "outcome_status": {
             "title": "Outcome Status",
             "type": "string"
@@ -387,6 +403,28 @@
               }
             ],
             "title": "Package Id"
+          },
+          "recipient_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recipient Email"
+          },
+          "recipient_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recipient Source"
           },
           "required_user_action": {
             "anyOf": [
@@ -505,6 +543,17 @@
             ],
             "title": "Destination Url"
           },
+          "email_subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email Subject"
+          },
           "external_application_id": {
             "anyOf": [
               {
@@ -560,6 +609,11 @@
             ],
             "title": "Last Error Message"
           },
+          "origin": {
+            "default": "discovered",
+            "title": "Origin",
+            "type": "string"
+          },
           "outcome_status": {
             "title": "Outcome Status",
             "type": "string"
@@ -575,6 +629,28 @@
               }
             ],
             "title": "Package Id"
+          },
+          "recipient_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recipient Email"
+          },
+          "recipient_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recipient Source"
           },
           "required_user_action": {
             "anyOf": [
@@ -1337,6 +1413,335 @@
         "title": "ConversationOut",
         "type": "object"
       },
+      "CvCatalogOut": {
+        "properties": {
+          "default_style": {
+            "$ref": "#/components/schemas/CvStyle"
+          },
+          "fonts": {
+            "items": {
+              "$ref": "#/components/schemas/CvFontOut"
+            },
+            "title": "Fonts",
+            "type": "array"
+          },
+          "min_contrast": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Min Contrast",
+            "type": "object"
+          },
+          "palettes": {
+            "items": {
+              "$ref": "#/components/schemas/CvPaletteOut"
+            },
+            "title": "Palettes",
+            "type": "array"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/CvSectionOut"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "templates": {
+            "items": {
+              "$ref": "#/components/schemas/CvTemplateOut"
+            },
+            "title": "Templates",
+            "type": "array"
+          }
+        },
+        "required": [
+          "templates",
+          "palettes",
+          "fonts",
+          "sections",
+          "default_style",
+          "min_contrast"
+        ],
+        "title": "CvCatalogOut",
+        "type": "object"
+      },
+      "CvColors": {
+        "properties": {
+          "accent": {
+            "maxLength": 7,
+            "title": "Accent",
+            "type": "string"
+          },
+          "heading": {
+            "maxLength": 7,
+            "title": "Heading",
+            "type": "string"
+          },
+          "muted": {
+            "maxLength": 7,
+            "title": "Muted",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 7,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "heading",
+          "accent",
+          "text",
+          "muted"
+        ],
+        "title": "CvColors",
+        "type": "object"
+      },
+      "CvFontOut": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "kind"
+        ],
+        "title": "CvFontOut",
+        "type": "object"
+      },
+      "CvPaletteOut": {
+        "properties": {
+          "colors": {
+            "$ref": "#/components/schemas/CvColors"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "colors"
+        ],
+        "title": "CvPaletteOut",
+        "type": "object"
+      },
+      "CvPreviewIn": {
+        "properties": {
+          "application_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application Id"
+          },
+          "style": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CvStyleIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "CvPreviewIn",
+        "type": "object"
+      },
+      "CvSectionOut": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label"
+        ],
+        "title": "CvSectionOut",
+        "type": "object"
+      },
+      "CvStyle": {
+        "properties": {
+          "colors": {
+            "$ref": "#/components/schemas/CvColors"
+          },
+          "font": {
+            "title": "Font",
+            "type": "string"
+          },
+          "hidden_sections": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Hidden Sections",
+            "type": "array"
+          },
+          "palette": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Palette"
+          },
+          "section_order": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Section Order",
+            "type": "array"
+          },
+          "template": {
+            "title": "Template",
+            "type": "string"
+          }
+        },
+        "required": [
+          "template",
+          "palette",
+          "colors",
+          "font",
+          "section_order",
+          "hidden_sections"
+        ],
+        "title": "CvStyle",
+        "type": "object"
+      },
+      "CvStyleIn": {
+        "description": "Validated server-side against the catalogue and the contrast rules (WCAG AA on white).",
+        "properties": {
+          "colors": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CvColors"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "font": {
+            "maxLength": 20,
+            "title": "Font",
+            "type": "string"
+          },
+          "hidden_sections": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Hidden Sections",
+            "type": "array"
+          },
+          "palette": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Palette"
+          },
+          "section_order": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Section Order",
+            "type": "array"
+          },
+          "template": {
+            "maxLength": 20,
+            "title": "Template",
+            "type": "string"
+          }
+        },
+        "required": [
+          "template",
+          "font"
+        ],
+        "title": "CvStyleIn",
+        "type": "object"
+      },
+      "CvStyleOut": {
+        "properties": {
+          "is_default": {
+            "title": "Is Default",
+            "type": "boolean"
+          },
+          "style": {
+            "$ref": "#/components/schemas/CvStyle"
+          }
+        },
+        "required": [
+          "style",
+          "is_default"
+        ],
+        "title": "CvStyleOut",
+        "type": "object"
+      },
+      "CvTemplateOut": {
+        "properties": {
+          "ats_friendly": {
+            "title": "Ats Friendly",
+            "type": "boolean"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "description",
+          "ats_friendly"
+        ],
+        "title": "CvTemplateOut",
+        "type": "object"
+      },
       "DeviceTokenIn": {
         "properties": {
           "platform": {
@@ -1356,6 +1761,24 @@
           "token"
         ],
         "title": "DeviceTokenIn",
+        "type": "object"
+      },
+      "DisconnectOut": {
+        "properties": {
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "revoked_at_provider": {
+            "title": "Revoked At Provider",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "message",
+          "revoked_at_provider"
+        ],
+        "title": "DisconnectOut",
         "type": "object"
       },
       "DiscoverIn": {
@@ -2233,6 +2656,103 @@
         "title": "DraftPatchIn",
         "type": "object"
       },
+      "EmailDraftOut": {
+        "properties": {
+          "attachment_name": {
+            "title": "Attachment Name",
+            "type": "string"
+          },
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "from_address": {
+            "title": "From Address",
+            "type": "string"
+          },
+          "from_name": {
+            "title": "From Name",
+            "type": "string"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          },
+          "subject_is_default": {
+            "title": "Subject Is Default",
+            "type": "boolean"
+          },
+          "to_address": {
+            "title": "To Address",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from_address",
+          "from_name",
+          "to_address",
+          "subject",
+          "subject_is_default",
+          "body",
+          "attachment_name",
+          "provider"
+        ],
+        "title": "EmailDraftOut",
+        "type": "object"
+      },
+      "EmailOutcomeIn": {
+        "properties": {
+          "sent": {
+            "title": "Sent",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sent"
+        ],
+        "title": "EmailOutcomeIn",
+        "type": "object"
+      },
+      "EmailPreviewOut": {
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EmailDraftOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "available",
+          "reason",
+          "email"
+        ],
+        "title": "EmailPreviewOut",
+        "type": "object"
+      },
       "FactIn": {
         "properties": {
           "fact_key": {
@@ -2731,6 +3251,28 @@
             ],
             "title": "Compensation Text"
           },
+          "contact_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Email"
+          },
+          "contact_email_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Email Source"
+          },
           "deadline_at": {
             "anyOf": [
               {
@@ -2788,6 +3330,17 @@
               }
             ],
             "title": "Employment Type"
+          },
+          "extraction_method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extraction Method"
           },
           "first_seen_at": {
             "format": "date-time",
@@ -3593,6 +4146,595 @@
         "title": "JobsPauseIn",
         "type": "object"
       },
+      "LinkExistingOut": {
+        "properties": {
+          "application_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application Id"
+          },
+          "application_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application State"
+          },
+          "job_id": {
+            "format": "uuid",
+            "title": "Job Id",
+            "type": "string"
+          },
+          "ref_number": {
+            "title": "Ref Number",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "job_id",
+          "ref_number",
+          "application_id",
+          "application_state"
+        ],
+        "title": "LinkExistingOut",
+        "type": "object"
+      },
+      "LinkFieldsIn": {
+        "description": "The user's corrections from the review step (LINK-004). Blank means \"keep what RolePilot read\".",
+        "properties": {
+          "compensation_text": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compensation Text"
+          },
+          "employer": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employer"
+          },
+          "employment_type": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employment Type"
+          },
+          "location_text": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Text"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "title": "LinkFieldsIn",
+        "type": "object"
+      },
+      "LinkFieldsOut": {
+        "properties": {
+          "apply_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apply Url"
+          },
+          "compensation_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compensation Text"
+          },
+          "description_chars": {
+            "title": "Description Chars",
+            "type": "integer"
+          },
+          "description_excerpt": {
+            "title": "Description Excerpt",
+            "type": "string"
+          },
+          "employer": {
+            "title": "Employer",
+            "type": "string"
+          },
+          "employment_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employment Type"
+          },
+          "location_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Text"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "employer",
+          "location_text",
+          "employment_type",
+          "compensation_text",
+          "apply_url",
+          "description_excerpt",
+          "description_chars"
+        ],
+        "title": "LinkFieldsOut",
+        "type": "object"
+      },
+      "LinkHistoryOut": {
+        "properties": {
+          "application_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application Id"
+          },
+          "application_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application State"
+          },
+          "employer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employer"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "status",
+          "error_code",
+          "job_id",
+          "title",
+          "employer",
+          "application_id",
+          "application_state",
+          "updated_at"
+        ],
+        "title": "LinkHistoryOut",
+        "type": "object"
+      },
+      "LinkImportIn": {
+        "properties": {
+          "acknowledge_risk": {
+            "default": false,
+            "title": "Acknowledge Risk",
+            "type": "boolean"
+          },
+          "overrides": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LinkFieldsIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "prepare": {
+            "default": true,
+            "title": "Prepare",
+            "type": "boolean"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "maxLength": 60000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "url": {
+            "maxLength": 2048,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "LinkImportIn",
+        "type": "object"
+      },
+      "LinkImportOut": {
+        "properties": {
+          "application_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application Id"
+          },
+          "application_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application State"
+          },
+          "import_id": {
+            "format": "uuid",
+            "title": "Import Id",
+            "type": "string"
+          },
+          "job_id": {
+            "format": "uuid",
+            "title": "Job Id",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "overrides_applied": {
+            "title": "Overrides Applied",
+            "type": "boolean"
+          },
+          "ref_number": {
+            "title": "Ref Number",
+            "type": "integer"
+          },
+          "reused": {
+            "title": "Reused",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "job_id",
+          "ref_number",
+          "application_id",
+          "application_state",
+          "reused",
+          "overrides_applied",
+          "message",
+          "import_id"
+        ],
+        "title": "LinkImportOut",
+        "type": "object"
+      },
+      "LinkPreviewIn": {
+        "properties": {
+          "text": {
+            "anyOf": [
+              {
+                "maxLength": 60000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "url": {
+            "maxLength": 2048,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "LinkPreviewIn",
+        "type": "object"
+      },
+      "LinkPreviewOut": {
+        "properties": {
+          "canonical_url": {
+            "title": "Canonical Url",
+            "type": "string"
+          },
+          "eligibility_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eligibility Status"
+          },
+          "eligibility_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eligibility Text"
+          },
+          "existing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LinkExistingOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "extraction_method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extraction Method"
+          },
+          "field_sources": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Field Sources",
+            "type": "object"
+          },
+          "fields": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LinkFieldsOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "injection_suspected": {
+            "default": false,
+            "title": "Injection Suspected",
+            "type": "boolean"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "remote_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remote Status"
+          },
+          "requirements_preferred": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Requirements Preferred",
+            "type": "array"
+          },
+          "requirements_required": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Requirements Required",
+            "type": "array"
+          },
+          "risk_flags": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Risk Flags",
+            "type": "array"
+          },
+          "risk_level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Risk Level"
+          },
+          "skills_required": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Skills Required",
+            "type": "array"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "url",
+          "canonical_url"
+        ],
+        "title": "LinkPreviewOut",
+        "type": "object"
+      },
       "ListingSourceOut": {
         "properties": {
           "external_id": {
@@ -3667,6 +4809,220 @@
           "password"
         ],
         "title": "LoginIn",
+        "type": "object"
+      },
+      "MailAccountOut": {
+        "description": "A connected mailbox. Credentials are never included.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "email_address": {
+            "title": "Email Address",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_default": {
+            "title": "Is Default",
+            "type": "boolean"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          },
+          "last_verified_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Verified At"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "smtp_host": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Smtp Host"
+          },
+          "smtp_port": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Smtp Port"
+          },
+          "smtp_security": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Smtp Security"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "provider",
+          "email_address",
+          "display_name",
+          "smtp_host",
+          "smtp_port",
+          "smtp_security",
+          "status",
+          "is_default",
+          "last_verified_at",
+          "last_error",
+          "created_at"
+        ],
+        "title": "MailAccountOut",
+        "type": "object"
+      },
+      "MailAccountsOut": {
+        "properties": {
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/MailAccountOut"
+            },
+            "title": "Accounts",
+            "type": "array"
+          },
+          "applicant_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applicant Email"
+          },
+          "apps": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/MailAppOut"
+            },
+            "title": "Apps",
+            "type": "object"
+          }
+        },
+        "required": [
+          "accounts",
+          "applicant_email",
+          "apps"
+        ],
+        "title": "MailAccountsOut",
+        "type": "object"
+      },
+      "MailAppIn": {
+        "properties": {
+          "client_id": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Client Id",
+            "type": "string"
+          },
+          "client_secret": {
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Client Secret",
+            "type": "string"
+          },
+          "tenant": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tenant"
+          }
+        },
+        "required": [
+          "client_id",
+          "client_secret"
+        ],
+        "title": "MailAppIn",
+        "type": "object"
+      },
+      "MailAppOut": {
+        "properties": {
+          "client_id_hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Id Hint"
+          },
+          "configured": {
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "tenant": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tenant"
+          }
+        },
+        "required": [
+          "configured",
+          "client_id_hint",
+          "tenant"
+        ],
+        "title": "MailAppOut",
         "type": "object"
       },
       "ManualJobIn": {
@@ -3938,6 +5294,24 @@
           "created_at"
         ],
         "title": "NotificationOut",
+        "type": "object"
+      },
+      "OAuthStartOut": {
+        "properties": {
+          "authorization_url": {
+            "title": "Authorization Url",
+            "type": "string"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          }
+        },
+        "required": [
+          "authorization_url",
+          "provider"
+        ],
+        "title": "OAuthStartOut",
         "type": "object"
       },
       "PackageOut": {
@@ -4631,6 +6005,161 @@
         "title": "PublishingWindow",
         "type": "object"
       },
+      "RecipientCandidateOut": {
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "excerpt": {
+            "title": "Excerpt",
+            "type": "string"
+          },
+          "obfuscated": {
+            "title": "Obfuscated",
+            "type": "boolean"
+          },
+          "signals": {
+            "items": {
+              "$ref": "#/components/schemas/RecipientSignalOut"
+            },
+            "title": "Signals",
+            "type": "array"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "source",
+          "excerpt",
+          "obfuscated",
+          "signals"
+        ],
+        "title": "RecipientCandidateOut",
+        "type": "object"
+      },
+      "RecipientIn": {
+        "description": "``null`` or blank clears it (the application then falls back to manual handoff).",
+        "properties": {
+          "email_subject": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email Subject"
+          },
+          "recipient_email": {
+            "anyOf": [
+              {
+                "maxLength": 320,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recipient Email"
+          }
+        },
+        "title": "RecipientIn",
+        "type": "object"
+      },
+      "RecipientInfoOut": {
+        "properties": {
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/RecipientCandidateOut"
+            },
+            "title": "Candidates",
+            "type": "array"
+          },
+          "editable": {
+            "title": "Editable",
+            "type": "boolean"
+          },
+          "recipient_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recipient Email"
+          },
+          "recipient_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recipient Source"
+          },
+          "signals": {
+            "items": {
+              "$ref": "#/components/schemas/RecipientSignalOut"
+            },
+            "title": "Signals",
+            "type": "array"
+          },
+          "suggested": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested"
+          }
+        },
+        "required": [
+          "recipient_email",
+          "recipient_source",
+          "signals",
+          "candidates",
+          "suggested",
+          "editable"
+        ],
+        "title": "RecipientInfoOut",
+        "type": "object"
+      },
+      "RecipientSignalOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "severity": {
+            "title": "Severity",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "severity",
+          "detail"
+        ],
+        "title": "RecipientSignalOut",
+        "type": "object"
+      },
       "RefreshIn": {
         "properties": {
           "refresh_token": {
@@ -5291,6 +6820,268 @@
         "title": "SearchRunOut",
         "type": "object"
       },
+      "SentEmailDetailOut": {
+        "properties": {
+          "application_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application Id"
+          },
+          "attachment_name": {
+            "title": "Attachment Name",
+            "type": "string"
+          },
+          "attachment_size": {
+            "title": "Attachment Size",
+            "type": "integer"
+          },
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "employer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employer"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "from_address": {
+            "title": "From Address",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "message_id": {
+            "title": "Message Id",
+            "type": "string"
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          },
+          "sent_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent At"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          },
+          "to_address": {
+            "title": "To Address",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "application_id",
+          "provider",
+          "from_address",
+          "to_address",
+          "subject",
+          "attachment_name",
+          "attachment_size",
+          "status",
+          "error",
+          "created_at",
+          "sent_at",
+          "body",
+          "message_id"
+        ],
+        "title": "SentEmailDetailOut",
+        "type": "object"
+      },
+      "SentEmailOut": {
+        "properties": {
+          "application_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application Id"
+          },
+          "attachment_name": {
+            "title": "Attachment Name",
+            "type": "string"
+          },
+          "attachment_size": {
+            "title": "Attachment Size",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "employer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employer"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "from_address": {
+            "title": "From Address",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          },
+          "sent_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent At"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          },
+          "to_address": {
+            "title": "To Address",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "application_id",
+          "provider",
+          "from_address",
+          "to_address",
+          "subject",
+          "attachment_name",
+          "attachment_size",
+          "status",
+          "error",
+          "created_at",
+          "sent_at"
+        ],
+        "title": "SentEmailOut",
+        "type": "object"
+      },
       "SettingsIn": {
         "properties": {
           "default_length": {
@@ -5528,6 +7319,101 @@
           }
         },
         "title": "SettingsIn",
+        "type": "object"
+      },
+      "SetupGuideOut": {
+        "properties": {
+          "gmail": {
+            "additionalProperties": true,
+            "title": "Gmail",
+            "type": "object"
+          },
+          "microsoft": {
+            "additionalProperties": true,
+            "title": "Microsoft",
+            "type": "object"
+          },
+          "recommended": {
+            "title": "Recommended",
+            "type": "string"
+          },
+          "smtp": {
+            "additionalProperties": true,
+            "title": "Smtp",
+            "type": "object"
+          }
+        },
+        "required": [
+          "recommended",
+          "smtp",
+          "gmail",
+          "microsoft"
+        ],
+        "title": "SetupGuideOut",
+        "type": "object"
+      },
+      "SmtpAccountIn": {
+        "properties": {
+          "display_name": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "email_address": {
+            "maxLength": 320,
+            "title": "Email Address",
+            "type": "string"
+          },
+          "host": {
+            "maxLength": 253,
+            "title": "Host",
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string"
+          },
+          "port": {
+            "maximum": 65535.0,
+            "minimum": 1.0,
+            "title": "Port",
+            "type": "integer"
+          },
+          "security": {
+            "pattern": "^(starttls|ssl)$",
+            "title": "Security",
+            "type": "string"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "maxLength": 320,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          }
+        },
+        "required": [
+          "email_address",
+          "host",
+          "port",
+          "security",
+          "password"
+        ],
+        "title": "SmtpAccountIn",
         "type": "object"
       },
       "SourceEnableIn": {
@@ -6496,6 +8382,222 @@
         ]
       }
     },
+    "/api/v1/applications/{application_id}/email": {
+      "patch": {
+        "description": "Choose who the application will be emailed to. Sends nothing; invalidates any pending confirmation.",
+        "operationId": "set_recipient_api_v1_applications__application_id__email_patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Application Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecipientIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipientInfoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Recipient",
+        "tags": [
+          "applications"
+        ]
+      }
+    },
+    "/api/v1/applications/{application_id}/email-outcome": {
+      "post": {
+        "description": "After an unclear send: the user checked their Sent folder and reports whether the email is there.",
+        "operationId": "email_outcome_api_v1_applications__application_id__email_outcome_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Application Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailOutcomeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Email Outcome",
+        "tags": [
+          "applications"
+        ]
+      }
+    },
+    "/api/v1/applications/{application_id}/email-preview": {
+      "get": {
+        "description": "The exact email that would be sent (From, To, subject, body, attachment), or why email isn't available.",
+        "operationId": "email_preview_api_v1_applications__application_id__email_preview_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Application Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailPreviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Email Preview",
+        "tags": [
+          "applications"
+        ]
+      }
+    },
     "/api/v1/applications/{application_id}/mark-submitted": {
       "post": {
         "operationId": "mark_submitted_api_v1_applications__application_id__mark_submitted_post",
@@ -6629,6 +8731,66 @@
           }
         },
         "summary": "Patch Package",
+        "tags": [
+          "applications"
+        ]
+      }
+    },
+    "/api/v1/applications/{application_id}/recipient-candidates": {
+      "get": {
+        "description": "Email addresses found in the job (pattern matching only, never chosen by AI) and the current recipient.",
+        "operationId": "recipient_candidates_api_v1_applications__application_id__recipient_candidates_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Application Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipientInfoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Recipient Candidates",
         "tags": [
           "applications"
         ]
@@ -8241,6 +10403,117 @@
         "summary": "List Messages",
         "tags": [
           "imports"
+        ]
+      }
+    },
+    "/api/v1/cv-styles/catalog": {
+      "get": {
+        "operationId": "get_catalog_api_v1_cv_styles_catalog_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CvCatalogOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Catalog",
+        "tags": [
+          "cv"
+        ]
+      }
+    },
+    "/api/v1/cv-styles/preview-link": {
+      "post": {
+        "description": "A short-lived link to a real PDF of a style (unsaved edits included) applied to your latest CV or a sample.",
+        "operationId": "preview_link_api_v1_cv_styles_preview_link_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CvPreviewIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Preview Link Api V1 Cv Styles Preview Link Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview Link",
+        "tags": [
+          "cv"
         ]
       }
     },
@@ -10490,6 +12763,195 @@
         ]
       }
     },
+    "/api/v1/jobs/import-link": {
+      "post": {
+        "description": "Add the reviewed job and (by default) draft the CV and cover letter. NEVER submits (JOB-012).",
+        "operationId": "link_import_create_api_v1_jobs_import_link_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkImportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkImportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Link Import Create",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/api/v1/jobs/import-link/history": {
+      "get": {
+        "operationId": "link_history_api_v1_jobs_import_link_history_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LinkHistoryOut"
+                  },
+                  "title": "Response Link History Api V1 Jobs Import Link History Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Link History",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/api/v1/jobs/import-link/preview": {
+      "post": {
+        "description": "Read a pasted job link (or pasted text) and show what was found, for review. Drafts nothing (LINK-004).",
+        "operationId": "link_preview_api_v1_jobs_import_link_preview_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkPreviewIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkPreviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Link Preview",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
     "/api/v1/jobs/insights": {
       "get": {
         "operationId": "insights_api_v1_jobs_insights_get",
@@ -11867,6 +14329,699 @@
         "summary": "Knowledge Search",
         "tags": [
           "profile"
+        ]
+      }
+    },
+    "/api/v1/mail-accounts": {
+      "get": {
+        "operationId": "list_mail_accounts_api_v1_mail_accounts_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailAccountsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Mail Accounts",
+        "tags": [
+          "mail"
+        ]
+      }
+    },
+    "/api/v1/mail-accounts/apps/{provider}": {
+      "delete": {
+        "operationId": "remove_app_api_v1_mail_accounts_apps__provider__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "title": "Provider",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove App",
+        "tags": [
+          "mail"
+        ]
+      },
+      "put": {
+        "operationId": "save_app_api_v1_mail_accounts_apps__provider__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "title": "Provider",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MailAppIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save App",
+        "tags": [
+          "mail"
+        ]
+      }
+    },
+    "/api/v1/mail-accounts/oauth/{provider}/start": {
+      "post": {
+        "operationId": "oauth_start_api_v1_mail_accounts_oauth__provider__start_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "title": "Provider",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "client",
+            "required": false,
+            "schema": {
+              "default": "web",
+              "pattern": "^(web|mobile)$",
+              "title": "Client",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthStartOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Oauth Start",
+        "tags": [
+          "mail"
+        ]
+      }
+    },
+    "/api/v1/mail-accounts/setup": {
+      "get": {
+        "description": "Step-by-step guides with the provider console links and the exact redirect URIs to paste.",
+        "operationId": "setup_api_v1_mail_accounts_setup_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetupGuideOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Setup",
+        "tags": [
+          "mail"
+        ]
+      }
+    },
+    "/api/v1/mail-accounts/smtp": {
+      "post": {
+        "description": "Signs in to check the app password works (nothing is sent), then saves it encrypted.",
+        "operationId": "add_smtp_api_v1_mail_accounts_smtp_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SmtpAccountIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailAccountOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Smtp",
+        "tags": [
+          "mail"
+        ]
+      }
+    },
+    "/api/v1/mail-accounts/{account_id}": {
+      "delete": {
+        "operationId": "disconnect_api_v1_mail_accounts__account_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Account Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "confirm",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Confirm",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisconnectOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Disconnect",
+        "tags": [
+          "mail"
+        ]
+      }
+    },
+    "/api/v1/mail-accounts/{account_id}/default": {
+      "post": {
+        "operationId": "make_default_api_v1_mail_accounts__account_id__default_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Account Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailAccountOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Make Default",
+        "tags": [
+          "mail"
+        ]
+      }
+    },
+    "/api/v1/mail-accounts/{account_id}/test": {
+      "post": {
+        "operationId": "test_account_api_v1_mail_accounts__account_id__test_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Account Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailAccountOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Test Account",
+        "tags": [
+          "mail"
+        ]
+      }
+    },
+    "/api/v1/me/cv-style": {
+      "delete": {
+        "operationId": "reset_style_api_v1_me_cv_style_delete",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CvStyleOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reset Style",
+        "tags": [
+          "cv"
+        ]
+      },
+      "get": {
+        "operationId": "get_style_api_v1_me_cv_style_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CvStyleOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Style",
+        "tags": [
+          "cv"
+        ]
+      },
+      "put": {
+        "description": "Saved as the default for every CV (downloads and email attachments). Confirmed packages keep their style.",
+        "operationId": "put_style_api_v1_me_cv_style_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CvStyleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CvStyleOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Style",
+        "tags": [
+          "cv"
         ]
       }
     },
@@ -13305,6 +16460,266 @@
         ]
       }
     },
+    "/api/v1/sent-emails": {
+      "get": {
+        "operationId": "list_sent_api_v1_sent_emails_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "application_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Application Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SentEmailOut"
+                  },
+                  "title": "Response List Sent Api V1 Sent Emails Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Sent",
+        "tags": [
+          "mail"
+        ]
+      }
+    },
+    "/api/v1/sent-emails/{sent_id}": {
+      "delete": {
+        "description": "Removes RolePilot's copy. The email stays in your mailbox's Sent folder and the application is unchanged.",
+        "operationId": "delete_sent_api_v1_sent_emails__sent_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sent_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Sent Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Sent",
+        "tags": [
+          "mail"
+        ]
+      },
+      "get": {
+        "operationId": "get_sent_api_v1_sent_emails__sent_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sent_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Sent Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SentEmailDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Sent",
+        "tags": [
+          "mail"
+        ]
+      }
+    },
+    "/api/v1/sent-emails/{sent_id}/attachment-link": {
+      "post": {
+        "operationId": "attachment_link_api_v1_sent_emails__sent_id__attachment_link_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sent_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Sent Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Attachment Link Api V1 Sent Emails  Sent Id  Attachment Link Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Attachment Link",
+        "tags": [
+          "mail"
+        ]
+      }
+    },
     "/api/v1/settings": {
       "get": {
         "operationId": "get_settings_route_api_v1_settings_get",
@@ -13484,6 +16899,58 @@
           }
         },
         "summary": "Activity Log",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/v1/system/features": {
+      "get": {
+        "description": "Which v1.2 features this deployment has switched on, so clients can hide unfinished ones.",
+        "operationId": "features_api_v1_system_features_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Features Api V1 System Features Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Features",
         "tags": [
           "system"
         ]

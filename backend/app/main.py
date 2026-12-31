@@ -127,19 +127,22 @@ def create_app() -> FastAPI:
         applications,
         auth,
         commands,
+        cv_styles,
         drafts,
         imports,
         integrations,
         jobs,
+        mail_accounts,
         misc,
         profile,
         publishing,
+        sent_emails,
         system,
         topics,
     )
 
     for module in (auth, imports, profile, topics, drafts, publishing, integrations, jobs, applications, commands,
-                   misc, system):
+                   mail_accounts, sent_emails, cv_styles, misc, system):
         app.include_router(module.router, prefix=s.api_prefix)
     return app
 

@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/Button";
 import { Card, PageHeader } from "@/components/ui/Card";
 import { Notice } from "@/components/ui/Feedback";
 import { Select, Textarea } from "@/components/ui/Field";
-import { api, errorMessage } from "@/lib/api/client";
+import { AI_TIMEOUT, api, errorMessage } from "@/lib/api/client";
 import { useApi } from "@/lib/api/hooks";
 import type { ImportRecord, Profile, User } from "@/lib/api/types";
 
@@ -82,7 +82,7 @@ export default function OnboardingPage() {
             “demonstrated” when your own messages show hands-on work; questions count as interests.</p>
           <div className="mt-4 flex flex-wrap gap-2">
             <Button loading={busy} variant={generated ? "secondary" : "primary"}
-              onClick={() => run(async () => { await mutate((await api.post<Profile>("/profile/analyze")).data, false); })}>
+              onClick={() => run(async () => { await mutate((await api.post<Profile>("/profile/analyze", undefined, AI_TIMEOUT)).data, false); })}>
               {generated ? "Regenerate profile" : "Generate profile"}</Button>
             {generated && <Button onClick={() => setStep(3)}>Review claims</Button>}
           </div>
@@ -138,7 +138,7 @@ export default function OnboardingPage() {
             Approval Queue — nothing is published automatically.</p>
           <div className="mt-4 flex flex-wrap gap-2">
             <Button loading={busy} onClick={() => run(async () => {
-              await api.post("/topics/discover");
+              await api.post("/topics/discover", undefined, AI_TIMEOUT);
               await api.post("/onboarding/complete");
               router.push("/topics");
             })}>Discover topics and finish</Button>

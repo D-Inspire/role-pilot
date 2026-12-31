@@ -162,6 +162,11 @@ class JobListing(UUIDPk, Timestamps, Base):
     fingerprint: Mapped[str] = mapped_column(Text, default="")
     title_key: Mapped[str] = mapped_column(String(255), default="", index=True)
     injection_suspected: Mapped[bool] = mapped_column(Boolean, default=False)
+    # How a pasted link's details were read (LINK-003): greenhouse | lever | jsonld | html | llm | pasted_text
+    extraction_method: Mapped[str | None] = mapped_column(String(20), default=None)
+    # Where to email an application (MAIL-001): source_field (e.g. a mailto apply link) | extracted (found in the text)
+    contact_email: Mapped[str | None] = mapped_column(String(320), default=None)
+    contact_email_source: Mapped[str | None] = mapped_column(String(20), default=None)
 
 
 class JobListingSource(UUIDPk, Base):
@@ -209,6 +214,27 @@ class JobMatch(UUIDPk, Base):
     notified_at: Mapped[datetime | None] = mapped_column(default=None)
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(default=utcnow, onupdate=utcnow)
+
+
+class LinkImport(UUIDPk, Timestamps, Base):
+    """A job link the user pasted (LINK-010): what happened to it, so a failed fetch can be retried with text."""
+
+    __tablename__ = "link_imports"
+    __table_args__ = (
+        CheckConstraint("status IN ('needs_text','imported','prepared','failed')", name="status"),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    url: Mapped[str] = mapped_column(String(2048))
+    canonical_url: Mapped[str] = mapped_column(String(2048))
+    status: Mapped[str] = mapped_column(String(20))
+    job_listing_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("job_listings.id", ondelete="SET NULL"), default=None
+    )
+    application_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("applications.id", ondelete="SET NULL"), default=None
+    )
+    error_code: Mapped[str | None] = mapped_column(String(60), default=None)
 
 
 class SavedSearch(UUIDPk, Timestamps, Base):

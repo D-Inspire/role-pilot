@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/applications/presentation/application_review_screen.dart';
 import '../../features/applications/presentation/applications_screen.dart';
+import '../../features/applications/presentation/sent_messages_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/password_screens.dart';
 import '../../features/auth/presentation/register_screen.dart';
@@ -12,7 +13,10 @@ import '../../features/home/presentation/home_screen.dart';
 import '../../features/jobs/presentation/job_detail_screen.dart';
 import '../../features/jobs/presentation/job_settings_screens.dart';
 import '../../features/jobs/presentation/jobs_screen.dart';
+import '../../features/jobs/presentation/link_import_screen.dart';
 import '../../features/knowledge/presentation/knowledge_screen.dart';
+import '../../features/more/presentation/cv_design_screen.dart';
+import '../../features/more/presentation/mailboxes_screen.dart';
 import '../../features/more/presentation/more_screens.dart';
 import '../../features/review/presentation/draft_detail_screen.dart';
 import '../../features/review/presentation/review_screen.dart';
@@ -78,11 +82,26 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/knowledge', builder: (_, _) => const KnowledgeScreen()),
       GoRoute(path: '/studio', builder: (_, _) => const StudioScreen()),
       GoRoute(path: '/applications', builder: (_, _) => const ApplicationsScreen()),
+      // Not under /applications/ — that would be read as an application id.
+      GoRoute(path: '/applications-sent', builder: (_, s) => SentMessagesScreen(applicationId: s.uri.queryParameters['application'])),
       GoRoute(path: '/jobs-preferences', builder: (_, _) => const JobPreferencesScreen()),
       GoRoute(path: '/jobs-sources', builder: (_, _) => const JobSourcesScreen()),
+      // Mailbox OAuth returns here: rolepilot://app/mailboxes?connected=gmail&email=… or ?error=…
+      GoRoute(
+          path: '/mailboxes',
+          builder: (_, s) => MailboxesScreen(
+              connected: s.uri.queryParameters['connected'],
+              email: s.uri.queryParameters['email'],
+              error: s.uri.queryParameters['error'],
+              message: s.uri.queryParameters['message'])),
+      // Not under /jobs/ — that would be read as a job id. Opened by the Android share sheet too (LINK-009).
+      GoRoute(
+          path: '/jobs-import',
+          builder: (_, s) => LinkImportScreen(initialUrl: s.uri.queryParameters['url'], initialText: s.uri.queryParameters['text'])),
       GoRoute(path: '/analytics', builder: (_, _) => const AnalyticsScreen()),
       GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
       GoRoute(path: '/applicant', builder: (_, _) => const ApplicantScreen()),
+      GoRoute(path: '/cv-design', builder: (_, _) => const CvDesignScreen()),
       GoRoute(path: '/services', builder: (_, _) => const ServicesScreen()),
     ],
   );

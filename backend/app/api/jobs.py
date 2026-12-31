@@ -29,6 +29,11 @@ from app.schemas.jobs import (
     JobSourceOut,
     JobsPauseIn,
     JobSummaryOut,
+    LinkHistoryOut,
+    LinkImportIn,
+    LinkImportOut,
+    LinkPreviewIn,
+    LinkPreviewOut,
     ManualJobIn,
     PrepareIn,
     SavedSearchIn,
@@ -178,6 +183,63 @@ def manual_import(body: ManualJobIn, db: DB, user: CurrentUser) -> JobSummaryOut
     listing = db.get(JobListing, m.job_listing_id)
     return JobSummaryOut(listing=JobListingOut.model_validate(listing), match=JobMatchOut.model_validate(m),
                          is_new=True)
+
+
+# Test seam: lets tests serve pages without the network (same idea as connector transports).
+link_fetch_options: dict[str, Any] = {}
+
+
+def _link_import_enabled(url: str, user_id: uuid.UUID, *, fetch_limit: int) -> None:
+    from app.core import ratelimit
+    from app.core.errors import NotFoundError
+    from app.jobs.normalization import domain_of
+
+    if not get_settings().link_import_v2_enabled:
+        raise NotFoundError("Apply from link is not enabled on this server")
+    ratelimit.check(f"link_import:{user_id}", fetch_limit, 3600)
+    ratelimit.check(f"link_fetch_domain:{domain_of(url)}", 30, 60)  # be polite to any one site
+
+
+@router.post("/jobs/import-link/preview", response_model=LinkPreviewOut)
+def link_preview(body: LinkPreviewIn, db: DB, user: CurrentUser) -> dict[str, Any]:
+    """Read a pasted job link (or pasted text) and show what was found, for review. Drafts nothing (LINK-004)."""
+    from app.jobs import link_import
+
+    _link_import_enabled(body.url, user.id, fetch_limit=30)
+    return link_import.preview(db, user, body.url, body.text, **link_fetch_options)
+
+
+@router.post("/jobs/import-link", response_model=LinkImportOut, status_code=201)
+def link_import_create(body: LinkImportIn, db: DB, user: CurrentUser,
+                       idempotency_key: str | None = Header(default=None, alias="Idempotency-Key")) -> Any:
+    """Add the reviewed job and (by default) draft the CV and cover letter. NEVER submits (JOB-012)."""
+    from fastapi.encoders import jsonable_encoder
+    from fastapi.responses import JSONResponse
+
+    from app.core import idempotency
+    from app.jobs import link_import
+
+    endpoint = "import_link"
+    payload = body.model_dump(mode="json")
+    rec = idempotency.lookup(db, user.id, idempotency_key, endpoint, payload)
+    if rec:
+        return JSONResponse(rec.response_body, status_code=rec.response_status)
+    _link_import_enabled(body.url, user.id, fetch_limit=20)
+    result = link_import.import_link(db, user, body.url, body.text,
+                                     body.overrides.model_dump() if body.overrides else None, prepare=body.prepare,
+                                     acknowledge_risk=body.acknowledge_risk, **link_fetch_options)
+    idempotency.store(db, user.id, idempotency_key, endpoint, payload, 201, jsonable_encoder(result))
+    db.commit()
+    return result
+
+
+@router.get("/jobs/import-link/history", response_model=list[LinkHistoryOut])
+def link_history(db: DB, user: CurrentUser) -> list[dict[str, Any]]:
+    from app.jobs import link_import
+
+    if not get_settings().link_import_v2_enabled:
+        return []
+    return link_import.history(db, user)
 
 
 @router.get("/jobs", response_model=JobListOut)

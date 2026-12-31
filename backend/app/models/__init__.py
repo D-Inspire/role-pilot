@@ -6,6 +6,7 @@ from app.models.applications import (
     ApplicationConfirmation,
     ApplicationEvent,
     ApplicationPackage,
+    CvStyleSettings,
     JobReminder,
 )
 from app.models.content import Approval, Draft, DraftRevision, PublishingPolicy
@@ -18,10 +19,12 @@ from app.models.jobs import (
     JobSearchRun,
     JobSource,
     JobSourceCheckpoint,
+    LinkImport,
     SavedSearch,
     VerifiedFact,
 )
 from app.models.knowledge import ContentPillar, KnowledgeChunk, ProfileClaim, ProfileVersion
+from app.models.mail import MailAccount, SentEmail
 from app.models.publishing import (
     ConnectedAccount,
     OAuthState,
@@ -44,10 +47,10 @@ from app.models.user import AuthSession, User
 
 __all__ = [
     "AIUsage", "Application", "ApplicationAsset", "ApplicationConfirmation", "ApplicationEvent",
-    "ApplicationPackage", "Approval", "AuditEvent", "AuthSession", "CommandLog", "ConnectedAccount",
+    "ApplicationPackage", "Approval", "AuditEvent", "AuthSession", "CommandLog", "ConnectedAccount", "CvStyleSettings",
     "ContentPillar", "Conversation", "ConversationImport", "ConversationMessage", "DeviceToken", "Draft",
     "DraftRevision", "FeedbackEvent", "IdempotencyRecord", "JobListing", "JobListingSource", "JobMatch",
-    "JobReminder", "JobSearchPreferences", "JobSearchRun", "JobSource", "JobSourceCheckpoint",
+    "JobReminder", "JobSearchPreferences", "JobSearchRun", "JobSource", "JobSourceCheckpoint", "LinkImport", "MailAccount", "SentEmail",
     "KnowledgeChunk", "Notification", "OAuthState", "PostMetric", "ProfileClaim", "ProfileVersion",
     "PublishingAttempt", "PublishingJob", "PublishingPolicy", "ResearchSource", "ResearchTopic",
     "SavedSearch", "SecretRecord", "User", "VerifiedFact",

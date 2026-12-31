@@ -327,7 +327,7 @@ def _blocking_items(pkg: ApplicationPackage) -> list[str]:
     return out
 
 
-def _warnings(listing: JobListing, app: Application) -> list[dict[str, str]]:
+def _warnings(listing: JobListing, app: Application, *, email: bool = False) -> list[dict[str, str]]:
     warns = [{"code": f["code"], "detail": f["detail"]} for f in listing.risk_flags or []
              if f.get("code") in ("lookalike_domain", "domain_mismatch", "url_shortener", "contains_instructions",
                                   "eligibility_unclear", "stale_listing") or f.get("severity") == "high"]
@@ -336,6 +336,13 @@ def _warnings(listing: JobListing, app: Application) -> list[dict[str, str]]:
             not any(w["code"] in ("lookalike_domain", "domain_mismatch") for w in warns):
         warns.append({"code": "destination_differs_from_listing",
                       "detail": f"You'll submit on {app.destination_domain}, the listing is on {listing_dom}"})
+    if email and app.recipient_email:
+        from app.applications.recipient import _signals
+
+        in_text = app.recipient_source in ("extracted", "source_field")
+        warns = [w for w in warns if w["code"] != "destination_differs_from_listing"]
+        warns += [{"code": f"recipient_{sig['code']}", "detail": sig["detail"]}
+                  for sig in _signals(listing, app.recipient_email, in_text) if sig["severity"] != "info"]
     return warns
 
 
@@ -355,7 +362,17 @@ def request_confirmation(db: Session, user: User, app: Application) -> dict[str,
     if blocking:
         raise PolicyViolation("The package is not complete yet", code="package_incomplete",
                               details={"blocking_items": blocking})
-    if not app.destination_domain:
+    from app.applications import email_submission as es
+    from app.applications.cv_style_store import user_style
+
+    cv_style = user_style(db, user.id)  # frozen on the confirmation (CVD-008)
+    email_route, email_unavailable = es.route(db, user, app, listing)
+    email_draft = es.draft(db, user, app, listing, pkg, email_route, style=cv_style) if email_route else None
+    if email_route:
+        es.check_limits(db, user, app)
+    # Email goes to the recipient's domain; otherwise the destination is the official application page.
+    destination = email_route.recipient.rpartition("@")[2] if email_route else app.destination_domain
+    if not destination:
         raise PolicyViolation("No verified destination for this application", code="no_destination")
     invalidate_confirmations(db, app, "superseded by a new confirmation request")
     challenge = secrets.token_urlsafe(24)
@@ -363,12 +380,15 @@ def request_confirmation(db: Session, user: User, app: Application) -> dict[str,
     conf = ApplicationConfirmation(
         user_id=user.id, application_id=app.id, job_listing_id=listing.id, package_id=pkg.id,
         package_revision=pkg.revision, package_hash=pkg.package_hash,
-        attachments_hash=pb.attachments_hash(pkg.attachments or []), destination_domain=app.destination_domain,
-        challenge_hash=hash_token(challenge), expires_at=datetime.now(UTC) + timedelta(minutes=ttl))
+        attachments_hash=pb.attachments_hash(pkg.attachments or []), destination_domain=destination,
+        challenge_hash=hash_token(challenge), expires_at=datetime.now(UTC) + timedelta(minutes=ttl),
+        email_binding_hash=es.binding_hash(email_route, email_draft) if email_route and email_draft else None,
+        mail_account_id=email_route.account.id if email_route else None, cv_style_snapshot=cv_style)
     db.add(conf)
     db.flush()
     connector = connector_for_destination(app.destination_domain)
-    event(db, app, "confirmation_requested", revision=pkg.revision, expires_minutes=ttl)
+    mode = "email" if email_route else "connector" if connector.automated else "manual_handoff"
+    event(db, app, "confirmation_requested", revision=pkg.revision, expires_minutes=ttl, mode=mode)
     db.commit()
     from app.applications.assets import download_token
 
@@ -381,15 +401,20 @@ def request_confirmation(db: Session, user: User, app: Application) -> dict[str,
         "job_id": str(listing.id), "job_ref": f"J-{listing.ref_number}", "employer": listing.employer_name,
         "role": listing.title, "location_eligibility": {"status": listing.eligibility_status,
                                                         "employer_wording": listing.eligibility_text},
-        "destination_url": app.destination_url, "destination_domain": app.destination_domain,
-        "submission_mode": "connector" if connector.automated else "manual_handoff",
+        "destination_url": app.destination_url, "destination_domain": destination,
+        "submission_mode": mode,
+        "email": es.summary(email_draft, email_route) if email_route and email_draft else None,
+        "email_unavailable_reason": email_unavailable,
         "package_revision": pkg.revision, "package_hash": pkg.package_hash,
         "attachments_hash": conf.attachments_hash, "resume_text": pkg.resume_text,
         "cover_letter_text": pkg.cover_letter_text, "answers": pkg.answers_json,
         "declarations": [a for a in pkg.answers_json if a.get("sensitive")], "attachments": attachments,
-        "warnings": _warnings(listing, app),
-        "notice": "Submitting discloses your personal data to the employer and is a real-world representation. "
-                  "Confirm only if every detail above is accurate.",
+        "warnings": _warnings(listing, app, email=bool(email_route)),
+        "notice": ("Confirming sends this email from your mailbox right away. It discloses your personal data to the "
+                   "employer and is a real-world representation. Confirm only if every detail above is accurate."
+                   if email_route else
+                   "Submitting discloses your personal data to the employer and is a real-world representation. "
+                   "Confirm only if every detail above is accurate."),
     }
 
 
@@ -424,7 +449,8 @@ def confirm_submit(db: Session, user: User, app: Application, *, confirmation_id
     pkg = current_package(db, app)
     if pkg is None or pkg.id != conf.package_id or pkg.package_hash != conf.package_hash or package_hash != pkg.package_hash:
         raise block("package_changed", "The package changed after it was presented — review it again")
-    if destination_domain != conf.destination_domain or destination_domain != app.destination_domain:
+    if destination_domain != conf.destination_domain or (
+            not conf.email_binding_hash and destination_domain != app.destination_domain):
         raise block("destination_changed", "Destination domain does not match the reviewed destination")
     if attachments_hash != conf.attachments_hash or pb.attachments_hash(pkg.attachments or []) != conf.attachments_hash:
         raise block("attachments_changed", "Attachments changed after review")
@@ -434,7 +460,21 @@ def confirm_submit(db: Session, user: User, app: Application, *, confirmation_id
         raise block("listing_not_open", f"Listing is now {listing.listing_status}")
     if _blocking_items(pkg):
         raise block("package_incomplete", "The package still has unresolved required items")
-    warnings = _warnings(listing, app)
+    from app.applications import email_submission as es
+
+    email_route = None
+    if conf.email_binding_hash:
+        email_route, unavailable = es.route(db, user, app, listing)
+        if email_route is None:
+            raise block("email_unavailable", unavailable or "Sending by email is no longer available")
+        if email_route.account.id != conf.mail_account_id or es.binding_hash(
+                email_route, es.draft(db, user, app, listing, pkg, email_route)) != conf.email_binding_hash:
+            raise block("email_changed", "The email changed after it was presented — review it again")
+        try:
+            es.check_limits(db, user, app)
+        except PolicyViolation as exc:
+            raise block(exc.code, exc.message) from exc
+    warnings = _warnings(listing, app, email=email_route is not None)
     if warnings and not acknowledge_warnings:
         raise block("warnings_not_acknowledged", "Review and acknowledge the destination warnings first")
     conf.used, conf.confirmed_at = True, now
@@ -442,6 +482,15 @@ def confirm_submit(db: Session, user: User, app: Application, *, confirmation_id
     app.confirmation_id = conf.id
     app.idempotency_key = app.idempotency_key or f"app_{app.id.hex}_{pkg.revision}"
     event(db, app, "submission_confirmed", revision=pkg.revision, destination=destination_domain)
+    if email_route is not None:
+        app.submission_mode = "email"
+        app.required_user_action = None
+        db.commit()
+        from app.workers.tasks import send_application_email_task
+
+        send_application_email_task.delay(str(app.id))
+        return {"state": app.state, "submission_mode": "email", "destination_domain": destination_domain,
+                "message": f"Sending from {email_route.account.email_address} to {email_route.recipient}…"}
     connector = connector_for_destination(app.destination_domain)
     if not connector.automated:
         transition(app, "needs_user_action")
@@ -604,6 +653,9 @@ def reconcile(db: Session, user: User, app: Application) -> dict[str, Any]:
     """Check an uncertain outcome before any retry (§B.6)."""
     if app.state != "outcome_unknown":
         return {"state": app.state, "action": "none"}
+    if app.submission_mode == "email":
+        return {"state": app.state, "action": "check_sent_folder",
+                "message": app.required_user_action or "Check your Sent folder, then tell RolePilot whether it was sent."}
     connector = connector_for_destination(app.destination_domain)
     status = connector.status(app.idempotency_key or "") if connector.automated else "unknown"
     if status == "submitted":

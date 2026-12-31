@@ -81,6 +81,7 @@ jobs:
           INTEGRATIONS_MODE: sandbox
           RESEARCH_PROVIDERS: fixture
           IMAGE_PROVIDERS: fixture  # offline sample photos: E2E must not depend on Openverse availability
+          EMAIL_SUBMISSION_ENABLED: "true"  # v12.spec covers the email card; nothing is sent without a connected mailbox
         run: |
           pip install -r requirements.txt
           alembic upgrade head

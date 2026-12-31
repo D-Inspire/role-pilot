@@ -5,6 +5,9 @@ import { useAuth } from "@/lib/auth/store";
 /** Same-origin base URL; nginx routes /api/v1 to the FastAPI backend. */
 export const api = axios.create({ baseURL: "/api/v1", withCredentials: true, timeout: 30_000 });
 
+/** For requests that run AI work synchronously (analysis, discovery, drafting): same budget as the mobile app. */
+export const AI_TIMEOUT = { timeout: 5 * 60_000 };
+
 export type ApiErrorBody = { error?: { code?: string; message?: string; details?: Record<string, unknown> } };
 
 let refreshing: Promise<string | null> | null = null;
@@ -50,8 +53,8 @@ api.interceptors.response.use(
 );
 
 /** POST with an Idempotency-Key so retried clicks can never trigger a second action. */
-export async function postIdempotent<T>(url: string, body?: unknown, key?: string): Promise<T> {
-  const r = await api.post<T>(url, body, { headers: { "Idempotency-Key": key ?? crypto.randomUUID() } });
+export async function postIdempotent<T>(url: string, body?: unknown, key?: string, timeout?: number): Promise<T> {
+  const r = await api.post<T>(url, body, { headers: { "Idempotency-Key": key ?? crypto.randomUUID() }, ...(timeout && { timeout }) });
   return r.data;
 }
 

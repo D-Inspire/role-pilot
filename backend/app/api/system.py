@@ -13,6 +13,15 @@ from app.system import services
 router = APIRouter(prefix="/system", tags=["system"])
 
 
+@router.get("/features")
+def features(user: CurrentUser) -> dict[str, Any]:
+    """Which v1.2 features this deployment has switched on, so clients can hide unfinished ones."""
+    from app.core.config import get_settings
+
+    s = get_settings()
+    return {"link_import_v2": s.link_import_v2_enabled, "email_submission": s.email_submission_enabled}
+
+
 @router.get("/services")
 def list_services(db: DB, user: CurrentUser) -> dict[str, Any]:
     """Every external service RolePilot uses, from config and stored records. Never returns credentials."""

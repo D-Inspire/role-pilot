@@ -40,7 +40,10 @@ class MoreScreen extends ConsumerWidget {
       ]),
       ('Jobs', [
         (Icons.assignment_outlined, 'Applications', '/applications'),
+        (Icons.link_rounded, 'Apply from link', '/jobs-import'),
         (Icons.badge_outlined, 'Applicant details', '/applicant'),
+        (Icons.mail_outline_rounded, 'Mailboxes', '/mailboxes'),
+        (Icons.view_quilt_outlined, 'CV design', '/cv-design'),
         (Icons.tune, 'Job preferences', '/jobs-preferences'),
         (Icons.source_outlined, 'Job sources', '/jobs-sources'),
       ]),
@@ -546,6 +549,10 @@ String? mobileRouteFor(String? deepLink) {
   final segs = uri.pathSegments;
   if (segs.length >= 2 && segs[0] == 'jobs' && segs[1] == 'sources') return '/jobs-sources';
   if (segs.length >= 2 && segs[0] == 'jobs' && segs[1] == 'preferences') return '/jobs-preferences';
+  if (segs.length >= 2 && segs[0] == 'jobs' && segs[1] == 'import') return '/jobs-import';
+  if (segs.length >= 2 && segs[0] == 'applications' && segs[1] == 'sent') return '/applications-sent';
+  if (segs.length >= 2 && segs[0] == 'settings' && segs[1] == 'mailboxes') return '/mailboxes';
+  if (segs.length >= 2 && segs[0] == 'settings' && segs[1] == 'cv-design') return '/cv-design';
   if (segs.length >= 2 && segs[0] == 'jobs') return '/jobs/${segs[1]}';
   if (segs.length >= 2 && segs[0] == 'applications') return '/applications/${segs[1]}';
   if (segs.length >= 2 && segs[0] == 'studio') return '/drafts/${segs[1]}';

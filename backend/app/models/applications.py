@@ -87,7 +87,7 @@ class Application(UUIDPk, Timestamps, Base):
             "'submitting','submitted','failed','needs_user_action','outcome_unknown','rejected','archived')",
             name="state",
         ),
-        CheckConstraint("submission_mode IN ('manual_handoff','connector')", name="mode"),
+        CheckConstraint("submission_mode IN ('manual_handoff','connector','email')", name="mode"),
     )
 
     user_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id", ondelete="CASCADE"), index=True)
@@ -98,6 +98,11 @@ class Application(UUIDPk, Timestamps, Base):
         Uuid, ForeignKey("application_packages.id", ondelete="SET NULL"), default=None
     )
     state: Mapped[str] = mapped_column(String(30), default="discovered", index=True)
+    origin: Mapped[str] = mapped_column(String(20), default="discovered", server_default="discovered")  # | pasted_link
+    # The address the user chose to email this application to (MAIL-003): source_field | extracted | user
+    recipient_email: Mapped[str | None] = mapped_column(String(320), default=None)
+    recipient_source: Mapped[str | None] = mapped_column(String(20), default=None)
+    email_subject: Mapped[str | None] = mapped_column(String(255), default=None)  # None = the default subject
     destination_url: Mapped[str | None] = mapped_column(String(2048), default=None)
     destination_domain: Mapped[str | None] = mapped_column(String(255), default=None)
     submission_mode: Mapped[str] = mapped_column(String(20), default="manual_handoff")
@@ -134,6 +139,11 @@ class ApplicationConfirmation(UUIDPk, Base):
     invalidated_at: Mapped[datetime | None] = mapped_column(default=None)
     invalidation_reason: Mapped[str | None] = mapped_column(Text, default=None)
     used: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Email mode (MAIL-009): hash of sender account, recipient, subject, body and attachment as presented.
+    email_binding_hash: Mapped[str | None] = mapped_column(String(64), default=None)
+    mail_account_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, default=None)
+    # CV designer (CVD-008): the CV style frozen when this confirmation was requested.
+    cv_style_snapshot: Mapped[dict[str, Any] | None] = mapped_column(default=None)
 
 
 class ApplicationEvent(UUIDPk, Base):
@@ -162,3 +172,13 @@ class JobReminder(UUIDPk, Base):
     status: Mapped[str] = mapped_column(String(20), default="pending")  # pending|delivered|cancelled
     message: Mapped[str] = mapped_column(Text, default="")
     delivered_at: Mapped[datetime | None] = mapped_column(default=None)
+
+
+class CvStyleSettings(Base):
+    """A user's default CV design (PRD v1.2 CVD-007): template, colours, font, section order/visibility."""
+
+    __tablename__ = "cv_style_settings"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    style: Mapped[dict[str, Any]] = mapped_column(default=dict)
+    updated_at: Mapped[datetime] = mapped_column(default=utcnow, onupdate=utcnow)

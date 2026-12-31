@@ -410,6 +410,10 @@ def upsert_listing(db: Session, nj: NormalizedJob, src: JobSource | None) -> tup
         skills_preferred=fj.skills_preferred, content_hash=fj.content_hash, fingerprint=fj.fingerprint,
         title_key=fj.title_key, injection_suspected=fj.injection_suspected)
     _apply_verification(listing, fj, v)
+    from app.mail.recipients import best_candidate, find_candidates
+
+    if contact := best_candidate(find_candidates(fj.description_text, fj.apply_url)):
+        listing.contact_email, listing.contact_email_source = contact.email, contact.source
     db.add(listing)
     db.flush()
     db.add(JobListingSource(job_listing_id=listing.id, source_id=src.id if src else None,

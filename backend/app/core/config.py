@@ -122,6 +122,13 @@ class Settings(BaseSettings):
     lever_companies: CsvList = Field(default_factory=list)
     job_rss_feeds: CsvList = Field(default_factory=list)
 
+    # --- PRD v1.2: apply from link / apply by email (flags default OFF until each phase ships) ------
+    link_import_v2_enabled: bool = True  # Phase 1 shipped; set false to hide "Apply from link"
+    email_submission_enabled: bool = False
+    # Mail credentials are per user (connected in each account, encrypted at rest) — never configured here.
+    mail_send_daily_cap: int = Field(default=20, ge=1, le=100)
+    mail_check_mx: bool = True  # recipient domains must accept mail (DNS MX lookup); tests turn it off
+
     # --- notifications -----------------------------------------------------------------
     smtp_host: str | None = None
     smtp_port: int = 587

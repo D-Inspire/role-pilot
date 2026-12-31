@@ -2,7 +2,10 @@
 // In docker/production, nginx routes /api/v1 to the API (nginx.conf, nginx.local.conf). For plain `npm run dev`
 // without nginx, set nothing: requests are proxied to this URL so the refresh cookie stays first-party (FR-004).
 const DEV_API_URL = process.env.ROLEPILOT_API_URL ?? "http://localhost:8000";
-const useDevProxy = process.env.NODE_ENV === "development" && process.env.ROLEPILOT_DEV_PROXY !== "off";
+// ROLEPILOT_DEV_PROXY=on also enables it for a local production build (`next build && next start`) without nginx,
+// e.g. for end-to-end tests on a machine where dev mode is too slow.
+const useDevProxy = process.env.ROLEPILOT_DEV_PROXY === "on" ||
+  (process.env.NODE_ENV === "development" && process.env.ROLEPILOT_DEV_PROXY !== "off");
 
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },

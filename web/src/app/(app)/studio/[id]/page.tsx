@@ -10,7 +10,7 @@ import { Card, PageHeader } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Notice, Skeleton } from "@/components/ui/Feedback";
 import { Checkbox, Input, Select, Textarea } from "@/components/ui/Field";
-import { api, errorDetails, errorMessage, postIdempotent } from "@/lib/api/client";
+import { AI_TIMEOUT, api, errorDetails, errorMessage, postIdempotent } from "@/lib/api/client";
 import { useApi } from "@/lib/api/hooks";
 import type { Account, DraftDetail } from "@/lib/api/types";
 import { formatDate } from "@/lib/format";
@@ -156,7 +156,7 @@ export default function DraftPage() {
               hint="e.g. make it more concise, more practical" />
             <div className="mt-3 flex flex-wrap gap-2">
               <Button variant="secondary" loading={busy === "regen"} onClick={() => run("regen",
-                () => api.post(`/drafts/${id}/regenerate`, { feedback: feedback || null }), "Regenerated as a new revision.")}>Regenerate</Button>
+                () => api.post(`/drafts/${id}/regenerate`, { feedback: feedback || null }, AI_TIMEOUT), "Regenerated as a new revision.")}>Regenerate</Button>
               {[5, 3, 1].map((r) => <Button key={r} size="sm" variant="quiet" onClick={() => run("fb",
                 () => api.post(`/drafts/${id}/feedback`, { rating: r }), "Thanks — feedback recorded.")}>{r === 5 ? "Great" : r === 3 ? "OK" : "Poor"}</Button>)}
             </div>

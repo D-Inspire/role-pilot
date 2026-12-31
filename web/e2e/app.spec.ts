@@ -20,7 +20,7 @@ async function expectAccessible(page: Page) {
 /** Full navigation within the single context: the rotated refresh cookie is always the current one. */
 async function open(page: Page, path: string, heading: string) {
   await page.goto(path);
-  await expect(page.getByRole("heading", { name: heading, level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: heading, level: 1 })).toBeVisible({ timeout: 45_000 });
   await page.waitForLoadState("networkidle");
 }
 
@@ -48,7 +48,8 @@ test.describe.serial("signed in", () => {
     // exact: the show/hide toggle next to the field is labelled "Show password".
     await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
     await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+    // Password hashing is deliberately slow; on a loaded machine sign-in can take tens of seconds.
+    await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible({ timeout: 60_000 });
   });
 
   test("dashboard emergency pause reflects confirmed backend state", async () => {
@@ -94,6 +95,7 @@ test.describe.serial("signed in", () => {
   });
 
   test("analyze → approve pillars → draft lands in review", async () => {
+    test.setTimeout(300_000);  // real AI analysis and drafting when an AI provider is configured
     await open(page, "/knowledge", "My Knowledge");
     await page.getByRole("button", { name: "Analyze approved data" }).click();
     await expect(page.getByText(/Evidence suggests hands-on work/)).toBeVisible();
@@ -107,7 +109,7 @@ test.describe.serial("signed in", () => {
     await page.getByRole("button", { name: "Discover topics" }).click();
     await page.getByRole("button", { name: "Draft posts" }).first().click();
     // Drafting runs research checks and photo selection server-side, so allow more than the 5s default.
-    await expect(page.getByRole("heading", { name: "Draft", level: 1 })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole("heading", { name: "Draft", level: 1 })).toBeVisible({ timeout: 120_000 });
     await expect(page.getByText("Needs review").first()).toBeVisible();
     await expectAccessible(page);
   });
