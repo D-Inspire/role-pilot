@@ -35,8 +35,11 @@ class _TopicsScreenState extends ConsumerState<TopicsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: RpAppBar(title: const Text('Topics'), actions: [
+    return RpTabPage(
+      title: 'Topics',
+      subtitle: 'Research-backed ideas ranked by relevance to your approved pillars. Scores explain themselves; weak evidence is excluded.',
+      onRefresh: () async => ref.invalidate(topicsProvider),
+      actions: [
         IconButton(
           tooltip: 'Discover topics',
           icon: _discovering
@@ -44,31 +47,27 @@ class _TopicsScreenState extends ConsumerState<TopicsScreen> {
               : const Icon(Icons.travel_explore),
           onPressed: _discovering ? null : _discover,
         ),
-      ]),
-      body: RefreshIndicator(
-        onRefresh: () async => ref.invalidate(topicsProvider),
-        child: ListView(padding: const EdgeInsets.all(AppSpacing.s4), children: [
-          Text('Research-backed ideas ranked by relevance to your approved pillars. Scores explain themselves; weak evidence is excluded.',
-              style: Theme.of(context).textTheme.bodySmall),
-          const SizedBox(height: AppSpacing.s3),
+      ],
+      children: [
           LabeledDropdown(label: 'Show', value: _status, options: const {
             '': 'Active candidates', 'saved': 'Saved', 'used': 'Used', 'excluded': 'Excluded', 'duplicate': 'Duplicates', 'rejected': 'Rejected',
           }, onChanged: (v) => setState(() => _status = v)),
           const SizedBox(height: AppSpacing.s3),
           ref.watch(topicsProvider(_status)).when(
-                loading: () => const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator())),
+                loading: () => const SkeletonList(padding: EdgeInsets.zero),
                 error: (e, _) => NoticeBox(text: errorText(e), tone: Tone.danger),
                 data: (res) {
                   final topics = res.data.cast<Map>();
                   return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     if (res.stale) const NoticeBox(text: 'Offline — showing saved data. Actions need a connection.', tone: Tone.warning),
-                    if (topics.isEmpty) const Text('No topics yet. Approve at least one content pillar in My Knowledge, then discover topics.'),
+                    if (topics.isEmpty)
+                      const EmptyState(icon: Icons.auto_awesome_rounded, title: 'No topics yet',
+                          body: 'Approve at least one content pillar in My Knowledge, then discover topics.'),
                     for (final (i, t) in topics.indexed) FadeSlideIn(index: i, child: _TopicCard(t: t)),
                   ]);
                 },
               ),
-        ]),
-      ),
+      ],
     );
   }
 }

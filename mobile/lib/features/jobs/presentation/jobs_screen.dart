@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -21,6 +22,7 @@ const eligibilityLabels = {
 };
 
 const _pageSize = 25;
+const _sortLabels = {'score': 'Best fit', 'posted': 'Newest posted', 'first_seen': 'Recently found'};
 
 /// Remote Jobs (web parity: /jobs) — search, sort, eligibility filter, excluded jobs and paging.
 class JobsScreen extends ConsumerStatefulWidget {
@@ -45,13 +47,65 @@ class _JobsScreenState extends ConsumerState<JobsScreen> {
         if (_eligibility.isNotEmpty) 'eligibility': _eligibility,
       }).query;
 
+  Future<void> _runSearch() => runAction(context, () async {
+        HapticFeedback.mediumImpact();
+        final r = await ref.read(apiClientProvider).post<Map<String, dynamic>>('/jobs/search-runs', data: {});
+        if (mounted) showMessage(context, 'Searching ${r['sources']} enabled source(s). Results appear as they arrive.');
+        await Future<void>.delayed(const Duration(milliseconds: 1500));
+        ref.invalidate(jobsProvider);
+      });
+
+  /// Sort, eligibility and excluded jobs in one sheet, like a native filter panel.
+  Future<void> _filters() async {
+    HapticFeedback.selectionClick();
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => StatefulBuilder(builder: (ctx, setSheet) {
+        void update(VoidCallback fn) {
+          setState(fn);
+          setSheet(() {});
+        }
+
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(AppSpacing.s5, 0, AppSpacing.s5, AppSpacing.s5),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text('Filter jobs', style: Theme.of(ctx).textTheme.titleLarge),
+              const SizedBox(height: AppSpacing.s4),
+              LabeledDropdown(label: 'Sort', value: _sort, options: _sortLabels,
+                  onChanged: (v) => update(() { _sort = v; _page = 1; })),
+              const SizedBox(height: AppSpacing.s3),
+              LabeledDropdown(label: 'Eligibility', value: _eligibility, options: {'': 'Any', ...eligibilityLabels},
+                  onChanged: (v) => update(() { _eligibility = v; _page = 1; })),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Show excluded jobs'),
+                value: _showExcluded,
+                onChanged: (v) => update(() { _showExcluded = v; _page = 1; }),
+              ),
+              const SizedBox(height: AppSpacing.s3),
+              FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('Show results')),
+            ]),
+          ),
+        );
+      }),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final query = _query;
-    return Scaffold(
-      appBar: RpAppBar(title: const Text('Jobs'), actions: [
+    final c = context.colors;
+    return RpTabPage(
+      title: 'Jobs',
+      subtitle: 'Discover broadly, verify carefully, rank transparently. Nothing is submitted without your confirmation.',
+      onRefresh: () async => ref.invalidate(jobsProvider),
+      actions: [
+        IconButton(tooltip: 'Run search now', icon: const Icon(Icons.radar_rounded), onPressed: _runSearch),
         PopupMenuButton<String>(
           tooltip: 'More',
+          icon: const Icon(Icons.more_vert_rounded),
           onSelected: (path) => context.push(path),
           itemBuilder: (_) => const [
             PopupMenuItem(value: '/jobs-preferences', child: Text('Preferences')),
@@ -60,79 +114,103 @@ class _JobsScreenState extends ConsumerState<JobsScreen> {
             PopupMenuItem(value: '/jobs-import', child: Text('Apply from link')),
           ],
         ),
-      ]),
-      body: RefreshIndicator(
-        onRefresh: () async => ref.invalidate(jobsProvider),
-        child: ListView(padding: const EdgeInsets.all(AppSpacing.s4), children: [
-          Text('Discover broadly, verify carefully, rank transparently. Nothing is ever submitted without your explicit confirmation.',
-              style: Theme.of(context).textTheme.bodySmall),
-          const SizedBox(height: AppSpacing.s3),
-          FilledButton.icon(
-            icon: const Icon(Icons.refresh),
-            label: const Text('Run search now'),
-            onPressed: () => runAction(context, () async {
-              final r = await ref.read(apiClientProvider).post<Map<String, dynamic>>('/jobs/search-runs', data: {});
-              if (context.mounted) showMessage(context, 'Searching ${r['sources']} enabled source(s). Results appear as they arrive.');
-              await Future<void>.delayed(const Duration(milliseconds: 1500));
-              ref.invalidate(jobsProvider);
-            }),
+      ],
+      children: [
+        TextField(
+          decoration: InputDecoration(
+            hintText: 'Search title or employer',
+            prefixIcon: const Icon(Icons.search_rounded),
+            suffixIcon: IconButton(tooltip: 'Filters', icon: const Icon(Icons.tune_rounded), onPressed: _filters),
+            fillColor: c.surface,
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.pill), borderSide: BorderSide.none),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.pill), borderSide: BorderSide.none),
+            focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppRadius.pill), borderSide: BorderSide(color: c.focusRing, width: 2)),
           ),
-          const SizedBox(height: AppSpacing.s2),
-          OutlinedButton.icon(
-            icon: const Icon(Icons.link_rounded),
-            label: const Text('Apply from link'),
-            onPressed: () => context.push('/jobs-import'),
-          ),
-          const SizedBox(height: AppSpacing.s4),
-          CommandBox(onExecuted: () => ref.invalidate(jobsProvider)),
-          const SizedBox(height: AppSpacing.s4),
-          TextField(
-            decoration: const InputDecoration(labelText: 'Search title or employer', prefixIcon: Icon(Icons.search)),
-            textInputAction: TextInputAction.search,
-            onSubmitted: (v) => setState(() { _q = v.trim(); _page = 1; }),
-          ),
-          const SizedBox(height: AppSpacing.s3),
-          Row(children: [
-            Expanded(
-              child: LabeledDropdown(label: 'Sort', value: _sort,
-                  options: const {'score': 'Best fit', 'posted': 'Newest posted', 'first_seen': 'Recently found'},
-                  onChanged: (v) => setState(() { _sort = v; _page = 1; })),
-            ),
-            const SizedBox(width: AppSpacing.s3),
-            Expanded(
-              child: LabeledDropdown(label: 'Eligibility', value: _eligibility, options: {'': 'Any', ...eligibilityLabels},
-                  onChanged: (v) => setState(() { _eligibility = v; _page = 1; })),
-            ),
-          ]),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Show excluded jobs'),
-            value: _showExcluded,
-            onChanged: (v) => setState(() { _showExcluded = v; _page = 1; }),
-          ),
-          ref.watch(jobsProvider(query)).when(
-                loading: () => const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator())),
-                error: (e, _) => NoticeBox(text: errorText(e), tone: Tone.danger),
-                data: (res) {
-                  final list = JobListOut.fromJson(res.data);
-                  return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    if (res.stale) const NoticeBox(text: 'Offline — showing saved data. Actions need a connection.', tone: Tone.warning),
-                    if (list.items.isEmpty)
-                      const Text('No matches yet. Set your preferences and run a search. Sources stay off until their terms are reviewed.'),
-                    for (final (i, item) in list.items.indexed) FadeSlideIn(index: i, child: _JobCard(item: item)),
-                    if (list.total > 0)
-                      Row(children: [
-                        Expanded(child: Text('${list.total} jobs')),
-                        TextButton(onPressed: _page <= 1 ? null : () => setState(() => _page--), child: const Text('Previous')),
-                        TextButton(
-                            onPressed: _page * _pageSize >= list.total ? null : () => setState(() => _page++),
-                            child: const Text('Next')),
-                      ]),
-                  ]);
+          textInputAction: TextInputAction.search,
+          onTapOutside: (_) => FocusScope.of(context).unfocus(),
+          onSubmitted: (v) => setState(() { _q = v.trim(); _page = 1; }),
+        ),
+        const SizedBox(height: AppSpacing.s3),
+        // Quick sort and filter chips; the filter sheet has every option.
+        SizedBox(
+          height: 40,
+          child: ListView(scrollDirection: Axis.horizontal, clipBehavior: Clip.none, children: [
+            for (final e in _sortLabels.entries) ...[
+              ChoiceChip(
+                label: Text(e.value),
+                selected: _sort == e.key,
+                onSelected: (_) {
+                  HapticFeedback.selectionClick();
+                  setState(() { _sort = e.key; _page = 1; });
                 },
               ),
-        ]),
-      ),
+              const SizedBox(width: AppSpacing.s2),
+            ],
+            FilterChip(
+              label: Text(_eligibility.isEmpty ? 'Any eligibility' : eligibilityLabels[_eligibility] ?? _eligibility),
+              selected: _eligibility.isNotEmpty,
+              onSelected: (_) => _filters(),
+            ),
+            const SizedBox(width: AppSpacing.s2),
+            FilterChip(
+              label: const Text('Excluded'),
+              selected: _showExcluded,
+              onSelected: (v) {
+                HapticFeedback.selectionClick();
+                setState(() { _showExcluded = v; _page = 1; });
+              },
+            ),
+          ]),
+        ),
+        const SizedBox(height: AppSpacing.s3),
+        PressableScale(
+          onTap: () => context.push('/jobs-import'),
+          child: Container(
+            padding: const EdgeInsets.all(AppSpacing.s3 + 2),
+            decoration: BoxDecoration(color: c.primarySoft, borderRadius: BorderRadius.circular(AppRadius.lg)),
+            child: Row(children: [
+              Icon(Icons.link_rounded, color: c.primary),
+              const SizedBox(width: AppSpacing.s3),
+              Expanded(child: Text('Found a job elsewhere? Apply from link',
+                  style: TextStyle(color: c.text, fontWeight: FontWeight.w600))),
+              Icon(Icons.chevron_right_rounded, color: c.primary),
+            ]),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.s3),
+        CommandBox(onExecuted: () => ref.invalidate(jobsProvider)),
+        const SizedBox(height: AppSpacing.s4),
+        ...asyncChildren(
+          ref.watch(jobsProvider(query)),
+          isStale: (res) => res.stale,
+          onRetry: () => ref.invalidate(jobsProvider),
+          (res) {
+            final list = JobListOut.fromJson(res.data);
+            return [
+              if (list.items.isEmpty)
+                EmptyState(
+                  icon: Icons.travel_explore_rounded,
+                  title: 'No matches yet',
+                  body: 'Set your preferences and run a search. Sources stay off until their terms are reviewed.',
+                  action: FilledButton.icon(onPressed: _runSearch, icon: const Icon(Icons.radar_rounded),
+                      label: const Text('Run search now')),
+                ),
+              for (final (i, item) in list.items.indexed) FadeSlideIn(index: i, child: _JobCard(item: item)),
+              if (list.total > 0)
+                Row(children: [
+                  Expanded(child: Text('${list.total} jobs', style: Theme.of(context).textTheme.bodySmall)),
+                  IconButton(tooltip: 'Previous page', onPressed: _page <= 1 ? null : () => setState(() => _page--),
+                      icon: const Icon(Icons.chevron_left_rounded)),
+                  Text('Page $_page'),
+                  IconButton(tooltip: 'Next page',
+                      onPressed: _page * _pageSize >= list.total ? null : () => setState(() => _page++),
+                      icon: const Icon(Icons.chevron_right_rounded)),
+                ]),
+            ];
+          },
+        ),
+      ],
     );
   }
 }
@@ -150,7 +228,6 @@ class _JobCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: c.surface,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: c.border.withValues(alpha: 0.6)),
         boxShadow: softShadow(c),
       ),
       child: PressableScale(

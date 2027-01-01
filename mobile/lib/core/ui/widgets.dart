@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../network/api_client.dart';
 import '../status.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_tokens.dart';
+import 'motion.dart';
 
 class ToneChip extends StatelessWidget {
   const ToneChip({super.key, required this.tone, required this.label, this.icon});
@@ -153,7 +155,8 @@ class AsyncBody<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return value.when(
-      loading: () => const Center(child: Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator(strokeWidth: 3))),
+      loading: () => const Align(alignment: Alignment.topCenter, child: SingleChildScrollView(
+          physics: NeverScrollableScrollPhysics(), child: SkeletonList())),
       error: (e, _) => Center(
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.s5),
@@ -181,6 +184,7 @@ class AsyncBody<T> extends StatelessWidget {
 /// Calm confirmation sheet; primary action at the bottom (§D.3.7).
 Future<bool> confirmSheet(BuildContext context,
     {required String title, required String body, required String confirmLabel, bool destructive = false}) async {
+  HapticFeedback.lightImpact();
   final result = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,

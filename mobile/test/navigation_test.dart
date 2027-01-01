@@ -1,4 +1,5 @@
-// Back navigation: every screen has a back arrow, and Android back on a tab returns to Home.
+// Native navigation: tab roots have no back arrow, pushed pages go back to where they came from, Android back on a
+// tab returns to Home, and on Home a second back press closes the app.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -26,15 +27,21 @@ Future<ProviderContainer> launch(WidgetTester tester) async {
 String location(ProviderContainer c) => c.read(routerProvider).routerDelegate.currentConfiguration.uri.path;
 
 void main() {
-  testWidgets('tab screens have a back arrow that returns to Home; Home has none', (tester) async {
+  testWidgets('cold start plays the launch screen, then opens Home when signed in', (tester) async {
     final c = await launch(tester);
     expect(location(c), '/home');
-    expect(find.byTooltip('Back to Home'), findsNothing);
+    expect(find.text('Your day at a glance'), findsOneWidget);
+  });
 
+  testWidgets('tab roots have no back arrow; Android back on a tab returns to Home', (tester) async {
+    final c = await launch(tester);
+    expect(find.byTooltip('Back to Home'), findsNothing);
     await tester.tap(find.text('Review').last);
     await tester.pumpAndSettle();
     expect(location(c), '/review');
-    await tester.tap(find.byTooltip('Back to Home'));
+    expect(find.byTooltip('Back to Home'), findsNothing);
+    expect(find.byType(BackButton), findsNothing);
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(location(c), '/home');
   });
@@ -51,15 +58,30 @@ void main() {
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(find.widgetWithText(AppBar, 'Notifications'), findsNothing);
-    expect(find.widgetWithText(AppBar, 'More'), findsOneWidget);
+    expect(location(c), '/more');
   });
 
-  testWidgets('Android back on a tab returns to Home instead of closing the app', (tester) async {
+  testWidgets('a page reached with no history goes back to Home', (tester) async {
     final c = await launch(tester);
-    c.read(routerProvider).go('/review');
+    c.read(routerProvider).go('/notifications');
     await tester.pumpAndSettle();
-    await tester.binding.handlePopRoute();
+    await tester.tap(find.byTooltip('Back to Home'));
     await tester.pumpAndSettle();
     expect(location(c), '/home');
+  });
+
+  testWidgets('back on Home asks for a second press before closing the app', (tester) async {
+    final c = await launch(tester);
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    expect(find.text('Press back again to exit'), findsOneWidget);
+    expect(location(c), '/home');
+    await tester.pumpAndSettle(const Duration(seconds: 3));
+  });
+
+  testWidgets('the Review tab shows how many decisions are waiting', (tester) async {
+    await launch(tester);
+    // dashboardJson: 3 drafts awaiting approval + 1 application to review.
+    expect(find.bySemanticsLabel('Review, 4 waiting'), findsOneWidget);
   });
 }

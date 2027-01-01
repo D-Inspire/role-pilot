@@ -10,6 +10,8 @@ final tokenStoreProvider = Provider<TokenStore>((_) => TokenStore());
 final readCacheProvider = Provider<ReadCache>((_) => ReadCache());
 final biometricGateProvider = Provider<BiometricGate>((_) => LocalBiometricGate());
 final themeModeProvider = StateProvider<ThemeMode>((_) => ThemeMode.system);
+/// Becomes true once the animated launch screen has played; the router waits for it before leaving /launch.
+final launchDoneProvider = StateProvider<bool>((_) => false);
 
 enum AuthStatus { unknown, signedIn, signedOut }
 
