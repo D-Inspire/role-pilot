@@ -24,6 +24,16 @@ smtp_ssl_factory: Callable[..., Any] = smtplib.SMTP_SSL
 resolve_hosts = True
 
 
+# Providers whose app passwords never contain spaces; they display them in groups ("abcd efgh ijkl mnop").
+_SPACED_APP_PASSWORD_HOSTS = {"smtp.gmail.com", "smtp.googlemail.com", "smtp.mail.yahoo.com"}
+
+
+def app_password(host: str, password: str) -> str:
+    """The password as the server expects it: trimmed, and without the display spaces for known providers."""
+    password = password.strip()
+    return "".join(password.split()) if host in _SPACED_APP_PASSWORD_HOSTS else password
+
+
 class SMTPCheckError(Exception):
     """kind: auth (wrong address or app password) | tls (no encryption) | network"""
 
@@ -67,7 +77,13 @@ def open_session(host: str, port: int, security: str, username: str, password: s
                                      "send your password to it.")
             conn.starttls(context=ctx)
             conn.ehlo()
-        conn.login(username, password)
+        try:
+            conn.login(username, password)
+        except smtplib.SMTPServerDisconnected as exc:
+            # Gmail and Yahoo hang up at sign-in instead of replying 535 when they reject the login.
+            raise SMTPCheckError("auth", "The mail server closed the connection when RolePilot signed in, so it didn't "
+                                 "accept the email address or app password. Use an app password (with 2-Step "
+                                 "Verification on), not your normal password.") from exc
         return conn
     except SMTPCheckError:
         raise

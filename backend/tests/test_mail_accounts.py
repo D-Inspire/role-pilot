@@ -56,6 +56,7 @@ class FakeSMTP:
     instances: list[FakeSMTP] = []
     password = "good-app-password"
     offers_tls = True
+    hangs_up = False  # Gmail/Yahoo close the connection instead of replying 535
 
     def __init__(self, host: str, port: int, timeout: float = 0, context: object = None) -> None:
         self.host, self.port, self.logged_in, self.tls, self.sent = host, port, None, context is not None, []
@@ -70,6 +71,8 @@ class FakeSMTP:
         self.tls = True
 
     def login(self, user: str, password: str) -> None:
+        if password != FakeSMTP.password and FakeSMTP.hangs_up:
+            raise smtplib.SMTPServerDisconnected("Connection unexpectedly closed")
         if password != FakeSMTP.password:
             raise smtplib.SMTPAuthenticationError(535, b"5.7.8 Username and Password not accepted")
         self.logged_in = user
@@ -82,7 +85,7 @@ class FakeSMTP:
 
 @pytest.fixture
 def fake_smtp(monkeypatch: pytest.MonkeyPatch) -> type[FakeSMTP]:
-    FakeSMTP.instances, FakeSMTP.offers_tls = [], True
+    FakeSMTP.instances, FakeSMTP.offers_tls, FakeSMTP.hangs_up = [], True, False
     monkeypatch.setattr(smtp, "smtp_factory", FakeSMTP)
     monkeypatch.setattr(smtp, "smtp_ssl_factory", FakeSMTP)
     monkeypatch.setattr(smtp, "resolve_hosts", False)
@@ -259,6 +262,21 @@ def test_smtp_rejections(client, auth, fake_smtp):
         r = client.post("/api/v1/mail-accounts/smtp", headers=auth, json={**SMTP_BODY, **override})
         assert r.status_code == 422 and r.json()["error"]["code"] == code, (override, r.text)
     assert client.get("/api/v1/mail-accounts", headers=auth).json()["accounts"] == []
+
+
+def test_gmail_hanging_up_at_sign_in_is_a_login_problem_not_a_network_one(client, auth, fake_smtp):
+    fake_smtp.hangs_up = True
+    r = client.post("/api/v1/mail-accounts/smtp", headers=auth, json={**SMTP_BODY, "password": "my-normal-pw"})
+    assert r.status_code == 422 and r.json()["error"]["code"] == "smtp_auth"
+    assert "app password" in r.json()["error"]["message"]
+
+
+def test_gmail_app_password_spaces_are_removed(client, auth, fake_smtp, monkeypatch):
+    monkeypatch.setattr(fake_smtp, "password", "abcdefghijklmnop")
+    r = client.post("/api/v1/mail-accounts/smtp", headers=auth, json={**SMTP_BODY, "password": " abcd efgh ijkl mnop "})
+    assert r.status_code == 201, r.text
+    # Other servers get the password exactly as typed (minus surrounding spaces): spaces can be part of it.
+    assert smtp.app_password("mail.example.org", " pass with spaces ") == "pass with spaces"
 
 
 def test_smtp_host_must_resolve_to_public_addresses(monkeypatch):
