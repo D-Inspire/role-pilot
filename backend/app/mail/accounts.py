@@ -84,16 +84,17 @@ def add_smtp(db: Session, user: User, *, email: str, display_name: str | None, h
     address = normalize(email, check_mx=False)
     host = smtp.validate_server(host, port, security)
     login = (username or "").strip() or address
-    if not password.strip():
+    password = smtp.app_password(host, password)
+    if not password:
         raise ValidationFailed("Paste the app password", code="password_required")
     try:
-        smtp.check(host, port, security, login, password.strip())
+        smtp.check(host, port, security, login, password)
     except smtp.SMTPCheckError as exc:
         raise ValidationFailed(exc.message, code=f"smtp_{exc.kind}") from exc
     acct, created = _upsert(db, user, "smtp", address)
     acct.smtp_host, acct.smtp_port, acct.smtp_security, acct.smtp_username = host, port, security, login
     acct.display_name = (display_name or "").strip()[:255]
-    rec = _store_secret(db, user.id, "mail_smtp", password.strip(), acct.token_reference)
+    rec = _store_secret(db, user.id, "mail_smtp", password, acct.token_reference)
     acct.token_reference = rec.id
     acct.status, acct.last_error, acct.last_verified_at = "connected", None, datetime.now(UTC)
     audit.record(db, user_id=user.id, event_type="mail.connected", resource_type="mail_account", resource_id=acct.id,

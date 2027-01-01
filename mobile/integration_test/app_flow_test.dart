@@ -1,5 +1,5 @@
 // End-to-end flow on a device/emulator (D.2.4):
-//   login → approve draft → pause automation → review application → confirm (blocked when stale)
+//   welcome → login → approve draft → pause automation → review application → confirm (blocked when stale)
 // → notification deep link.  Run: flutter test integration_test/app_flow_test.dart -d <device>
 // It runs against a fake API (no network) so it is deterministic in CI.
 import 'package:flutter/material.dart';
@@ -60,7 +60,9 @@ void main() {
     await tester.pumpWidget(UncontrolledProviderScope(container: container, child: const RolePilotApp(enablePush: false)));
     await tester.pumpAndSettle();
 
-    // Login
+    // Launch animation → welcome → sign in
+    await tester.tap(find.text('I already have an account'));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('email')), 'demo@example.com');
     await tester.enterText(find.byKey(const Key('password')), 'demo-password-123');
     await tester.tap(find.text('Sign in'));

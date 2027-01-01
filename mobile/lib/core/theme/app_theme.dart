@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'app_tokens.dart';
 
@@ -34,23 +35,33 @@ List<BoxShadow> softShadow(AppColors c, {double strength = 1}) => [
       BoxShadow(color: c.text.withValues(alpha: 0.03 * strength), blurRadius: 3, offset: const Offset(0, 1)),
     ];
 
-/// Fade + gentle slide used for every pushed page. Honors the system "reduce motion" setting.
-class SmoothPageTransitionsBuilder extends PageTransitionsBuilder {
-  const SmoothPageTransitionsBuilder();
+/// Native page motion on every platform: pages slide in from the right with a parallax of the page beneath, and an
+/// edge swipe takes you back; full-screen flows (`fullscreenDialog`) slide up from the bottom.
+/// Honors the system "reduce motion" setting.
+class NativePageTransitionsBuilder extends PageTransitionsBuilder {
+  const NativePageTransitionsBuilder();
+  static const _cupertino = CupertinoPageTransitionsBuilder();
+  @override
+  Duration get transitionDuration => const Duration(milliseconds: 400);
   @override
   Widget buildTransitions<T>(PageRoute<T> route, BuildContext context, Animation<double> animation,
       Animation<double> secondaryAnimation, Widget child) {
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return child;
-    final enter = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
-    final exit = CurvedAnimation(parent: secondaryAnimation, curve: Curves.easeOutCubic);
-    return SlideTransition(
-      position: Tween(begin: Offset.zero, end: const Offset(-0.06, 0)).animate(exit),
-      child: FadeTransition(
-        opacity: enter,
-        child: SlideTransition(position: Tween(begin: const Offset(0.08, 0), end: Offset.zero).animate(enter), child: child),
-      ),
-    );
+    return _cupertino.buildTransitions(route, context, animation, secondaryAnimation, child);
   }
+}
+
+/// Status and navigation bar icons that match the theme (transparent bars, edge to edge).
+SystemUiOverlayStyle systemBarsFor(Brightness brightness, {bool onBrand = false}) {
+  final darkIcons = brightness == Brightness.light && !onBrand;
+  return SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    systemNavigationBarColor: Colors.transparent,
+    systemNavigationBarContrastEnforced: false,
+    statusBarIconBrightness: darkIcons ? Brightness.dark : Brightness.light,
+    statusBarBrightness: darkIcons ? Brightness.light : Brightness.dark,
+    systemNavigationBarIconBrightness: brightness == Brightness.light ? Brightness.dark : Brightness.light,
+  );
 }
 
 ThemeData buildTheme(Brightness brightness) {
@@ -78,11 +89,14 @@ ThemeData buildTheme(Brightness brightness) {
   final t = base.textTheme.apply(bodyColor: c.text, displayColor: c.text, fontFamily: appFontFamily);
   final pill = RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.pill));
   final rounded = RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md));
-  const transitions = SmoothPageTransitionsBuilder();
+  const transitions = NativePageTransitionsBuilder();
   return base.copyWith(
     scaffoldBackgroundColor: c.bg,
     extensions: [AppPalette(c)],
-    splashFactory: InkSparkle.splashFactory,
+    splashFactory: InkRipple.splashFactory,
+    // Tap feedback is the ripple, without the desktop-style hover and focus highlights.
+    highlightColor: Colors.transparent,
+    hoverColor: Colors.transparent,
     // One consistent, rounded back arrow on every screen (standard and "back to Home" buttons alike).
     actionIconTheme: ActionIconThemeData(backButtonIconBuilder: (_) => const Icon(Icons.arrow_back_rounded)),
     pageTransitionsTheme: const PageTransitionsTheme(builders: {
@@ -105,14 +119,17 @@ ThemeData buildTheme(Brightness brightness) {
       bodySmall: t.bodySmall?.copyWith(fontSize: AppFontSize.sm - 1, height: 1.45, color: c.textMuted),
       labelLarge: t.labelLarge?.copyWith(fontSize: AppFontSize.sm, fontWeight: FontWeight.w600, letterSpacing: 0.1),
     ),
+    // Compact titles on pushed pages; a hairline shadow appears only once content scrolls underneath.
     appBarTheme: AppBarTheme(
       backgroundColor: c.bg,
       foregroundColor: c.text,
       elevation: 0,
-      scrolledUnderElevation: 0,
+      scrolledUnderElevation: 1.5,
+      shadowColor: c.text.withValues(alpha: 0.18),
       centerTitle: false,
-      titleTextStyle: TextStyle(fontFamily: appFontFamily, fontSize: 22, fontWeight: FontWeight.w700, color: c.text,
-          letterSpacing: -0.3),
+      systemOverlayStyle: systemBarsFor(brightness),
+      titleTextStyle: TextStyle(fontFamily: appFontFamily, fontSize: AppFontSize.lg, fontWeight: FontWeight.w600, color: c.text,
+          letterSpacing: -0.2),
     ),
     cardTheme: CardThemeData(
       color: c.surface,
@@ -211,6 +228,13 @@ ThemeData buildTheme(Brightness brightness) {
       backgroundColor: c.text,
       contentTextStyle: TextStyle(fontFamily: appFontFamily, color: c.bg),
       behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
+      insetPadding: const EdgeInsets.fromLTRB(AppSpacing.s4, 0, AppSpacing.s4, AppSpacing.s4),
+    ),
+    popupMenuTheme: PopupMenuThemeData(
+      color: c.surface,
+      elevation: 6,
+      shadowColor: c.text.withValues(alpha: 0.2),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
     ),
   );

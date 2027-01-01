@@ -9,6 +9,7 @@ import 'package:rolepilot_mobile/core/network/api_client.dart';
 import 'package:rolepilot_mobile/core/providers.dart';
 import 'package:rolepilot_mobile/core/routing/router.dart';
 import 'package:rolepilot_mobile/core/security/token_store.dart';
+import 'package:rolepilot_mobile/features/auth/presentation/login_screen.dart';
 import 'package:rolepilot_mobile/features/auth/presentation/verify_email_screen.dart';
 
 import 'helpers/fake_api.dart';
@@ -62,7 +63,10 @@ void main() {
 
   testWidgets('signing in unverified opens the code screen; the right code signs in', (tester) async {
     final (c, storage) = await launchSignedOut(tester, adapter);
-    expect(location(c), '/login');
+    expect(location(c), '/welcome'); // launch animation → welcome when signed out
+    await tester.tap(find.text('I already have an account'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LoginScreen), findsOneWidget);
     await tester.enterText(find.byKey(const Key('email')), 'ada@example.com');
     await tester.enterText(find.byKey(const Key('password')), 'a-long-passphrase');
     await tester.tap(find.text('Sign in'));
@@ -92,7 +96,10 @@ void main() {
         const MethodChannel('flutter_timezone'), (call) async => 'Africa/Lagos');
     addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('flutter_timezone'), null));
     await launchSignedOut(tester, adapter);
-    await tester.tap(find.text('Create an account'));
+    // Welcome: skip to the last slide, then "Get started" opens sign-up.
+    await tester.tap(find.text('Skip'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Get started'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('register-name')), 'Ada');
     await tester.enterText(find.byKey(const Key('register-email')), 'ada@example.com');

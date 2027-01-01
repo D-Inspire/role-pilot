@@ -18,6 +18,8 @@ import '../../review/presentation/draft_detail_screen.dart';
 export 'applicant_screen.dart';
 export 'settings_screen.dart';
 
+import 'settings_screen.dart' show settingsProvider;
+
 const webBaseUrl = String.fromEnvironment('WEB_BASE_URL', defaultValue: 'https://rolepilot.duckdns.org');
 
 Future<void> confirmSignOut(BuildContext context, WidgetRef ref) async {
@@ -57,17 +59,10 @@ class MoreScreen extends ConsumerWidget {
       ]),
     ];
     final c = context.colors;
-    return Scaffold(
-      appBar: RpAppBar(title: const Text('More')),
-      body: ListView(padding: const EdgeInsets.fromLTRB(AppSpacing.s4, 0, AppSpacing.s4, AppSpacing.s6), children: [
-        const FadeSlideIn(child: GradientHero(
-          padding: EdgeInsets.all(AppSpacing.s5),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            BrandLockup(size: 34, onBrand: true),
-            SizedBox(height: AppSpacing.s3),
-            _HeroLine('Your co-pilot for content and career. Everything you can do on the web lives here too.'),
-          ]),
-        )),
+    return RpTabPage(
+      title: 'More',
+      children: [
+        const FadeSlideIn(child: _ProfileCard()),
         for (final (si, (title, items)) in sections.indexed) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(AppSpacing.s2, AppSpacing.s5, AppSpacing.s2, AppSpacing.s2),
@@ -78,42 +73,91 @@ class MoreScreen extends ConsumerWidget {
             index: si + 1,
             child: Container(
               decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(AppRadius.lg), boxShadow: softShadow(c)),
-              child: Column(children: [
-                for (final (i, (icon, label, path)) in items.indexed) ...[
-                  if (i > 0) Divider(indent: 68, endIndent: AppSpacing.s4, color: c.border.withValues(alpha: 0.7)),
-                  ListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4, vertical: 2),
-                    leading: IconBadge(icon),
-                    title: Text(label, style: const TextStyle(fontWeight: FontWeight.w500)),
-                    trailing: Icon(Icons.chevron_right_rounded, color: c.textMuted),
-                    onTap: () => context.push(path),
-                  ),
-                ],
-              ]),
+              clipBehavior: Clip.antiAlias,
+              child: Material(
+                type: MaterialType.transparency,
+                child: Column(children: [
+                  for (final (i, (icon, label, path)) in items.indexed) ...[
+                    if (i > 0) Divider(indent: 64, height: 1, color: c.border.withValues(alpha: 0.6)),
+                    ListTile(
+                      shape: const RoundedRectangleBorder(),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4, vertical: 2),
+                      leading: IconBadge(icon, size: 34),
+                      title: Text(label, style: const TextStyle(fontWeight: FontWeight.w500)),
+                      trailing: Icon(Icons.chevron_right_rounded, color: c.textMuted),
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        context.push(path);
+                      },
+                    ),
+                  ],
+                ]),
+              ),
             ),
           ),
         ],
         const SizedBox(height: AppSpacing.s5),
         FadeSlideIn(
           index: sections.length + 1,
-          child: OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(foregroundColor: c.dangerText, side: BorderSide(color: c.dangerSoft)),
-            onPressed: () => confirmSignOut(context, ref),
-            icon: const Icon(Icons.logout_rounded),
-            label: const Text('Sign out'),
+          child: Container(
+            decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(AppRadius.lg), boxShadow: softShadow(c)),
+            clipBehavior: Clip.antiAlias,
+            child: Material(
+              type: MaterialType.transparency,
+              child: ListTile(
+                shape: const RoundedRectangleBorder(),
+                leading: IconBadge(Icons.logout_rounded, size: 34, tone: Tone.danger),
+                title: Text('Sign out', style: TextStyle(color: c.dangerText, fontWeight: FontWeight.w600)),
+                onTap: () => confirmSignOut(context, ref),
+              ),
+            ),
           ),
         ),
-      ]),
+        const SizedBox(height: AppSpacing.s4),
+        Center(child: Text('RolePilot · your content & career co-pilot', style: Theme.of(context).textTheme.bodySmall)),
+      ],
     );
   }
 }
 
-class _HeroLine extends StatelessWidget {
-  const _HeroLine(this.text);
-  final String text;
+/// Who is signed in, with a shortcut to edit the profile.
+class _ProfileCard extends ConsumerWidget {
+  const _ProfileCard();
   @override
-  Widget build(BuildContext context) =>
-      Text(text, style: TextStyle(color: AppBrand.on.withValues(alpha: 0.94), height: 1.45));
+  Widget build(BuildContext context, WidgetRef ref) {
+    final user = ref.watch(settingsProvider).valueOrNull;
+    final name = (user?.displayName ?? '').trim();
+    final initials = name.isEmpty
+        ? '?'
+        : name.split(RegExp(r'\s+')).where((p) => p.isNotEmpty).take(2).map((p) => p[0].toUpperCase()).join();
+    return PressableScale(
+      onTap: () => context.push('/settings'),
+      child: GradientHero(
+        radius: AppRadius.lg,
+        padding: const EdgeInsets.all(AppSpacing.s4),
+        child: Row(children: [
+          Container(
+            width: 56,
+            height: 56,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: AppBrand.on.withValues(alpha: 0.2), shape: BoxShape.circle,
+                border: Border.all(color: AppBrand.on.withValues(alpha: 0.5), width: 1.5)),
+            child: Text(initials, style: const TextStyle(color: AppBrand.on, fontSize: 20, fontWeight: FontWeight.w700)),
+          ),
+          const SizedBox(width: AppSpacing.s3),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(name.isEmpty ? 'Your account' : name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: AppBrand.on, fontSize: 18, fontWeight: FontWeight.w700)),
+              Text(user?.email ?? 'Profile, privacy and appearance', maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: AppBrand.on.withValues(alpha: 0.85))),
+            ]),
+          ),
+          const Icon(Icons.chevron_right_rounded, color: AppBrand.on),
+        ]),
+      ),
+    );
+  }
 }
 
 /// Published posts (web parity: /published) — status filter and resolving unknown outcomes.
